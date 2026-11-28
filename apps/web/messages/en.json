@@ -6322,7 +6322,7 @@
       "subtitle": "Type your website and the AI does the rest: it reads the site, suggests what to promote, and writes the ads and web pages. You only say yes, no, or ask for a change. It takes about a minute.",
       "placeholder": "your-site.com",
       "label": "Website address",
-      "submit": "Start",
+      "submit": "Read my website",
       "hint": "Not sure which address? Use your home page. Any public page works, and you do not need to log in or install anything.",
       "noSite": "No website yet? Any public page that describes what you sell works, such as your online shop or a listing of your business.",
       "startOverNote": "You already have a pilot. Starting with another site moves it to the archive and begins a new one. To keep going with your current site, go back.",
