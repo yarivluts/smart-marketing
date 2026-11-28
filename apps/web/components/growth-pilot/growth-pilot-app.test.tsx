@@ -566,6 +566,21 @@ describe('GrowthPilotApp', () => {
       expect(he.container).not.toHaveTextContent('no_images');
     });
 
+    it.each([
+      ['automation_stopped', 'Resume automation', heMessages.GrowthPilot.reasons.automation_stopped],
+      ['meta_unavailable', 'Ad platform connections', heMessages.GrowthPilot.reasons.meta_unavailable],
+      ['platform_error', 'did not answer', heMessages.GrowthPilot.reasons.platform_error],
+    ])('a stored %s failure says what to do instead of "something went wrong", in both languages', (code, hint, hebrew) => {
+      const target = { ...ACTIVE_TARGET, publishStatus: 'failed' as const, publishFailure: code, videoStatus: 'none' as const, videoFailure: null, liveAds: 0, changeRequests: [], createdOn: '', updatedOn: '' };
+      const view = renderWithIntl(<GrowthPilotApp orgId="o" projectId="p" initial={page({ proposals: [], targets: [target] })} />, { locale: 'en' });
+      expect(view.container).toHaveTextContent(hint);
+      expect(view.container).not.toHaveTextContent('something went wrong');
+      expect(view.container).not.toHaveTextContent(code);
+      view.unmount();
+      const he = renderWithIntl(<GrowthPilotApp orgId="o" projectId="p" initial={page({ proposals: [], targets: [target] })} />, { locale: 'he' });
+      expect(he.container).toHaveTextContent(hebrew);
+    });
+
     it('reassures that a failed publish spent nothing, once, and says the same in Hebrew', () => {
       const target = { ...ACTIVE_TARGET, publishStatus: 'failed' as const, publishFailure: 'quota_exceeded', videoStatus: 'none' as const, videoFailure: null, liveAds: 0, changeRequests: [], dailyBudget: null, budgetCurrency: null, adsManagerUrl: null, createdOn: '', updatedOn: '' };
       const view = renderWithIntl(<GrowthPilotApp orgId="o" projectId="p" initial={page({ proposals: [], targets: [target] })} />, { locale: 'en' });
