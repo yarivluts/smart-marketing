@@ -45,7 +45,7 @@ test.describe('Onboarding wizard: pack -> connect a source -> confirm funnel -> 
     // Creating a project lands straight on the onboarding wizard (KAN-68), not the org page.
     await expect(page).toHaveURL(new RegExp(`/en/orgs/${orgId}/projects/[^/]+/onboarding$`));
     await expect(page.getByRole('heading', { name: 'Get Client Alpha set up' })).toBeVisible();
-    await page.getByRole('button', { name: 'Start onboarding' }).click();
+    await page.getByRole('button', { name: 'Start setup' }).click();
 
     // Step 1: pick the built-in SaaS/marketing metric pack.
     await expect(page.getByRole('heading', { name: 'Pick a starting point' })).toBeVisible();

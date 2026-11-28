@@ -33,7 +33,7 @@ describe('StartOnboardingButton', () => {
     vi.mocked(fetch).mockResolvedValue({ ok: true, json: async () => ({ state: { step: 'pack' } }) } as Response);
     renderButton();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Start onboarding' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start setup' }));
 
     await waitFor(() => expect(refresh).toHaveBeenCalled());
     expect(fetch).toHaveBeenCalledWith('/api/orgs/org-1/projects/project-1/onboarding', { method: 'POST' });
@@ -49,7 +49,7 @@ describe('StartOnboardingButton', () => {
     vi.mocked(fetch).mockResolvedValue({ ok: false } as Response);
     renderButton();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Start onboarding' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start setup' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('We could not save this step. Check your internet connection and try again - your earlier steps are kept.');
     expect(refresh).not.toHaveBeenCalled();
@@ -59,10 +59,10 @@ describe('StartOnboardingButton', () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
     renderButton();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Start onboarding' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start setup' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Check your internet connection');
-    expect(screen.getByRole('button', { name: 'Start onboarding' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Start setup' })).toBeEnabled();
     expect(refresh).not.toHaveBeenCalled();
   });
 });
