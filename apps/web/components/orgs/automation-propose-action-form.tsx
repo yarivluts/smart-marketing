@@ -49,6 +49,9 @@ export function AutomationProposeActionForm({ orgId, projectId, targets }: Autom
       }
       setAfterDailyBudgetUsd('');
       router.refresh();
+    } catch {
+      // A dropped connection rejects fetch; without this the button did nothing and said nothing.
+      setError(t('proposeOfflineError'));
     } finally {
       setSubmitting(false);
     }
