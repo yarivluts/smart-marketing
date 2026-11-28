@@ -83,6 +83,12 @@ describe('GrowthPilotApp', () => {
     expect(fetchMock.mock.calls.filter(([url, init]) => url === BASE && (init as RequestInit | undefined)?.method === 'POST')).toHaveLength(1);
   });
 
+  it('the first button says what it does (reads the website) instead of a bare "Start"', () => {
+    stubFetch({ body: page() });
+    renderWithIntl(<GrowthPilotApp orgId="o" projectId="p" initial={null} />, { locale: 'en' });
+    expect(screen.getByTestId('growth-pilot-start-button')).toHaveTextContent('Read my website');
+  });
+
   it('puts the cursor in the website box so a newcomer can just type', () => {
     stubFetch({ body: page() });
     renderWithIntl(<GrowthPilotApp orgId="o" projectId="p" initial={null} />, { locale: 'en' });
