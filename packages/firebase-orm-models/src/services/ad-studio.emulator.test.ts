@@ -9,6 +9,7 @@ import {
   AD_STUDIO_DEFAULT_DAILY_TEXT_GENERATIONS,
   AD_STUDIO_DEFAULT_DAILY_VIDEO_SECONDS,
   AD_STUDIO_DEFAULT_DAILY_IMAGES,
+  AD_STUDIO_MAX_DAILY_TEXT_GENERATIONS,
   assertAdStudioQuota,
   createAdStudioBrief,
   createOrganizationWithOwner,
@@ -136,6 +137,9 @@ describe('Ad Studio briefs', () => {
 describe('Ad Studio limits and usage', () => {
   it('starts on the defaults, saves new limits with an audit entry, and bounds them', async () => {
     const { owner, orgId, projectId } = await setup();
+    expect(AD_STUDIO_DEFAULT_DAILY_TEXT_GENERATIONS).toBe(250);
+    expect(AD_STUDIO_DEFAULT_DAILY_TEXT_GENERATIONS).toBeGreaterThanOrEqual(200);
+    expect(AD_STUDIO_DEFAULT_DAILY_TEXT_GENERATIONS).toBeLessThanOrEqual(AD_STUDIO_MAX_DAILY_TEXT_GENERATIONS);
     expect(await getAdStudioSettings(orgId, projectId)).toEqual({
       dailyTextGenerations: AD_STUDIO_DEFAULT_DAILY_TEXT_GENERATIONS,
       dailyVideoSeconds: AD_STUDIO_DEFAULT_DAILY_VIDEO_SECONDS,

@@ -58,8 +58,8 @@ import { deleteAdStudioBriefImages } from './ad-studio-image.service';
 import { deleteAdStudioBriefReferences, unknownSceneReferences } from './ad-studio-reference.service';
 import { deleteAdStudioBriefRuns } from './ad-studio-run.service';
 
-/** Limits a project starts with until an admin changes them. */
-export const AD_STUDIO_DEFAULT_DAILY_TEXT_GENERATIONS = 50;
+/** Limits a project starts with until an admin changes them; 250 text calls covers internal translation, vocalization, TTS, and AI QA helpers alongside 300s of video, 40 images, and creative planning/revisions. */
+export const AD_STUDIO_DEFAULT_DAILY_TEXT_GENERATIONS = 250;
 export const AD_STUDIO_DEFAULT_DAILY_VIDEO_SECONDS = 300;
 export const AD_STUDIO_DEFAULT_DAILY_IMAGES = 40;
 /** Upper bounds an admin can set, so a typo cannot open unlimited spend. */

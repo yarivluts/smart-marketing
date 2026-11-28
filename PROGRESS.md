@@ -17,6 +17,15 @@ Template for each entry:
 
 ---
 
+## 2026-11-28 — Ad Studio: Raise default daily text quota from 50 to 250 for full multi-asset briefs + prod deploy
+- **Last completed:**
+  - **Default daily AI text quota fix (`packages/firebase-orm-models/src/services/ad-studio.service.ts`, `ad-studio.emulator.test.ts`):** Raised `AD_STUDIO_DEFAULT_DAILY_TEXT_GENERATIONS` from `50` to `250` because internal translation, nikud vocalization, TTS, and AI QA calls count toward `dailyTextGenerations`, so creating a full non-English brief (images + 5-scene video + search ad + revisions) previously hit `429 quota_exceeded` (`limitKind: "text"`) well before exhausting `300s` video or `40` image limits.
+  - **PR #1506 live verification on Galileo (`WfXOgyOOQvpvVUxawcvI`):** Confirmed stray progress panel gone on `?step=review`, QA-only cards hide no-op start/finish buttons, false `"הכי"` claim warning on `"הכינו"` is gone, and `רעיון 3 — ריבוע 1:1` passed AI QA (`9/9` ready).
+- **In progress (exact stopping point):** Verifying build/tests/lint/typecheck, opening PR, deploying to `web-prod`/`api-prod`, and finishing Video Scene 4 + re-assembly on live Galileo (`WfXOgyOOQvpvVUxawcvI`).
+- **Blocked + why:** none.
+- **Next step:** Finish PR + deploy and verify `5 מוכנים` on live Galileo `?step=review`.
+- **Waiting on human:** none.
+
 ## 2026-11-28 — Ad Studio: Fix Hebrew claim false positive, stray progress card on Review, and QA-only card buttons + prod deploy
 - **Last completed:**
   - **Hebrew claim word-boundary fix (`packages/shared/src/ad-studio/claims.ts`, `claims.test.ts`):** Updated Hebrew matching in `containsWord` so `"הכי"` matches standalone/proclitic `"הכי"`/`"והכי"`/`"שהכי"` rather than matching inside unrelated verbs like `"הכינו"` (`prepare`), and matched other Hebrew claim words with proper `[\u0590-\u05ff]` word boundaries.
