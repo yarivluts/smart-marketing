@@ -6635,6 +6635,9 @@
       "platform_busy": "the ad platform is receiving too many requests right now, try again in a few minutes",
       "timed_out": "it took too long and was given up, ask for a change to try again",
       "no_concepts": "the AI could not come up with ideas for this, ask for a change worded differently",
+      "automation_stopped": "automation is paused for your organization, open AI helper, choose Resume automation, then try again",
+      "meta_unavailable": "we could not reach your Facebook and Instagram ad account, connect it in Ad platform connections, then try again",
+      "platform_error": "Facebook and Instagram did not answer, try again in a minute",
       "generic": "something went wrong, try again in a minute"
     },
     "overview": {
