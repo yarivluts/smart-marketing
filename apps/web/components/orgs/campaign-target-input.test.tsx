@@ -78,4 +78,18 @@ describe('CampaignTargetInput', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't save your budget. Nothing was changed - please try again.");
     expect(refresh).not.toHaveBeenCalled();
   });
+
+  it('says nothing was changed when the connection drops', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderInput();
+
+    fireEvent.change(screen.getByLabelText('Budget for summer_search'), { target: { value: '750' } });
+    fireEvent.blur(screen.getByLabelText('Budget for summer_search'));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Nothing was changed');
+    expect(alert).toHaveTextContent('internet connection');
+    expect(refresh).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Budget for summer_search')).not.toBeDisabled();
+  });
 });

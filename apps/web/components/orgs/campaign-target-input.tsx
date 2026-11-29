@@ -50,6 +50,8 @@ export function CampaignTargetInput({ orgId, projectId, campaignId, monthlyBudge
         return;
       }
       router.refresh();
+    } catch {
+      setError(t('targetUpdateOffline'));
     } finally {
       setPending(false);
     }

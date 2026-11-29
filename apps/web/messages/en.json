@@ -2156,6 +2156,7 @@
     "statusNoSpendData": "No spend data",
     "spendNoData": "No data",
     "targetUpdateError": "Couldn't save your budget. Nothing was changed - please try again.",
+    "targetUpdateOffline": "Couldn't save your budget - we could not reach GrowthOS. Nothing was changed. Check your internet connection and try again.",
     "targetInputLabel": "Budget for {campaignId}",
     "targetInputPlaceholder": "No budget",
     "eyebrow": "Ad payback",

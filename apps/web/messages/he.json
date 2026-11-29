@@ -2156,6 +2156,7 @@
     "statusNoSpendData": "אין נתוני הוצאה",
     "spendNoData": "אין נתונים",
     "targetUpdateError": "לא הצלחנו לשמור את התקציב. שום דבר לא השתנה - נסו שוב.",
+    "targetUpdateOffline": "לא הצלחנו לשמור את התקציב כי אין חיבור ל-GrowthOS. שום דבר לא השתנה. בדקו את חיבור האינטרנט ונסו שוב.",
     "targetInputLabel": "תקציב עבור {campaignId}",
     "targetInputPlaceholder": "ללא תקציב",
     "eyebrow": "החזר על הפרסום",
