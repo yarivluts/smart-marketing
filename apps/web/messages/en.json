@@ -2848,7 +2848,7 @@
     "suggestSegmentsButton": "Suggest groups",
     "runSuggestSegments": "Suggest",
     "suggestSegmentsClose": "Close",
-    "suggestSegmentsError": "Couldn't get suggestions. Please try again.",
+    "suggestSegmentsError": "We could not get suggestions. Check your internet connection and try again.",
     "noSegmentSuggestions": "No confident suggestions for this type of record yet.",
     "segmentSuggestionSummary": "{name} ({confidence}% match)",
     "useSuggestionButton": "Use this",
