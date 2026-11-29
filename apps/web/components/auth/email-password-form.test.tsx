@@ -185,7 +185,7 @@ describe('EmailPasswordForm Component', () => {
     fireEvent.change(screen.getByLabelText(enMessages.Auth.emailLabel), { target: { value: 'a@b.co' } });
     fireEvent.click(screen.getByRole('button', { name: enMessages.Auth.forgotPassword }));
     await waitFor(() => expect(mockSendPasswordResetEmail).toHaveBeenCalledWith({ name: 'test-auth' }, 'a@b.co'));
-    expect(await screen.findByText('If an account exists for a@b.co, a password reset link is on its way.')).toBeInTheDocument();
+    expect(await screen.findByText('If an account exists for a@b.co, a password reset link is on its way. It can take a few minutes - check your spam or junk folder too.')).toBeInTheDocument();
   });
 
   it('does not reveal whether the account exists', async () => {
@@ -193,7 +193,7 @@ describe('EmailPasswordForm Component', () => {
     renderWithIntl(<EmailPasswordForm mode="signin" />, { locale: 'en' });
     fireEvent.change(screen.getByLabelText(enMessages.Auth.emailLabel), { target: { value: 'nobody@b.co' } });
     fireEvent.click(screen.getByRole('button', { name: enMessages.Auth.forgotPassword }));
-    expect(await screen.findByText('If an account exists for nobody@b.co, a password reset link is on its way.')).toBeInTheDocument();
+    expect(await screen.findByText('If an account exists for nobody@b.co, a password reset link is on its way. It can take a few minutes - check your spam or junk folder too.')).toBeInTheDocument();
   });
 
   it('says what went wrong when a reset link cannot be sent, not one vague line', async () => {

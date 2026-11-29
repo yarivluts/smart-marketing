@@ -256,7 +256,7 @@
     "signingIn": "Signing you in...",
     "creatingAccount": "Creating your account...",
     "resetNeedsEmail": "Enter your email above first, then choose \"Forgot password?\".",
-    "resetSent": "If an account exists for {email}, a password reset link is on its way.",
+    "resetSent": "If an account exists for {email}, a password reset link is on its way. It can take a few minutes - check your spam or junk folder too.",
     "resetError": "Could not send a reset link right now. Please try again."
   },
   "AccountStatus": {
