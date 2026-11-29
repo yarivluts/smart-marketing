@@ -39,7 +39,9 @@ export function TokenSignIn(): React.ReactElement {
 
     const token = searchParams.get('token');
     if (!token) {
-      setErrorKey('genericError');
+      // A link with no token is a broken or cut-off link: tell the person to ask for a new one,
+      // not to "try again" with the same link.
+      setErrorKey('invalidOrExpiredTokenError');
       return;
     }
 
