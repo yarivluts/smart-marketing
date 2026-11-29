@@ -209,7 +209,28 @@ describe('AutomationProposeCampaignDraftForm', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Propose ad draft' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't propose the ad draft. Please try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent('nothing was changed');
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('says the draft was not proposed when the connection drops', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderForm();
+
+    fireEvent.change(screen.getByLabelText('Name for this set of ads'), { target: { value: 'Winning Themes' } });
+    fireEvent.change(screen.getByLabelText('Daily budget (USD)'), { target: { value: '25' } });
+    fireEvent.change(screen.getByLabelText('Name for this group of ads'), { target: { value: 'Ad Group 1' } });
+    fireEvent.change(screen.getByLabelText('Page people land on (web address)'), { target: { value: 'https://example.com/widgets' } });
+    fireEvent.change(screen.getByLabelText(/Headlines/), { target: { value: 'Buy Blue Widgets\nBest Widgets Online\nWidgets For Less' } });
+    fireEvent.change(screen.getByLabelText(/Descriptions/), { target: { value: 'Free shipping on all widgets.\nOrder today, ships tomorrow.' } });
+    fireEvent.change(screen.getByLabelText(/^Keywords/), { target: { value: 'blue widgets' } });
+    fireEvent.click(screen.getByLabelText('Yes, it does'));
+    fireEvent.click(screen.getByRole('button', { name: 'Propose ad draft' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('was not proposed');
+    expect(alert).toHaveTextContent('internet connection');
+    expect(refresh).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Propose ad draft' })).not.toBeDisabled());
   });
 });
