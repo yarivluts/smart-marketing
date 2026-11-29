@@ -3074,6 +3074,7 @@
     "policyInvalidNumberError": "כל מגבלת בטיחות חייבת להיות מספר או להישאר ריקה.",
     "policyAllowedHoursBothOrNeitherError": "יש להגדיר את שני שדות השעות המותרות, או להשאיר את שניהם ריקים.",
     "policySetError": "לא ניתן היה לשמור את מגבלות הבטיחות. נסו שוב.",
+    "policyNetworkError": "אין לנו חיבור ל-GrowthOS. בדקו את חיבור האינטרנט ונסו שוב - שום דבר לא נשמר.",
     "policySaveButton": "שמירת מגבלות הבטיחות",
     "targetsHeading": "מודעות לאוטומציה",
     "targetsEmptyNote": "עדיין לא נוספו מודעות לאוטומציה בפרויקט זה.",

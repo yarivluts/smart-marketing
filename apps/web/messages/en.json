@@ -3074,6 +3074,7 @@
     "policyInvalidNumberError": "Each safety limit must be a number or left blank.",
     "policyAllowedHoursBothOrNeitherError": "Set both allowed-hours fields, or leave both blank.",
     "policySetError": "Couldn't save the safety limits. Please try again.",
+    "policyNetworkError": "We cannot reach GrowthOS. Check your internet connection and try again - nothing was saved.",
     "policySaveButton": "Save safety limits",
     "targetsHeading": "Ads for automation",
     "targetsEmptyNote": "No ads have been added for automation yet.",
