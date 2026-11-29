@@ -5807,7 +5807,7 @@
       "demoReadyFor": "פרטי הגישה שמורים עבור {host} — הסריקה תיכנס אוטומטית לתוך המוצר.",
       "editAccess": "עריכת פרטי גישה",
       "cancelEditAccess": "ביטול",
-      "publicProductLabel": "מסך מוצר פתוח ללא סיסמה",
+      "publicProductLabel": "המוצר שלי נפתח בלי התחברות",
       "demoNotesPlaceholder": "לדוגמה: היכנסו לדפי השאלות של הקורסים, תרגולים ושאלות לדוגמה — בלי דפי מכירה.",
       "saveAccessAndScan": "שמירת פרטי גישה וסריקת המוצר",
       "demoReadOnlyHint": "בקשו ממנהל הפרויקט לשמור פרטי גישה כדי לצלם מסכים מתוך המוצר עצמו.",
@@ -5817,7 +5817,7 @@
       "narrationPlaceholder": "טקסט הקריינות שיישמע בזמן הגלילה על המסך הזה...",
       "saveNarration": "שמירת קריינות",
       "narrationSaved": "הקריינות עודכנה והוקלטה מחדש על קטע הגלילה.",
-      "includeInVideo": "שילוב אוטומטי בסרטון",
+      "includeInVideo": "הוספה לסרטון שלי",
       "useInScene": "שימוש כקליפ בסצנה",
       "sceneSelectLabel": "סצנת יעד",
       "kind": {
