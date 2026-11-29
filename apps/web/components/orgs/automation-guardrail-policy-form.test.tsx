@@ -1,5 +1,6 @@
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import enMessages from '../../messages/en.json';
 import heMessages from '../../messages/he.json';
@@ -48,5 +49,22 @@ describe('AutomationGuardrailPolicyForm', () => {
     expect(enMessages.Automation.policySaveButton).toMatch(/safety limits/i);
     expect(enMessages.Automation.policyInvalidNumberError).not.toMatch(/guardrail|policy/i);
     expect(enMessages.Automation.policySaveButton).not.toMatch(/policy/i);
+  });
+
+  it('says nothing was saved when the connection drops, and can be retried', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    render(
+      <NextIntlClientProvider locale="en" messages={enMessages}>
+        <AutomationGuardrailPolicyForm orgId="o1" projectId="p1" policy={policy} />
+      </NextIntlClientProvider>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: enMessages.Automation.policySaveButton }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(enMessages.Automation.policyNetworkError);
+    await waitFor(() => expect(screen.getByRole('button', { name: enMessages.Automation.policySaveButton })).toBeEnabled());
+    vi.unstubAllGlobals();
+  });
+
+  it('has Hebrew copy for the connection error', () => {
+    expect(heMessages.Automation.policyNetworkError).toBeTruthy();
   });
 });

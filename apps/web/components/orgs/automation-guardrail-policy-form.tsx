@@ -88,6 +88,9 @@ export function AutomationGuardrailPolicyForm({ orgId, projectId, policy }: Auto
         return;
       }
       router.refresh();
+    } catch {
+      // A dropped connection rejects fetch; without this the button did nothing and said nothing.
+      setError(t('policyNetworkError'));
     } finally {
       setSubmitting(false);
     }
