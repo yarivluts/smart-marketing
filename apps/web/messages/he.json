@@ -1055,7 +1055,7 @@
     "suggestMappings": "הצעת מיפויים",
     "suggestSamplePayloadLabel": "נתוני דוגמה להצעת מיפויים (JSON)",
     "runSuggest": "הצע",
-    "suggestError": "לא ניתן היה לקבל הצעות. נסו שוב.",
+    "suggestError": "לא הצלחנו להביא הצעות. בדקו את החיבור לאינטרנט ונסו שוב.",
     "noSuggestions": "אין הצעות בעלות רמת ביטחון מספקת עבור דוגמה זו — הוסיפו כללים ידנית למטה.",
     "suggestionsHeading": "{count, plural, one {הצעה #} other {# הצעות}}",
     "applyAllSuggestions": "החל הכול",

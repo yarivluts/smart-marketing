@@ -1055,7 +1055,7 @@
     "suggestMappings": "Suggest mappings",
     "suggestSamplePayloadLabel": "Sample data to propose mappings from (JSON)",
     "runSuggest": "Suggest",
-    "suggestError": "Couldn't get suggestions. Please try again.",
+    "suggestError": "We could not get suggestions. Check your internet connection and try again.",
     "noSuggestions": "No confident suggestions for this sample — add rules by hand below.",
     "suggestionsHeading": "{count, plural, one {# suggestion} other {# suggestions}}",
     "applyAllSuggestions": "Apply all",
