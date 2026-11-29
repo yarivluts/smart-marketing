@@ -122,7 +122,20 @@ describe('AutomationProposeMetaAdSetEditForm', () => {
     fireEvent.change(screen.getByLabelText('Daily budget (USD)'), { target: { value: '40' } });
     fireEvent.click(screen.getByRole('button', { name: 'Propose audience group change' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't propose the audience group change. Please try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent('nothing was changed');
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('says nothing was proposed when the connection drops', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderForm();
+
+    fireEvent.change(screen.getByLabelText('Daily budget (USD)'), { target: { value: '40' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Propose audience group change' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('was not proposed');
+    expect(alert).toHaveTextContent('internet connection');
     expect(refresh).not.toHaveBeenCalled();
   });
 });
