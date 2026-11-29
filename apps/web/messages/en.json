@@ -2462,7 +2462,7 @@
     "lookalikeRatioLabel": "How alike (%)",
     "lookalikeRatioHint": "From 1 to 20. A smaller number is closer to your customers but reaches fewer people. 5 is a good start.",
     "lookalikeCreateButton": "Create audience like my customers",
-    "lookalikeCreateError": "Couldn't create the audience. Please try again.",
+    "lookalikeCreateError": "The audience was not created. Check your internet connection and try again.",
     "lookalikeListHeading": "Audiences already created",
     "lookalikeListEmpty": "No audiences created yet.",
     "lookalikeListItem": "{name} · {ratio}% · {country} · created {createdAt}",

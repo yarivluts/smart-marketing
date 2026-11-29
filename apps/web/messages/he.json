@@ -2462,7 +2462,7 @@
     "lookalikeRatioLabel": "עד כמה דומים (%)",
     "lookalikeRatioHint": "מ-1 עד 20. מספר קטן קרוב יותר ללקוחות שלכם אבל מגיע לפחות אנשים. 5 היא התחלה טובה.",
     "lookalikeCreateButton": "יצירת קהל דומה ללקוחות שלי",
-    "lookalikeCreateError": "לא ניתן היה ליצור את הקהל. נסו שוב.",
+    "lookalikeCreateError": "הקהל לא נוצר. בדקו את החיבור לאינטרנט ונסו שוב.",
     "lookalikeListHeading": "קהלים שכבר נוצרו",
     "lookalikeListEmpty": "טרם נוצרו קהלים.",
     "lookalikeListItem": "{name} · {ratio}% · {country} · נוצר {createdAt}",
