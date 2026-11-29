@@ -75,6 +75,9 @@ export function AutomationProposeAdEditForm({ orgId, projectId, targets }: Autom
       setDescriptions('');
       setFinalUrl('');
       router.refresh();
+    } catch {
+      // A dropped connection rejects fetch; without this the button did nothing and said nothing.
+      setError(t('proposeAdEditOfflineError'));
     } finally {
       setSubmitting(false);
     }
