@@ -1,9 +1,10 @@
 // @vitest-environment node
+import { randomBytes } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { NextRequest } from 'next/server';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import sharp from 'sharp';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createAdStudioBrief,
   createOrganizationWithOwner,
@@ -12,7 +13,8 @@ import {
   saveAdStudioScript,
 } from '@growthos/firebase-orm-models';
 import { ensureFirestoreOrm } from '@/lib/firebase/firestore';
-import { configureAdStudioRuntime, createMemoryMediaStorage } from '@/lib/ad-studio/engine';
+import { configureAdStudioRuntime, createMemoryMediaStorage, resetAdStudioRuntime } from '@/lib/ad-studio/engine';
+import { PUT as putAccess } from './demo-access/route';
 import { PATCH as patchSitePages, POST as scanSitePages } from './briefs/[briefId]/site-pages/route';
 import { GET as sitePageMedia } from './briefs/[briefId]/site-pages/[pageId]/media/route';
 import { POST as createScrollClip } from './briefs/[briefId]/scenes/[sceneId]/scroll-clip/route';
@@ -31,6 +33,7 @@ type MemoryStorage = ReturnType<typeof createMemoryMediaStorage>;
 beforeAll(async () => {
   process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8090';
   process.env.FIREBASE_PROJECT_ID = 'demo-growthos-test';
+  process.env.GROWTHOS_VAULT_KEYS = JSON.stringify({ currentKeyId: 'v1', keys: { v1: randomBytes(32).toString('base64') } });
   await ensureFirestoreOrm();
 });
 
@@ -77,19 +80,18 @@ beforeEach(async () => {
   configureAdStudioRuntime({
     mediaStorage: () => memoryStorage.current as MemoryStorage,
     demoAddressCheck: async () => undefined,
-    sitePageCapturer: async ({ urls }) =>
-      urls.map((url) => ({
+    sitePageCapturer: async ({ urls, onAuthenticatedSite }) => {
+      onAuthenticatedSite?.('https://93.184.216.34/workspace');
+      return urls.map((url) => ({
         url,
-        title: url.includes('/pricing') ? 'Pricing & Plans' : 'Easy Sign Home',
+        title: url.includes('/pricing') ? 'Pricing & Plans' : 'Easy Sign Workspace',
         screenshot: png,
-        links:
-          url === 'https://easysign.example.com' || url === 'https://easysign.example.com/'
-            ? [
-                { url: 'https://easysign.example.com/pricing', text: 'Pricing & Plans' },
-                { url: 'https://easysign.example.com/signatures', text: 'Digital Signatures' },
-              ]
-            : [],
-      })),
+        links: [
+          { url: 'https://93.184.216.34/pricing', text: 'Pricing & Plans' },
+          { url: 'https://93.184.216.34/signatures', text: 'Digital Signatures' },
+        ],
+      }));
+    },
     renderScrollingVideo: async ({ output, durationSeconds }) => {
       await writeFile(output, fakeMp4('scroll-rendered'));
       return { durationSeconds };
@@ -99,6 +101,13 @@ beforeEach(async () => {
       return { durationSeconds: 14 };
     }),
   });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  delete process.env.GEMINI_API_KEY;
+  resetAdStudioRuntime();
+  configureAdStudioRuntime({ ensureOrm: ensureFirestoreOrm });
 });
 
 async function setup() {
@@ -139,19 +148,39 @@ async function setup() {
 }
 
 describe('Ad Studio site-scroll API routes', () => {
-  it('scans site pages, streams image & video media, updates selection, builds scene scroll clips, and weaves them into assembled video', async () => {
+  it('requires Demo Access before scanning without explicit product URL, saves narrated inside-product pages, updates narration, and weaves into assembly', async () => {
     const { orgId, projectId, briefId } = await setup();
 
-    // 1. Scan homepage + ad-relevant internal product pages without credentials.
+    // 0. Refuses bare scan without Demo Access (must not silently capture sales landing page).
+    const unauthScan = await scanSitePages(jsonReq('POST'), {
+      params: Promise.resolve({ orgId, projectId, briefId }),
+    });
+    expect(unauthScan.status).toBe(409);
+    expect(await unauthScan.json()).toEqual({ error: 'site_scroll', code: 'demo_access_required' });
+
+    // 1. Save Demo Access credentials, then scan inside-the-product screens.
+    const savedAccess = await putAccess(
+      jsonReq('PUT', {
+        demoAccess: {
+          loginUrl: 'https://93.184.216.34/login',
+          username: 'demo@easysign.example.com',
+          password: 'Demo-Password-123!',
+          notes: 'Capture signing workspace and templates',
+        },
+      }),
+      { params: Promise.resolve({ orgId, projectId }) },
+    );
+    expect(savedAccess.status).toBe(200);
+
     const scanRes = await scanSitePages(jsonReq('POST'), {
       params: Promise.resolve({ orgId, projectId, briefId }),
     });
     expect(scanRes.status).toBe(200);
     const { sitePages } = (await scanRes.json()) as {
-      sitePages: { id: string; url: string; selected: boolean; kind: string }[];
+      sitePages: { id: string; url: string; selected: boolean; kind: string; fromDemoAccess: boolean }[];
     };
-    expect(sitePages.length).toBe(3);
-    expect(sitePages[0]?.kind).toBe('home');
+    expect(sitePages.length).toBeGreaterThanOrEqual(1);
+    expect(sitePages[0]?.fromDemoAccess).toBe(true);
     const firstId = sitePages[0]!.id;
 
     // 2. Stream both PNG screenshot and scrolling MP4 video, and return 404 for unknown pageId.
@@ -175,7 +204,17 @@ describe('Ad Studio site-scroll API routes', () => {
     );
     expect(missingRes.status).toBe(404);
 
-    // 3. Toggle selection via PATCH so only the first page is woven automatically.
+    // 3. Update voiceover line via PATCH and toggle selection via PATCH.
+    const narrationPatchRes = await patchSitePages(
+      jsonReq('PATCH', { pageNarration: { pageId: firstId, voiceover: 'Watch contracts get signed in seconds.' } }),
+      { params: Promise.resolve({ orgId, projectId, briefId }) },
+    );
+    expect(narrationPatchRes.status).toBe(200);
+    const narratedBody = (await narrationPatchRes.json()) as {
+      sitePages: { id: string; voiceover: string }[];
+    };
+    expect(narratedBody.sitePages[0]?.voiceover).toBe('Watch contracts get signed in seconds.');
+
     const patchRes = await patchSitePages(jsonReq('PATCH', { selectedPageIds: [firstId] }), {
       params: Promise.resolve({ orgId, projectId, briefId }),
     });

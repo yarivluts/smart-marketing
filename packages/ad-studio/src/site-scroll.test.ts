@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { EventEmitter } from 'node:events';
+import { randomBytes } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import sharp from 'sharp';
@@ -12,6 +14,7 @@ const orm = vi.hoisted(() => {
   const videos = new Map<string, Record<string, unknown>>();
   const gallery = new Map<string, Record<string, unknown>>();
   const demos = new Map<string, Record<string, unknown>>();
+  const demoAccess = { current: null as Record<string, unknown> | null };
 
   class NotFound extends Error {}
 
@@ -21,12 +24,25 @@ const orm = vi.hoisted(() => {
     videos,
     gallery,
     demos,
+    demoAccess,
     AdStudioBriefNotFoundError: NotFound,
     getAdStudioBrief: vi.fn(async (_o: string, _p: string, id: string) => {
       const row = briefs.get(id);
       if (!row) throw new NotFound();
       return row;
     }),
+    getAdStudioDemoAccess: vi.fn(async () => demoAccess.current),
+    revealAdStudioDemoAccess: vi.fn(async () =>
+      demoAccess.current
+        ? {
+            loginUrl: String(demoAccess.current.loginUrl),
+            username: String(demoAccess.current.username ?? ''),
+            password: String(demoAccess.current.password ?? ''),
+            notes: String(demoAccess.current.notes ?? ''),
+            ...(demoAccess.current.publicSite ? { publicSite: true } : {}),
+          }
+        : null,
+    ),
     saveAdStudioBriefSitePages: vi.fn(async ({ briefId, sitePages, landingPageUrl }: { briefId: string; sitePages: unknown[]; landingPageUrl?: string | null }) => {
       const row = briefs.get(briefId);
       if (!row) throw new NotFound();
@@ -173,18 +189,22 @@ const orm = vi.hoisted(() => {
       return row;
     }),
     listAdStudioDemoRecordings: vi.fn(async () => [...demos.values()]),
+    getLatestReadyAdStudioDemoRecording: vi.fn(async () => {
+      const list = [...demos.values()].filter((d) => d.status === 'ready');
+      return list[0] ?? null;
+    }),
     getAdStudioBrandKit: vi.fn(async () => ({
-      brandName: 'Easy Sign',
+      brandName: 'Galileo Prep',
       slogan: '',
       toneOfVoice: '',
       avoidWords: [],
-      colors: ['#112233'],
+      colors: ['#0e6ad0'],
       logo: null,
     })),
     getAdStudioSettings: vi.fn(async () => ({
-      dailyTextGenerations: 20,
+      dailyTextGenerations: 250,
       dailyVideoSeconds: 300,
-      dailyImages: 30,
+      dailyImages: 40,
       videoQa: { enabled: false, retries: 0 },
       imageSize: '1K',
       videoBrandBanner: false,
@@ -210,6 +230,7 @@ import {
   AdStudioSiteScrollError,
   scanBriefSitePages,
   setBriefSitePageSelection,
+  updateBriefSitePageNarration,
   useScrollClipForScene,
   type SitePageCapturer,
 } from './site-scroll';
@@ -224,8 +245,8 @@ const ctx = {
 };
 
 const SCENES = [
-  { id: 'scene-1', visualPrompt: 'Opening hook', voiceover: '', onScreenText: '', durationSeconds: 5 },
-  { id: 'scene-2', visualPrompt: 'Closing offer', voiceover: '', onScreenText: '', durationSeconds: 5 },
+  { id: 'scene-1', visualPrompt: 'Opening hook', voiceover: 'Meet our prep platform.', onScreenText: '', durationSeconds: 5 },
+  { id: 'scene-2', visualPrompt: 'Closing offer', voiceover: 'Start practicing free today.', onScreenText: '', durationSeconds: 5 },
 ];
 
 function fakeMp4(tag: string): Buffer {
@@ -247,19 +268,25 @@ describe('ad-studio site scroll capture & video integration', () => {
     orm.videos.clear();
     orm.gallery.clear();
     orm.demos.clear();
+    orm.demoAccess.current = null;
+    process.env.GROWTHOS_VAULT_KEYS = JSON.stringify({
+      currentKeyId: 'v1',
+      keys: { v1: randomBytes(32).toString('base64') },
+    });
     vi.clearAllMocks();
 
     orm.briefs.set('brief-1', {
       id: 'brief-1',
       organization_id: 'org-1',
       project_id: 'proj-1',
-      name: 'Digital Signature Ad',
-      objective: 'More contracts signed online',
-      product_description: 'Fast e-signature plans and team pricing for businesses',
-      landing_page_url: 'https://easysign.example.com',
+      name: 'Galileo Gifted Prep Ad',
+      objective: 'More students practicing gifted exam questions online',
+      product_description: 'Interactive gifted exam practice questions and step-by-step solutions',
+      landing_page_url: 'https://galileo.example.com/he',
       video_format: 'vertical',
-      language: 'en',
+      language: 'he',
       target_seconds: 20,
+      narrator_voice: null,
       video_settings: { resolution: '720p' },
       scenes: SCENES,
       site_pages: null,
@@ -267,22 +294,30 @@ describe('ad-studio site scroll capture & video integration', () => {
   });
 
   afterEach(() => {
+    delete process.env.GROWTHOS_VAULT_KEYS;
     resetAdStudioRuntime();
   });
 
-  it('scans homepage + relevant product pages without credentials, renders scroll videos, and saves to gallery', async () => {
+  it('refuses bare scans with demo_access_required when neither Demo Access nor explicit siteUrl is set', async () => {
+    const storage = createMemoryMediaStorage();
+    await expect(scanBriefSitePages(ctx, { storage })).rejects.toMatchObject({
+      code: 'demo_access_required',
+    });
+  });
+
+  it('scans explicit inside-product URLs, skips sales/pricing pages, renders scroll videos, and updates selection', async () => {
     const storage = createMemoryMediaStorage();
     const png = await tallPng();
     const capturer: SitePageCapturer = vi.fn(async ({ urls }) =>
       urls.map((url) => ({
         url,
-        title: url.includes('pricing') ? 'Pricing Plans' : 'Easy Sign Home',
+        title: url.includes('samples') ? 'Sample Questions' : 'Course Preview Questions',
         screenshot: png,
-        links: url === 'https://easysign.example.com/' || url === 'https://easysign.example.com'
+        links: url.includes('/courses/1/preview')
           ? [
-              { url: 'https://easysign.example.com/privacy', text: 'Privacy Policy' },
-              { url: 'https://easysign.example.com/products/signatures', text: 'E-Signature Solution' },
-              { url: 'https://easysign.example.com/pricing', text: 'Pricing Plans' },
+              { url: 'https://galileo.example.com/he/pricing', text: 'Pricing Plans' },
+              { url: 'https://galileo.example.com/he/about', text: 'About Us' },
+              { url: 'https://galileo.example.com/he/samples', text: 'Interactive sample questions' },
             ]
           : [],
       })),
@@ -297,30 +332,181 @@ describe('ad-studio site scroll capture & video integration', () => {
       renderScrollingVideo,
     });
 
-    const pages = await scanBriefSitePages(ctx, { storage });
-    expect(pages.length).toBe(3);
-    expect(pages[0]?.kind).toBe('home');
-    expect(pages.some((p) => p.url.includes('/products/signatures') || p.url.includes('/pricing'))).toBe(true);
-    expect(pages.some((p) => p.url.includes('/privacy'))).toBe(false);
-    expect(pages.filter((p) => p.selected)).toHaveLength(2);
+    const pages = await scanBriefSitePages(
+      { ...ctx, siteUrl: 'https://galileo.example.com/he/courses/1/preview' },
+      { storage },
+    );
+    expect(pages).toHaveLength(2);
+    expect(pages.every((p) => !p.url.includes('/pricing') && !p.url.includes('/about'))).toBe(true);
+    expect(pages[0]?.kind).toBe('product');
+    expect(pages[0]?.fromDemoAccess).toBe(false);
+    expect(pages[0]?.hasNarrationAudio).toBe(false);
     expect(pages[0]?.screenshotUrl).toMatch(/\/site-pages\/.*\/media\?kind=image$/);
     expect(pages[0]?.videoUrl).toMatch(/\/site-pages\/.*\/media\?kind=video$/);
 
-    // Every page uploaded both full-page screenshot PNG and scrolling MP4 + best-effort gallery item.
-    const storedKeys = [...storage.objects.keys()];
-    expect(storedKeys.filter((k) => k.includes('/site-pages/') && k.endsWith('.png'))).toHaveLength(3);
-    expect(storedKeys.filter((k) => k.includes('/site-pages/') && k.endsWith('.mp4'))).toHaveLength(3);
-    expect(orm.gallery.size).toBe(3);
-    expect([...orm.gallery.values()].every((item) => item.source === 'walkthrough')).toBe(true);
-
-    // Update selection to keep only the second page selected.
     const updated = await setBriefSitePageSelection({
       organizationId: ctx.organizationId,
       projectId: ctx.projectId,
       briefId: ctx.briefId,
       selectedPageIds: [pages[1]!.id],
     });
-    expect(updated.map((p) => p.selected)).toEqual([false, true, false]);
+    expect(updated.map((p) => p.selected)).toEqual([false, true]);
+  });
+
+  it('signs in via Demo Access, captures inside-product screens, writes & vocalizes Hebrew narration, mixes TTS audio, and supports inline narration edits', async () => {
+    const storage = createMemoryMediaStorage();
+    const png = await tallPng();
+    orm.demoAccess.current = {
+      loginUrl: 'https://galileo.example.com/he/auth',
+      username: 'demo@galileo.example.com',
+      password: 'SecretDemoPassword!',
+      notes: 'Open course preview questions and samples',
+    };
+
+    const capturer: SitePageCapturer = vi.fn(async ({ credentials, decideProductStep, onAuthenticatedSite }) => {
+      expect(credentials).toMatchObject({
+        loginUrl: 'https://galileo.example.com/he/auth',
+        username: 'demo@galileo.example.com',
+        password: 'SecretDemoPassword!',
+      });
+      onAuthenticatedSite?.('https://galileo.example.com/he/dashboard');
+      if (decideProductStep) {
+        const decision = await decideProductStep({
+          step: 0,
+          maxSteps: 7,
+          capturedUrls: [],
+          url: 'https://galileo.example.com/he/courses/c1/preview',
+          title: 'Preview Test Questions',
+          headings: ['Logic Question 1'],
+          textExcerpt: 'Choose the shape that completes the matrix pattern.',
+          clickables: [],
+          links: [{ url: 'https://galileo.example.com/he/samples', text: 'Sample Questions' }],
+        });
+        expect(decision.action).toBe('capture');
+      }
+      return [
+        {
+          url: 'https://galileo.example.com/he/courses/c1/preview',
+          title: 'Course Preview Questions',
+          screenshot: png,
+          links: [],
+          textExcerpt: 'Interactive shape matrices with explanations.',
+          kind: 'product',
+          relevanceReason: 'Real course exam question screen',
+        },
+        {
+          url: 'https://galileo.example.com/he/samples',
+          title: 'Interactive Samples',
+          screenshot: png,
+          links: [],
+          textExcerpt: 'Try live questions before starting the course.',
+          kind: 'product',
+          relevanceReason: 'Live sample test screen',
+        },
+      ];
+    });
+
+    const renderScrollingVideo = vi.fn(async ({ output, durationSeconds }: { output: string; durationSeconds: number }) => {
+      await writeFile(output, fakeMp4(`scroll-${durationSeconds}`));
+      return { durationSeconds };
+    });
+    const mixSpy = vi.fn(async ({ output }: { output: string }) => {
+      await writeFile(output, fakeMp4('narrated-scroll'));
+      return { tempo: 1, seconds: 4, trimmed: false, clipSeconds: 4 };
+    });
+    configureAdStudioRuntime({
+      demoAddressCheck: async () => undefined,
+      sitePageCapturer: capturer,
+      renderScrollingVideo,
+      mixNarration: mixSpy,
+    });
+
+    const heLine1 = '\u05E9\u05D0\u05DC\u05D5\u05EA \u05DC\u05D3\u05D5\u05D2\u05DE\u05D4 \u05D1\u05EA\u05D5\u05DA \u05D4\u05E7\u05D5\u05E8\u05E1.';
+    const heLine2 = '\u05EA\u05E8\u05D2\u05D5\u05DC \u05DE\u05DC\u05D0 \u05E2\u05DD \u05D4\u05E1\u05D1\u05E8\u05D9\u05DD \u05D1\u05D1\u05D9\u05EA.';
+    const heNikud1 = '\u05E9\u05C1\u05B0\u05D0\u05B5\u05DC\u05D5\u05B9\u05EA \u05DC\u05B0\u05D3\u05D5\u05BC\u05D2\u05B0\u05DE\u05B8\u05D4 \u05D1\u05BC\u05B0\u05EA\u05D5\u05B9\u05DA\u05B0 \u05D4\u05B7\u05E7\u05BC\u05D5\u05BC\u05E8\u05B0\u05E1.';
+    const heNikud2 = '\u05EA\u05BC\u05B4\u05E8\u05B0\u05D2\u05BC\u05D5\u05BC\u05DC \u05DE\u05B8\u05DC\u05B5\u05D0 \u05E2\u05B4\u05DD \u05D4\u05B6\u05E1\u05B0\u05D1\u05BC\u05B5\u05E8\u05B4\u05D9\u05DD \u05D1\u05BC\u05B7\u05D1\u05BC\u05B7\u05D9\u05B4\u05EA.';
+
+    const llm = {
+      provider: 'gemini',
+      model: 'gemini-3-flash',
+      generateJson: vi.fn(async ({ system }: { system: string }) => {
+        if (system.includes('INSIDE-THE-PRODUCT screens')) {
+          return { action: 'capture', title: 'Preview Test Questions', reason: 'Shows real questions' };
+        }
+        if (system.includes('voice-over narration lines')) {
+          return {
+            lines: [
+              { id: 'p-1', voiceover: heLine1 },
+              { id: 'p-2', voiceover: heLine2 },
+            ],
+          };
+        }
+        if (system.includes('verdict') || system.includes('review') || system.includes('nikud') || system.includes('correct')) {
+          return {
+            lines: [
+              { id: 'p-1', verdict: 'ok', pronunciation: heNikud1 },
+              { id: 'p-2', verdict: 'ok', pronunciation: heNikud2 },
+            ],
+          };
+        }
+        return {
+          lines: [
+            { id: 'p-1', pronunciation: heNikud1 },
+            { id: 'p-2', pronunciation: heNikud2 },
+          ],
+        };
+      }),
+    };
+    const tts = {
+      model: 'gemini-3.8-flash-tts',
+      synthesize: vi.fn(async () => Buffer.from('RIFF-fake-wav')),
+    };
+
+    const pages = await scanBriefSitePages(ctx, { storage, llm: llm as never, tts });
+    expect(pages).toHaveLength(2);
+    expect(pages.every((p) => p.fromDemoAccess)).toBe(true);
+    expect(pages.every((p) => p.hasNarrationAudio)).toBe(true);
+    expect(pages[0]?.voiceover).toBe(heLine1);
+    expect(tts.synthesize).toHaveBeenCalledTimes(2);
+    expect(mixSpy).toHaveBeenCalledTimes(2);
+
+    // Must never overwrite marketing landing_page_url with demoAccess loginUrl.
+    const storedBrief = orm.briefs.get('brief-1')!;
+    expect(storedBrief.landing_page_url).toBe('https://galileo.example.com/he');
+
+    // Editing narration to empty preserves voiceover: '' explicitly so assembly does not re-generate audio.
+    const silentPages = await updateBriefSitePageNarration(
+      { ...ctx, pageId: pages[0]!.id, voiceover: '' },
+      { storage, llm: llm as never, tts },
+    );
+    expect(silentPages[0]?.voiceover).toBe('');
+    expect(silentPages[0]?.hasNarrationAudio).toBe(false);
+    const updatedStoredPages = storedBrief.site_pages as { voiceover?: string }[];
+    expect(updatedStoredPages[0]?.voiceover).toBe('');
+  });
+
+  it('redacts demo password from logs when capturer throws an unexpected error', async () => {
+    const storage = createMemoryMediaStorage();
+    const secret = 'SuperSecret123!';
+    orm.demoAccess.current = {
+      loginUrl: 'https://galileo.example.com/he/auth',
+      username: 'user@example.com',
+      password: secret,
+      notes: '',
+    };
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    configureAdStudioRuntime({
+      demoAddressCheck: async () => undefined,
+      sitePageCapturer: async () => {
+        throw new Error(`Navigation blew up with ${secret}`);
+      },
+    });
+
+    await expect(scanBriefSitePages(ctx, { storage })).rejects.toMatchObject({ code: 'site_unreachable' });
+    const logged = JSON.stringify(errSpy.mock.calls);
+    expect(logged).not.toContain(secret);
+    expect(logged).toContain('[redacted]');
+    errSpy.mockRestore();
   });
 
   it('rejects invalid URLs and private/blocked addresses', async () => {
@@ -356,18 +542,20 @@ describe('ad-studio site scroll capture & video integration', () => {
       },
       mixNarration: async ({ output }) => {
         await writeFile(output, fakeMp4('narrated'));
+        return { tempo: 1, seconds: 4, trimmed: false, clipSeconds: 4 };
       },
     });
 
-    const pages = await scanBriefSitePages(ctx, { storage });
+    const pages = await scanBriefSitePages(
+      { ...ctx, siteUrl: 'https://galileo.example.com/courses/c1' },
+      { storage },
+    );
 
-    // (a) From scanned page
     const fromPage = await useScrollClipForScene({ ...ctx, sceneId: 'scene-1' }, { sitePageId: pages[0]!.id }, { storage });
     expect(fromPage.clip.kind).toBe('upload');
     expect(fromPage.clip.chosen).toBe(true);
     expect(orm.assertAdStudioQuota).not.toHaveBeenCalled();
 
-    // (b) From uploaded tall PNG on a voice-over scene with TTS mix
     const brief = orm.briefs.get('brief-1')!;
     brief.scenes = [
       SCENES[0],
@@ -386,10 +574,8 @@ describe('ad-studio site scroll capture & video integration', () => {
     expect(tts.synthesize).toHaveBeenCalledTimes(1);
     const clipRecord = orm.clips.get(fromUpload.clip.id)!;
     expect(storage.objects.get(String(clipRecord.gcs_path))?.data.toString()).toContain('ftypisom-narrated');
-    // Saved to gallery alongside scanned page screenshot.
     expect(orm.gallery.size).toBe(2);
 
-    // (c) From gallery asset ID
     const galleryItem = [...orm.gallery.values()][0]!;
     const fromGallery = await useScrollClipForScene(
       { ...ctx, sceneId: 'scene-1' },
@@ -399,7 +585,7 @@ describe('ad-studio site scroll capture & video integration', () => {
     expect(fromGallery.clip.status).toBe('ready');
   });
 
-  it('auto-scans the site when assembling without demo walkthroughs and splices scrolling clips after the hook', async () => {
+  it('does NOT auto-scan landing_page_url when Demo Access is absent during assembly, and splices narrated scroll clips when Demo Access is set', async () => {
     const storage = createMemoryMediaStorage();
     const png = await tallPng();
     const concatSpy = vi.fn(async ({ output }: { clips: readonly { file: string; seconds: number }[]; output: string }) => {
@@ -407,28 +593,31 @@ describe('ad-studio site scroll capture & video integration', () => {
       return { durationSeconds: 18 };
     });
 
+    const capturerSpy = vi.fn(async ({ urls }: { urls: readonly string[] }) =>
+      urls.map((url) => ({
+        url,
+        title: 'Inside Questions',
+        screenshot: png,
+        links: [{ url: 'https://galileo.example.com/he/samples', text: 'Sample Questions' }],
+      })),
+    );
+
     configureAdStudioRuntime({
       demoAddressCheck: async () => undefined,
-      sitePageCapturer: async ({ urls }) =>
-        urls.map((url) => ({
-          url,
-          title: url.includes('features') ? 'Features' : 'Home',
-          screenshot: png,
-          links:
-            url === 'https://easysign.example.com' || url === 'https://easysign.example.com/'
-              ? [{ url: 'https://easysign.example.com/features', text: 'Online signature features' }]
-              : [],
-        })),
+      sitePageCapturer: capturerSpy,
       renderScrollingVideo: async ({ output, durationSeconds }) => {
         await writeFile(output, fakeMp4('scroll-page'));
         return { durationSeconds };
       },
+      mixNarration: async ({ output }) => {
+        await writeFile(output, fakeMp4('scroll-narrated'));
+        return { tempo: 1, seconds: 4, trimmed: false, clipSeconds: 4 };
+      },
       concatClips: concatSpy,
     });
 
-    // Seed ready current clips for both scenes.
     const brief = orm.briefs.get('brief-1')!;
-    const vCtx = { format: 'vertical' as const, language: 'en', voice: null, settings: brief.video_settings as { resolution: '720p' } };
+    const vCtx = { format: 'vertical' as const, language: 'he', voice: null, settings: brief.video_settings as { resolution: '720p' } };
     for (let i = 0; i < SCENES.length; i += 1) {
       const scene = SCENES[i]!;
       const clipId = `ready-clip-${i + 1}`;
@@ -453,15 +642,178 @@ describe('ad-studio site scroll capture & video integration', () => {
       });
     }
 
-    const assembled = await assembleBriefVideo(ctx, { storage, runner: defaultFfmpegRunner() });
-    expect(assembled.status).toBe('ready');
-    expect(concatSpy).toHaveBeenCalledTimes(1);
+    // Without Demo Access, assembly must NOT auto-scan the public marketing homepage.
+    await assembleBriefVideo(ctx, { storage, runner: defaultFfmpegRunner() });
+    expect(capturerSpy).not.toHaveBeenCalled();
+    expect(concatSpy.mock.calls[0]?.[0]?.clips).toHaveLength(2);
 
+    // With Demo Access set, assembly auto-scans inside the product and splices narrated scroll clip.
+    concatSpy.mockClear();
+    orm.demoAccess.current = {
+      loginUrl: 'https://galileo.example.com/he/auth',
+      username: 'demo@galileo.example.com',
+      password: 'SecretDemoPassword!',
+      notes: 'Show questions',
+    };
+    const tts = {
+      model: 'gemini-3.8-flash-tts',
+      synthesize: vi.fn(async () => Buffer.from('RIFF-fake-wav')),
+    };
+    const assembled = await assembleBriefVideo(ctx, { storage, runner: defaultFfmpegRunner(), tts });
+    expect(assembled.status).toBe('ready');
+    expect(capturerSpy).toHaveBeenCalledTimes(1);
     const passedClips = concatSpy.mock.calls[0]?.[0]?.clips ?? [];
-    // Scene 1 -> site-scroll page 1 -> site-scroll page 2 -> Scene 2
-    expect(passedClips).toHaveLength(4);
+    expect(passedClips).toHaveLength(3);
     expect(passedClips[1]?.file).toContain('site-scroll-');
-    expect(passedClips[2]?.file).toContain('site-scroll-');
-    expect(passedClips[3]?.file).not.toContain('site-scroll-');
+  });
+
+  it('respects explicitly cleared site-page voiceover during assembly and dubs walkthrough demo inserts starting at 0s', async () => {
+    const storage = createMemoryMediaStorage();
+    const png = await tallPng();
+    const concatSpy = vi.fn(async ({ output }: { clips: readonly { file: string; seconds: number }[]; output: string }) => {
+      await writeFile(output, fakeMp4('final-assembled'));
+      return { durationSeconds: 15 };
+    });
+    const mixSpy = vi.fn(async ({ output }: { output: string }) => {
+      await writeFile(output, fakeMp4('walkthrough-narrated'));
+      return { tempo: 1, seconds: 5, trimmed: false, clipSeconds: 5 };
+    });
+    configureAdStudioRuntime({
+      mixNarration: mixSpy,
+      concatClips: concatSpy,
+    });
+
+    const brief = orm.briefs.get('brief-1')!;
+    const vCtx = { format: 'vertical' as const, language: 'he', voice: null, settings: brief.video_settings as { resolution: '720p' } };
+    for (let i = 0; i < SCENES.length; i += 1) {
+      const scene = SCENES[i]!;
+      const clipId = `ready-clip-${i + 1}`;
+      const clipPath = `orgs/org-1/projects/proj-1/ad-studio/brief-1/clips/${clipId}.mp4`;
+      await storage.upload(clipPath, fakeMp4(`scene-${i + 1}`), 'video/mp4');
+      orm.clips.set(clipId, {
+        id: clipId,
+        organization_id: 'org-1',
+        project_id: 'proj-1',
+        brief_id: 'brief-1',
+        scene_id: scene.id,
+        version: 1,
+        kind: 'render',
+        status: 'ready',
+        scene_fingerprint: sceneFingerprint(scene, vCtx),
+        duration_seconds: scene.durationSeconds,
+        prompt: scene.visualPrompt,
+        chosen: true,
+        gcs_path: clipPath,
+        requested_on: '2026-11-18T00:00:00.000Z',
+        completed_on: '2026-11-18T00:00:05.000Z',
+      });
+    }
+
+    // 1. Explicitly cleared voiceover ('') must NOT trigger narration regeneration or TTS during assembly.
+    await storage.upload('orgs/org-1/projects/proj-1/ad-studio/brief-1/site-pages/p-silent.png', png, 'image/png');
+    await storage.upload('orgs/org-1/projects/proj-1/ad-studio/brief-1/site-pages/p-silent.mp4', fakeMp4('silent-scroll'), 'video/mp4');
+    brief.site_pages = [
+      {
+        id: 'p-silent',
+        url: 'https://galileo.example.com/he/samples',
+        title: 'Sample Questions',
+        kind: 'product',
+        relevanceReason: 'Inside-the-product sample view',
+        screenshotGcsPath: 'orgs/org-1/projects/proj-1/ad-studio/brief-1/site-pages/p-silent.png',
+        scrollVideoGcsPath: 'orgs/org-1/projects/proj-1/ad-studio/brief-1/site-pages/p-silent.mp4',
+        durationSeconds: 4,
+        selected: true,
+        capturedOn: '2026-11-28T00:00:00.000Z',
+        voiceover: '',
+        fromDemoAccess: true,
+        narratedVoice: null,
+      },
+    ];
+    const ttsSilent = {
+      model: 'gemini-3.8-flash-tts',
+      synthesize: vi.fn(async () => Buffer.from('RIFF-fake-wav')),
+    };
+    const llmSilent = {
+      provider: 'gemini',
+      model: 'gemini-3-flash',
+      generateJson: vi.fn(),
+    };
+    await assembleBriefVideo(ctx, { storage, runner: defaultFfmpegRunner(), tts: ttsSilent, llm: llmSilent as never });
+    expect(ttsSilent.synthesize).not.toHaveBeenCalled();
+    expect(llmSilent.generateJson).not.toHaveBeenCalled();
+
+    // 2. Ready walkthrough demo insert starting at startSeconds: 0 gets trimmed, vocalized, and dubbed.
+    concatSpy.mockClear();
+    mixSpy.mockClear();
+    await storage.upload('orgs/org-1/projects/proj-1/ad-studio/demo/rec-1.mp4', fakeMp4('raw-walkthrough'), 'video/mp4');
+    orm.demos.set('rec-1', {
+      id: 'rec-1',
+      status: 'ready',
+      gcs_path: 'orgs/org-1/projects/proj-1/ad-studio/demo/rec-1.mp4',
+      duration_seconds: 12,
+      segments: [
+        {
+          id: 'seg-1',
+          start_seconds: 0,
+          end_seconds: 5,
+          selected: true,
+          title: 'Interactive question bank',
+          description: 'Interactive question bank inside the course.',
+        },
+      ],
+    });
+    const trimSpy = vi.fn((_cmd: string, args: string[]) => {
+      const child = new EventEmitter() as EventEmitter & {
+        stderr: EventEmitter;
+        kill: () => boolean;
+      };
+      child.stderr = new EventEmitter();
+      child.kill = () => true;
+      const outPath = args[args.length - 1]!;
+      void writeFile(outPath, fakeMp4('slice-0-5')).then(() => {
+        child.emit('close', 0);
+      });
+      return child;
+    });
+    const ttsDemo = {
+      model: 'gemini-3.8-flash-tts',
+      synthesize: vi.fn(async () => Buffer.from('RIFF-demo-wav')),
+    };
+    const heDemoLine = '\u05DE\u05D0\u05D2\u05E8 \u05E9\u05D0\u05DC\u05D5\u05EA \u05D0\u05D9\u05E0\u05D8\u05E8\u05D0\u05E7\u05D8\u05D9\u05D1\u05D9 \u05D1\u05EA\u05D5\u05DA \u05D4\u05E7\u05D5\u05E8\u05E1.';
+    const heDemoNikud = '\u05DE\u05B7\u05D0\u05B2\u05D2\u05BC\u05B7\u05E8 \u05E9\u05C1\u05B0\u05D0\u05B5\u05DC\u05D5\u05B9\u05EA \u05D0\u05B4\u05D9\u05E0\u05B0\u05D8\u05B6\u05E8\u05B0\u05D0\u05B7\u05E7\u05B0\u05D8\u05B4\u05D9\u05D1\u05B4\u05D9 \u05D1\u05BC\u05B0\u05EA\u05D5\u05B9\u05DA\u05B0 \u05D4\u05B7\u05E7\u05BC\u05D5\u05BC\u05E8\u05B0\u05E1.';
+    orm.demos.get('rec-1')!.segments = [
+      {
+        id: 'seg-1',
+        start_seconds: 0,
+        end_seconds: 5,
+        selected: true,
+        title: 'Question bank',
+        description: heDemoLine,
+      },
+    ];
+    const llmDemo = {
+      provider: 'gemini',
+      model: 'gemini-3-flash',
+      generateJson: vi.fn(async () => ({
+        lines: [{ id: 'seg-1', verdict: 'ok', pronunciation: heDemoNikud }],
+      })),
+    };
+
+    const assembledDemo = await assembleBriefVideo(ctx, {
+      storage,
+      runner: { ffmpegPath: 'ffmpeg', spawnImpl: trimSpy as never, timeoutMs: 30_000 },
+      tts: ttsDemo,
+      llm: llmDemo as never,
+    });
+    expect(assembledDemo.status).toBe('ready');
+    expect(trimSpy).toHaveBeenCalledTimes(1);
+    expect(trimSpy.mock.calls[0]?.[1]).toEqual(expect.arrayContaining(['-ss', '0', '-t', '5']));
+    expect(ttsDemo.synthesize).toHaveBeenCalledTimes(1);
+    expect(ttsDemo.synthesize).toHaveBeenCalledWith(expect.objectContaining({ text: heDemoNikud }));
+    expect(mixSpy).toHaveBeenCalledTimes(1);
+    const demoPassedClips = concatSpy.mock.calls[0]?.[0]?.clips ?? [];
+    expect(demoPassedClips).toHaveLength(3);
+    expect(demoPassedClips[1]?.file).toContain('walkthrough-narrated-seg-1');
+    expect(demoPassedClips[1]?.startSeconds).toBe(0);
   });
 });

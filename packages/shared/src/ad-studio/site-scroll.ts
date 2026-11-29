@@ -1,10 +1,10 @@
 import { AD_STUDIO_MAX_TOTAL_SECONDS } from './scenes';
 
 /**
- * Automated full-page website capture and smooth scrolling video selection:
- * scans a public website (homepage + ad-relevant product/offer pages), saves full-page
- * screenshots, and renders smooth scrolling clips that weave directly into Ad Studio videos
- * without requiring special credentials.
+ * Automated full-page product capture and smooth scrolling video selection:
+ * signs into the product using demo access (or scans explicit product pages), captures
+ * inside-the-product screens rather than marketing/sales pages, and pairs smooth scrolling clips
+ * with voice-over narration.
  */
 
 export const AD_STUDIO_SITE_SCROLL_MAX_PAGES = 3;
@@ -28,6 +28,14 @@ export interface AdStudioSiteScrollPage {
   durationSeconds: number;
   selected: boolean;
   capturedOn: string;
+  /** Optional voice-over narration line spoken over this scrolled clip. */
+  voiceover?: string;
+  /** Phonetic/vocalized form (e.g., Hebrew nikud) fed to TTS when present. */
+  pronunciation?: string;
+  /** True when captured from an authenticated (or demo-configured) product session. */
+  fromDemoAccess?: boolean;
+  /** Voice preset/name mixed onto `scrollVideoGcsPath` when audio was baked into the clip. */
+  narratedVoice?: string | null;
 }
 
 /** Browser view returned by API routes and rendered in the Ad Studio UI. */
@@ -43,6 +51,10 @@ export interface AdStudioSiteScrollPageView {
   durationSeconds: number;
   selected: boolean;
   capturedOn: string;
+  voiceover: string;
+  pronunciation?: string;
+  fromDemoAccess: boolean;
+  hasNarrationAudio: boolean;
 }
 
 export interface RankedSitePageCandidate {
@@ -53,11 +65,29 @@ export interface RankedSitePageCandidate {
 }
 
 const NOISE_PATH_PATTERN =
-  /\/(login|signin|sign-in|signup|sign-up|register|logout|signout|cart|checkout|basket|privacy|terms|legal|accessibility|cookie|policies|wp-admin|admin|account|reset-password|forgot-password)(\/|$)/i;
+  /\/(auth|login|signin|sign-in|signup|sign-up|register|logout|signout|cart|checkout|basket|privacy|terms|legal|accessibility|access-denied|cookie|policies|wp-admin|admin|account|reset-password|forgot-password)(\/|$)/i;
 const BINARY_EXTENSION_PATTERN =
   /\.(pdf|zip|gz|tar|rar|7z|png|jpe?g|webp|gif|svg|ico|mp4|webm|mov|avi|mp3|wav|ogg|css|js|json|xml)(\?|$)/i;
-const COMMERCIAL_PATH_BONUS =
-  /\/(products?|services?|solutions?|features?|courses?|pricing|plans?|shop|store|item|program|about|how-it-works)/i;
+const LOCALE_ROOT_PATTERN = /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/?)?$/i;
+const SALES_MARKETING_PATH_PATTERN =
+  /\/(pricing|plans?|about(?:-us)?|contact(?:-us)?|faqs?|blog|articles?|news|press|careers?|jobs|testimonials?|reviews|how-it-works|why-us|payment|subscribe|enroll(?:ment)?|buy|purchase|shop|store|sales|landing|promo|offer|affiliate|partners?)(\/|$)/i;
+const IN_PRODUCT_PATH_BONUS =
+  /\/(app|dashboard|courses?|lessons?|practice|questions?|quiz(?:zes)?|exams?|tests?|simulations?|exercises?|samples|preview|materials|resources|learning-paths|workspace|editor|studio|boards?|reports?|analytics|inbox|tasks?|projects?|documents|templates|playground|demo|interactive)(\/|$)/i;
+const SECONDARY_PRODUCT_PATH_BONUS = /\/(products?|features?|solutions?)(\/|$)/i;
+
+/**
+ * True when a URL points to a public marketing homepage, pricing, sales, enrollment, or checkout
+ * page rather than an inside-the-product experience.
+ */
+export function isSalesOrMarketingUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (LOCALE_ROOT_PATTERN.test(parsed.pathname)) return true;
+    return SALES_MARKETING_PATH_PATTERN.test(parsed.pathname);
+  } catch {
+    return false;
+  }
+}
 
 /** Normalizes a user-supplied or discovered website link to clean `https://`, or null if invalid. */
 export function normalizeSitePageUrl(rawUrl: string): string | null {
@@ -123,8 +153,10 @@ function dedupeKey(rawUrl: string): string {
 }
 
 /**
- * Picks homepage + most ad-relevant same-site product/service pages from discovered links.
- * Pure & deterministic so it runs even when no text model key or quota is present.
+ * Picks inside-the-product screens (courses, questions, dashboards, samples, interactive views)
+ * from discovered same-site links while skipping marketing/sales/pricing/homepage/login noise.
+ * Falls back to `startUrl` only if `startUrl` was itself a marketing/root URL and no product links
+ * were found.
  */
 export function rankCandidateSitePages(params: {
   startUrl: string;
@@ -151,21 +183,13 @@ export function rankCandidateSitePages(params: {
     chosen.push(entry);
   };
 
-  const startIsRoot = startParsed.pathname === '/' || startParsed.pathname === '';
-  pushCandidate({
-    url: start,
-    suggestedTitle: startIsRoot ? startParsed.hostname : formatHostAndPath(start),
-    kind: startIsRoot ? 'home' : 'product',
-    score: 1000,
-  });
-
-  if (!startIsRoot && chosen.length < maxPages) {
-    const homeUrl = `${startParsed.origin}/`;
+  const startIsSalesOrHome = isSalesOrMarketingUrl(start);
+  if (!startIsSalesOrHome && !NOISE_PATH_PATTERN.test(startParsed.pathname)) {
     pushCandidate({
-      url: homeUrl,
-      suggestedTitle: startParsed.hostname,
-      kind: 'home',
-      score: 900,
+      url: start,
+      suggestedTitle: formatHostAndPath(start),
+      kind: 'product',
+      score: 1000,
     });
   }
 
@@ -176,10 +200,10 @@ export function rankCandidateSitePages(params: {
     const u = new URL(normalized);
     if (registrableKey(u.hostname) !== allowedSite) continue;
     if (BINARY_EXTENSION_PATTERN.test(u.pathname) || NOISE_PATH_PATTERN.test(u.pathname)) continue;
+    if (isSalesOrMarketingUrl(normalized)) continue;
     if (seen.has(dedupeKey(normalized))) continue;
 
     const cleanPath = u.pathname === '/' ? '/' : u.pathname;
-    const isHome = cleanPath === '/';
     const title = link.text.replace(/\s+/g, ' ').trim().slice(0, 80) || formatHostAndPath(normalized);
     const linkTokens = tokenize(`${link.text} ${u.pathname.replace(/[-_/]+/g, ' ')}`);
 
@@ -187,11 +211,11 @@ export function rankCandidateSitePages(params: {
     for (const token of linkTokens) {
       if (adTokens.has(token)) overlap += 1;
     }
-    const commercial = COMMERCIAL_PATH_BONUS.test(u.pathname) ? 3 : 0;
-    const kind: AdStudioSitePageKind = isHome ? 'home' : commercial > 0 || overlap > 0 ? 'product' : 'page';
-    const depthPenalty = Math.max(0, cleanPath.split('/').filter(Boolean).length - 2);
+    const inProduct = IN_PRODUCT_PATH_BONUS.test(u.pathname) ? 8 : SECONDARY_PRODUCT_PATH_BONUS.test(u.pathname) ? 3 : 0;
+    const kind: AdStudioSitePageKind = inProduct > 0 || overlap > 0 ? 'product' : 'page';
+    const depthPenalty = Math.max(0, cleanPath.split('/').filter(Boolean).length - 3);
     const queryPenalty = u.search ? 2 : 0;
-    const score = overlap * 10 + commercial + (title ? 1 : 0) - depthPenalty - queryPenalty;
+    const score = overlap * 10 + inProduct + (title ? 1 : 0) - depthPenalty - queryPenalty;
     scored.push({ url: normalized, suggestedTitle: title, kind, score });
   }
 
@@ -199,6 +223,15 @@ export function rankCandidateSitePages(params: {
   for (const item of scored) {
     if (chosen.length >= maxPages) break;
     pushCandidate(item);
+  }
+  if (chosen.length === 0) {
+    const startIsRoot = startParsed.pathname === '/' || startParsed.pathname === '';
+    pushCandidate({
+      url: start,
+      suggestedTitle: startIsRoot ? startParsed.hostname : formatHostAndPath(start),
+      kind: startIsRoot ? 'home' : 'product',
+      score: 1,
+    });
   }
   return chosen.slice(0, maxPages);
 }

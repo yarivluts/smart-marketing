@@ -83,6 +83,8 @@ const SITE_SCROLL_STATUS: Record<AdStudioSiteScrollError['code'], number> = {
   invalid_url: 400,
   address_blocked: 400,
   page_not_found: 404,
+  demo_access_required: 409,
+  login_failed: 422,
   site_unreachable: 502,
   ffmpeg_failed: 500,
   browser_unavailable: 503,

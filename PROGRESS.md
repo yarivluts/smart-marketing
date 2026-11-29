@@ -17,6 +17,17 @@ Template for each entry:
 
 ---
 
+## 2026-11-28 — Ad Studio: Authenticated in-product scroll capture (`demo-access`) & narrated product scroll clips
+- **Last completed:**
+  - **Product-only ranking & extended scroll model (`packages/shared/src/ad-studio/site-scroll.ts`, `site-scroll.test.ts`):** Added `isSalesOrMarketingUrl` and updated `rankCandidateSitePages` so automatic page scrolling prioritizes inside-the-product screens (courses, questions, samples, interactive views, dashboards) while skipping marketing homepages, pricing, enrollment, and sales pages; extended `AdStudioSiteScrollPage` and `AdStudioSiteScrollPageView` with `voiceover`, `pronunciation`, `fromDemoAccess`, and `narratedVoice`/`hasNarrationAudio`.
+  - **Shared SPA-safe browser login (`packages/ad-studio/src/demo-browser.ts`):** Exported `signInPlaywrightPage`, `collectProductExploreSnapshot`, `lockDemoPage`, and `settlePlaywrightPage` supporting both classic forms and async SPA/Firebase logins while locking mutations only after authentication.
+  - **Authenticated product exploration & narrated scroll clips (`packages/ad-studio/src/site-scroll.ts`, `video-pipeline.ts`):** Updated `scanBriefSitePages` and `createPlaywrightSitePageCapturer` to require saved Demo Access when no explicit product URL is supplied (`demo_access_required`), log into the product inside one browser context, AI-explore inside-product views, generate & Hebrew-vocalize voice-over narration (`vocalizeAndVerify`), synthesize/mix TTS onto scroll clips + assembled walkthrough inserts (including `startSeconds: 0` slices while honoring explicit empty `voiceover: ""`), and expose `updateBriefSitePageNarration` for inline edits.
+  - **UI & API routes (`site-scroll-panel.tsx`, `video-studio.tsx`, `site-pages/route.ts`, `assemble/route.ts`, `en.json`, `he.json`):** Added inline Demo Access setup/status (deduped against mount auto-scan) & editable per-clip voice-over controls inside `SiteScrollPanel` without muted audio, exported `maxDuration = 300`, updated `en.json`/`he.json` plural copy & error/status messages, and stopped auto-scanning bare marketing `linkUrl` when Demo Access is missing.
+- **In progress (exact stopping point):** Verifying updated Hebrew plural check, Firestore emulator route tests, lint/typecheck/build, then deploying and verifying end-to-end on live Galileo (`WfXOgyOOQvpvVUxawcvI`).
+- **Blocked + why:** none.
+- **Next step:** PR, CI, Cloud Run deploy, live Galileo student demo signup + authenticated product scan with narration, and re-assembled video verification.
+- **Waiting on human:** none.
+
 ## 2026-11-28 — Ad Studio: Raise default daily text quota from 50 to 250 for full multi-asset briefs + prod deploy
 - **Last completed:**
   - **Default daily AI text quota fix (`packages/firebase-orm-models/src/services/ad-studio.service.ts`, `ad-studio.emulator.test.ts`):** Raised `AD_STUDIO_DEFAULT_DAILY_TEXT_GENERATIONS` from `50` to `250` because internal translation, nikud vocalization, TTS, and AI QA calls count toward `dailyTextGenerations`, so creating a full non-English brief (images + 5-scene video + search ad + revisions) previously hit `429 quota_exceeded` (`limitKind: "text"`) well before exhausting `300s` video or `40` image limits.
