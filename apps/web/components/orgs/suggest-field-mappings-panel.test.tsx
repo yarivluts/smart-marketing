@@ -121,6 +121,18 @@ describe('SuggestFieldMappingsPanel', () => {
     fireEvent.change(screen.getByLabelText('Sample data to propose mappings from (JSON)'), { target: { value: '{}' } });
     fireEvent.click(screen.getByRole('button', { name: 'Suggest' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't get suggestions. Please try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent('We could not get suggestions. Check your internet connection and try again.');
+  });
+
+  it('says so and can be retried when the connection drops', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderPanel();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Suggest mappings' }));
+    fireEvent.change(screen.getByLabelText('Sample data to propose mappings from (JSON)'), { target: { value: '{}' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Suggest' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('We could not get suggestions. Check your internet connection and try again.');
+    expect(screen.getByRole('button', { name: 'Suggest' })).toBeEnabled();
   });
 });

@@ -69,6 +69,9 @@ export function SuggestFieldMappingsPanel({ orgId, projectId, kind, schemaName, 
       }
       const body = (await response.json()) as SuggestResponseBody;
       setSuggestions(body.suggestions);
+    } catch {
+      // A dropped connection rejects fetch; without this the button did nothing and said nothing.
+      setError(t('suggestError'));
     } finally {
       setSubmitting(false);
     }
