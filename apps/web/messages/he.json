@@ -2855,7 +2855,7 @@
     "crmSyncNoInstalls": "התקינו בעמוד התוספים תוסף שמעביר את הרשימה הזו לכלי ניהול הלקוחות שלכם (CRM).",
     "crmSyncInstallLabel": "יעד סנכרון CRM",
     "crmSyncButton": "סנכרן ל-CRM",
-    "crmSyncError": "לא ניתן היה לסנכרן את הקבוצה. נסו שוב.",
+    "crmSyncError": "לא הצלחנו לסנכרן את הקבוצה. בדקו את החיבור לאינטרנט ונסו שוב.",
     "crmSyncLastRunSucceeded": "סונכרנו לאחרונה {count, plural, one {רשומה #} other {# רשומות}}",
     "crmSyncLastRunFailed": "הסנכרון האחרון נכשל",
     "crmSyncLastRunRunning": "סנכרון בתהליך…",

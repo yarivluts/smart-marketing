@@ -66,7 +66,7 @@ describe('SegmentCrmSyncControls', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Sync to CRM' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not sync this group. Please try again.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('We could not sync this group. Check your internet connection and try again.');
     expect(refresh).not.toHaveBeenCalled();
   });
 
@@ -84,6 +84,17 @@ describe('SegmentCrmSyncControls', () => {
   it('shows a failed-run message for the last failed run', () => {
     renderControls({ latestRun: { id: 'run-1', status: 'failed', startedAt: '2026-08-20T00:00:00.000Z', finishedAt: '2026-08-20T00:00:05.000Z', attempts: 1, recordsAttempted: 3, recordsPushed: null, errorMessage: 'boom' } });
     expect(screen.getByText('Last sync failed')).toBeInTheDocument();
+  });
+
+  it('says so and can be retried when the connection drops', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderControls();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sync to CRM' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('We could not sync this group. Check your internet connection and try again.');
+    expect(screen.getByRole('button', { name: 'Sync to CRM' })).toBeEnabled();
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   /**
