@@ -23,8 +23,22 @@ export interface PushTarget {
 /** The one call that reaches a push service; tests replace it. */
 export type PushTransport = (target: PushTarget, body: string, config: WebPushConfig) => Promise<void>;
 
+let webPushModule: Promise<typeof import('web-push')> | null = null;
+
+async function loadWebPush(): Promise<typeof import('web-push')> {
+  if (!webPushModule) {
+    webPushModule = import('web-push')
+      .then((mod) => ((mod as { default?: typeof import('web-push') }).default ?? mod) as typeof import('web-push'))
+      .catch((error) => {
+        webPushModule = null;
+        throw error;
+      });
+  }
+  return webPushModule;
+}
+
 export const webPushTransport: PushTransport = async (target, body, config) => {
-  const webPush = (await import('web-push')).default;
+  const webPush = await loadWebPush();
   await webPush.sendNotification(target, body, {
     vapidDetails: { subject: config.subject, publicKey: config.publicKey, privateKey: config.privateKey },
     TTL: 24 * 60 * 60,
@@ -68,7 +82,11 @@ async function sendToSubscriptions(
           await deleteExpiredPushSubscription(subscription.id).catch(() => undefined);
         } else {
           result.failed += 1;
-          console.warn('[push] delivery failed', { status, subscription: subscription.id });
+          console.warn('[push] delivery failed', {
+            status,
+            subscription: subscription.id,
+            error: error instanceof Error ? error.message : String(error),
+          });
         }
       }
     }),

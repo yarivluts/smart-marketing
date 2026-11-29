@@ -42,6 +42,7 @@ import {
   createAdStudioClip,
   createAdStudioVideo,
   getAdStudioBrief,
+  getAdStudioDemoAccess,
   getLatestReadyAdStudioDemoRecording,
   getAdStudioSettings,
   chooseAdStudioClip,
@@ -60,6 +61,7 @@ import {
   type AdStudioDemoRecordingModel,
   type AdStudioUsageKind,
   type AdStudioVideoModel,
+  type KmsProvider,
 } from '@growthos/firebase-orm-models';
 import { adStudioRuntime, ensureOrm } from './runtime';
 import { AdStudioProviderError, resolveAdStudioLlm, resolveAdStudioReviewer, type AdStudioLlm, type AdStudioProviderErrorCode, type AdStudioReviewer } from './llm';
@@ -78,7 +80,12 @@ import {
   resolveGallerySource,
 } from './gallery';
 import { assemblyFrame, concatClips, defaultFfmpegRunner, FfmpegUnavailableError, mixNarration, plannedConcatSeconds, type FfmpegRunner } from './ffmpeg';
-import { scanBriefSitePages } from './site-scroll';
+import {
+  generateScrollPageNarrations,
+  mixVoiceoverIntoVideoFile,
+  scanBriefSitePages,
+  vocalizeLinesBestEffort,
+} from './site-scroll';
 import { resolveAdStudioTts, type AdStudioTts } from './tts';
 import { brandStripLayer } from './ad-typography';
 import { resolveAdBrandMark } from './brand';
@@ -787,7 +794,10 @@ export async function videoBrandBannerLayer(brief: AdStudioBriefModel, frame: { 
  * seconds, stores it and records it. Runs inside the request: work files go to a fresh temp folder
  * (in memory on Cloud Run) that is always removed.
  */
-export async function assembleBriefVideo(ctx: BriefContext, deps: Pick<AdStudioVideoDeps, 'storage' | 'runner' | 'now'>): Promise<AdStudioVideoModel> {
+export async function assembleBriefVideo(
+  ctx: BriefContext,
+  deps: Pick<AdStudioVideoDeps, 'storage' | 'runner' | 'now' | 'llm' | 'tts'> & { kms?: KmsProvider | null },
+): Promise<AdStudioVideoModel> {
   await ensureOrm();
   const brief = await getAdStudioBrief(ctx.organizationId, ctx.projectId, ctx.briefId);
   const clips = await listAdStudioClips(ctx.organizationId, ctx.projectId, ctx.briefId);
@@ -800,13 +810,20 @@ export async function assembleBriefVideo(ctx: BriefContext, deps: Pick<AdStudioV
   }
   const sceneSeconds = plan.reduce((sum, entry) => sum + entry.seconds, 0);
   // The product in action: selected moments of the newest walkthrough go in after the hook;
-  // when there is no walkthrough recording, weave smooth scrolling clips of scanned site pages.
+  // when there is no walkthrough recording, weave smooth scrolling clips of scanned inside-product
+  // pages (auto-scanning only when Demo Access is configured, never a bare marketing page).
   const demo = await demoInsertsFor(ctx, sceneSeconds);
   let sitePages = brief.site_pages ?? [];
+  let hasDemoAccess = false;
+  try {
+    hasDemoAccess = Boolean(await getAdStudioDemoAccess(ctx.organizationId, ctx.projectId, null));
+  } catch {
+    hasDemoAccess = false;
+  }
   if (
     !(demo.recording && demo.inserts.length) &&
     sitePages.length === 0 &&
-    brief.landing_page_url &&
+    hasDemoAccess &&
     (adStudioRuntime().sitePageCapturer || process.env.CHROMIUM_PATH?.trim())
   ) {
     const scanned = await scanBriefSitePages(
@@ -815,8 +832,9 @@ export async function assembleBriefVideo(ctx: BriefContext, deps: Pick<AdStudioV
         projectId: ctx.projectId,
         briefId: ctx.briefId,
         actorId: ctx.actorId,
+        requireDemoAccess: true,
       },
-      { storage: deps.storage, runner: deps.runner, now },
+      { storage: deps.storage, runner: deps.runner, llm: deps.llm, tts: deps.tts, kms: deps.kms, now },
     ).catch(() => null);
     if (scanned && scanned.length > 0) {
       sitePages = (await getAdStudioBrief(ctx.organizationId, ctx.projectId, ctx.briefId)).site_pages ?? [];
@@ -855,15 +873,129 @@ export async function assembleBriefVideo(ctx: BriefContext, deps: Pick<AdStudioV
     if (demo.recording && demo.inserts.length) {
       const file = path.join(workDir, 'walkthrough.mp4');
       await deps.storage.downloadToFile(demo.recording.gcs_path as string, file);
-      local.splice(1, 0, ...demo.inserts.map((insert) => ({ file, seconds: insert.seconds, startSeconds: insert.startSeconds, fit: 'screen' as const })));
+      const segmentById = new Map((demo.recording.segments ?? []).map((seg) => [seg.id, seg]));
+      const linesToVocalize: { id: string; text: string }[] = [];
+      for (const insert of demo.inserts) {
+        const seg = segmentById.get(insert.segmentId);
+        const rawLine = (seg?.description || seg?.title || '').trim();
+        if (rawLine) linesToVocalize.push({ id: insert.segmentId, text: rawLine });
+      }
+      const vocalizedDemo = await vocalizeLinesBestEffort({
+        organizationId: ctx.organizationId,
+        projectId: ctx.projectId,
+        briefId: ctx.briefId,
+        actorId: ctx.actorId,
+        brief,
+        lines: linesToVocalize,
+        llm: deps.llm,
+        now,
+      });
+      const demoClips: { file: string; seconds: number; startSeconds?: number; fit?: 'screen' }[] = [];
+      for (const insert of demo.inserts) {
+        const seg = segmentById.get(insert.segmentId);
+        const rawLine = (seg?.description || seg?.title || '').trim();
+        const spokenText = vocalizedDemo.get(insert.segmentId) || rawLine;
+        if (deps.tts && spokenText) {
+          const narratedFile = path.join(workDir, `walkthrough-narrated-${insert.segmentId}.mp4`);
+          const ok = await mixVoiceoverIntoVideoFile({
+            inputFile: file,
+            outputFile: narratedFile,
+            startSeconds: insert.startSeconds,
+            clipSeconds: insert.seconds,
+            spokenText,
+            narratorVoice: brief.narrator_voice,
+            language: brief.language,
+            tts: deps.tts,
+            organizationId: ctx.organizationId,
+            projectId: ctx.projectId,
+            briefId: ctx.briefId,
+            actorId: ctx.actorId,
+            now,
+            runner: deps.runner,
+            workDir,
+          });
+          if (ok) {
+            demoClips.push({ file: narratedFile, seconds: insert.seconds, startSeconds: 0, fit: 'screen' });
+            continue;
+          }
+        }
+        demoClips.push({ file, seconds: insert.seconds, startSeconds: insert.startSeconds, fit: 'screen' });
+      }
+      local.splice(1, 0, ...demoClips);
     } else if (siteInserts.length) {
+      const expectedVoice = ttsVoiceName(brief.narrator_voice);
+      const selectedMissingVoiceover = siteInserts.flatMap((insert) => {
+        const page = sitePages.find((entry) => entry.id === insert.pageId);
+        if (!page || page.voiceover !== undefined || !deps.tts || !deps.llm) return [];
+        return [
+          {
+            tempId: page.id,
+            url: page.url,
+            title: page.title,
+            kind: page.kind,
+            relevanceReason: page.relevanceReason,
+            textExcerpt: page.relevanceReason,
+          },
+        ];
+      });
+      const generatedMissing = selectedMissingVoiceover.length
+        ? await generateScrollPageNarrations({
+            organizationId: ctx.organizationId,
+            projectId: ctx.projectId,
+            briefId: ctx.briefId,
+            actorId: ctx.actorId,
+            brief,
+            pages: selectedMissingVoiceover,
+            llm: deps.llm,
+            now,
+          })
+        : new Map();
+
       const pageSegments: { file: string; seconds: number }[] = [];
       for (const insert of siteInserts) {
         const page = sitePages.find((entry) => entry.id === insert.pageId);
         if (!page?.scrollVideoGcsPath) continue;
         const file = path.join(workDir, `site-scroll-${insert.pageId}.mp4`);
         await deps.storage.downloadToFile(page.scrollVideoGcsPath, file);
-        pageSegments.push({ file, seconds: insert.seconds });
+        let clipFile = file;
+        const shouldDub = deps.tts && page.narratedVoice !== expectedVoice && page.voiceover !== '';
+        if (shouldDub && deps.tts) {
+          const fallbackGen = generatedMissing.get(page.id);
+          let spokenText = (page.pronunciation || page.voiceover || fallbackGen?.pronunciation || fallbackGen?.voiceover || '').trim();
+          if (spokenText && !page.pronunciation && !fallbackGen?.pronunciation) {
+            const vocalized = await vocalizeLinesBestEffort({
+              organizationId: ctx.organizationId,
+              projectId: ctx.projectId,
+              briefId: ctx.briefId,
+              actorId: ctx.actorId,
+              brief,
+              lines: [{ id: page.id, text: spokenText }],
+              llm: deps.llm,
+              now,
+            });
+            spokenText = vocalized.get(page.id) || spokenText;
+          }
+          if (spokenText) {
+            const narratedFile = path.join(workDir, `site-scroll-${insert.pageId}-narrated.mp4`);
+            const ok = await mixVoiceoverIntoVideoFile({
+              inputFile: file,
+              outputFile: narratedFile,
+              spokenText,
+              narratorVoice: brief.narrator_voice,
+              language: brief.language,
+              tts: deps.tts,
+              organizationId: ctx.organizationId,
+              projectId: ctx.projectId,
+              briefId: ctx.briefId,
+              actorId: ctx.actorId,
+              now,
+              runner: deps.runner,
+              workDir,
+            });
+            if (ok) clipFile = narratedFile;
+          }
+        }
+        pageSegments.push({ file: clipFile, seconds: insert.seconds });
       }
       if (pageSegments.length > 0) {
         local.splice(1, 0, ...pageSegments);

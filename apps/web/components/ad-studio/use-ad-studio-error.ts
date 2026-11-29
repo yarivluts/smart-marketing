@@ -78,6 +78,8 @@ const SITE_SCROLL_CODES = new Set([
   'ffmpeg_unavailable',
   'ffmpeg_failed',
   'page_not_found',
+  'demo_access_required',
+  'login_failed',
 ]);
 
 /** Turns a route's error body into one translated sentence. */

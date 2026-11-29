@@ -784,6 +784,7 @@ export default async function AdStudioPage({
                     canEdit: canEditBrand,
                     recordings: demoRecordings.slice(0, 5).map(toAdStudioDemoRecordingView),
                     recordingAvailable: providers.text !== null && vault !== null,
+                    vaultAvailable: vault !== null,
                   }}
                 />
               ) : null}

@@ -115,6 +115,7 @@ export interface VideoStudioProps {
     canEdit: boolean;
     recordings: AdStudioDemoRecordingView[];
     recordingAvailable: boolean;
+    vaultAvailable?: boolean;
   };
 }
 
@@ -824,6 +825,9 @@ export function VideoStudio({
         linkUrl={linkUrl}
         initialPages={initialSitePages}
         scenes={scenes.map((scene) => ({ id: scene.id }))}
+        demoAccess={demoConfig?.access ?? null}
+        canEditDemoAccess={demoConfig?.canEdit ?? false}
+        vaultAvailable={demoConfig?.vaultAvailable ?? demoConfig?.recordingAvailable ?? true}
         busy={pending !== null}
         onScanned={() => {
           setGalleryRefresh((n) => n + 1);

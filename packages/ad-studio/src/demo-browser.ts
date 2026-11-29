@@ -1,3 +1,4 @@
+import type { Page } from 'playwright-core';
 import type { DemoBrowserLauncher, DemoClickable, DemoDriver, DemoSnapshot } from './demo-recorder';
 
 /**
@@ -10,8 +11,9 @@ import type { DemoBrowserLauncher, DemoClickable, DemoDriver, DemoSnapshot } fro
 export const DEFAULT_CHROMIUM_PATH = '/usr/bin/chromium';
 const NAVIGATION_TIMEOUT_MS = 30_000;
 const SETTLE_TIMEOUT_MS = 8_000;
+const LOGIN_SETTLE_TIMEOUT_MS = 12_000;
 const CLICK_TIMEOUT_MS = 5_000;
-const INDEX_ATTRIBUTE = 'data-growthos-demo-index';
+export const DEMO_INDEX_ATTRIBUTE = 'data-growthos-demo-index';
 
 export function chromiumPath(env: NodeJS.ProcessEnv = process.env): string {
   return env.CHROMIUM_PATH?.trim() || DEFAULT_CHROMIUM_PATH;
@@ -33,7 +35,7 @@ const USERNAME_SELECTORS = [
 const PASSWORD_SELECTOR = 'input[type="password"]';
 
 /** Collects the page's title, headings and clickable elements, numbering each in the DOM so it can be clicked later. */
-function collectSnapshot(indexAttribute: string): Omit<DemoSnapshot, 'url'> {
+export function collectDemoSnapshot(indexAttribute: string): Omit<DemoSnapshot, 'url'> {
   const visible = (element: Element) => {
     const box = (element as HTMLElement).getBoundingClientRect();
     const style = window.getComputedStyle(element);
@@ -67,17 +69,151 @@ function collectSnapshot(indexAttribute: string): Omit<DemoSnapshot, 'url'> {
   return { title: text(document.title), headings, clickables };
 }
 
+/** Collects navigation snapshot + main text excerpt and all internal anchor links (including mobile/collapsed menus). */
+export function collectProductExploreSnapshot(indexAttribute: string): Omit<DemoSnapshot, 'url'> & {
+  textExcerpt: string;
+  links: { url: string; text: string }[];
+} {
+  const visible = (element: Element) => {
+    const box = (element as HTMLElement).getBoundingClientRect();
+    const style = window.getComputedStyle(element);
+    return box.width > 4 && box.height > 4 && style.visibility !== 'hidden' && style.display !== 'none' && Number(style.opacity) > 0.05;
+  };
+  const text = (value: string | null | undefined) => (value ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  const roleOf = (element: Element) => element.getAttribute('role') || (element.tagName === 'A' ? 'link' : element.tagName === 'SUMMARY' ? 'button' : 'button');
+  document.querySelectorAll(`[${indexAttribute}]`).forEach((element) => element.removeAttribute(indexAttribute));
+  const clickables: DemoClickable[] = [];
+  const candidates = document.querySelectorAll('a[href], button, summary, [role="button"], [role="link"], [role="tab"], [role="menuitem"]');
+  for (const element of Array.from(candidates)) {
+    if (clickables.length >= 80) break;
+    if (!visible(element) || (element as HTMLButtonElement).disabled) continue;
+    const name = text(element.getAttribute('aria-label') || (element as HTMLElement).innerText || element.getAttribute('title'));
+    const index = clickables.length + 1;
+    element.setAttribute(indexAttribute, String(index));
+    const button = element as HTMLButtonElement;
+    clickables.push({
+      index,
+      role: roleOf(element),
+      name,
+      href: element.tagName === 'A' ? element.getAttribute('href') : null,
+      inForm: Boolean(element.closest('form')) || (element.tagName === 'BUTTON' && button.type === 'submit' && Boolean(button.form)),
+    });
+  }
+  const headings = Array.from(document.querySelectorAll('h1, h2, h3'))
+    .filter(visible)
+    .map((element) => text((element as HTMLElement).innerText))
+    .filter(Boolean)
+    .slice(0, 15);
+  const mainEl = document.querySelector('main') || document.body;
+  const textExcerpt = ((mainEl as HTMLElement | null)?.innerText ?? '').replace(/\s+/g, ' ').trim().slice(0, 500);
+  const links: { url: string; text: string }[] = [];
+  for (const anchor of Array.from(document.querySelectorAll('a[href]'))) {
+    if (links.length >= 100) break;
+    const href = (anchor as HTMLAnchorElement).href;
+    if (!href) continue;
+    const label = text((anchor as HTMLElement).innerText || anchor.getAttribute('aria-label') || anchor.getAttribute('title'));
+    links.push({ url: href, text: label });
+  }
+  return { title: text(document.title), headings, clickables, textExcerpt, links };
+}
+
 /** Stops every form submission and text entry on the page (installed after sign-in). */
-function lockPage(): void {
+export function lockDemoPage(): void {
   const block = (event: Event) => {
     event.preventDefault();
     event.stopImmediatePropagation();
   };
   window.addEventListener('submit', block, true);
   window.addEventListener('beforeinput', block, true);
-  window.addEventListener('keydown', (event) => {
-    if (event.key.length === 1 || event.key === 'Enter' || event.key === 'Backspace' || event.key === 'Delete') block(event);
-  }, true);
+  window.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key.length === 1 || event.key === 'Enter' || event.key === 'Backspace' || event.key === 'Delete') block(event);
+    },
+    true,
+  );
+}
+
+export async function settlePlaywrightPage(page: Page): Promise<void> {
+  await page.waitForLoadState('domcontentloaded', { timeout: SETTLE_TIMEOUT_MS }).catch(() => undefined);
+  await page.waitForLoadState('networkidle', { timeout: SETTLE_TIMEOUT_MS }).catch(() => undefined);
+}
+
+async function firstVisibleLocator(page: Page, selectors: readonly string[]) {
+  for (const selector of selectors) {
+    const locator = page.locator(selector).filter({ visible: true }).first();
+    if ((await locator.count()) > 0) return locator;
+  }
+  return null;
+}
+
+export async function isPasswordFieldVisible(page: Page): Promise<boolean> {
+  return (await firstVisibleLocator(page, [PASSWORD_SELECTOR])) !== null;
+}
+
+/**
+ * Signs in on either classic server-posted forms or async SPA login forms (such as Firebase Auth).
+ * Waits until either the password field hides or the page URL changes (bounded to `SETTLE_TIMEOUT_MS`).
+ */
+export async function signInPlaywrightPage(
+  page: Page,
+  credentials: { username: string; password: string },
+): Promise<'submitted' | 'no_form'> {
+  let passwordField = await firstVisibleLocator(page, [PASSWORD_SELECTOR]);
+  const usernameField = await firstVisibleLocator(page, USERNAME_SELECTORS);
+  if (!passwordField && !usernameField) return 'no_form';
+  if (usernameField) await usernameField.fill(credentials.username, { timeout: CLICK_TIMEOUT_MS });
+  if (!passwordField) {
+    // A two-step sign-in: the username first, then the password on the next screen.
+    await usernameField?.press('Enter', { timeout: CLICK_TIMEOUT_MS }).catch(() => undefined);
+    await page.waitForTimeout(350);
+    await settlePlaywrightPage(page);
+    passwordField = await firstVisibleLocator(page, [PASSWORD_SELECTOR]);
+    if (!passwordField) {
+      const stepSubmit = await firstVisibleLocator(page, ['button[type="submit"]', 'input[type="submit"]']);
+      if (stepSubmit && (await stepSubmit.isEnabled().catch(() => false))) {
+        await stepSubmit.click({ timeout: CLICK_TIMEOUT_MS }).catch(() => undefined);
+        await settlePlaywrightPage(page);
+        passwordField = await firstVisibleLocator(page, [PASSWORD_SELECTOR]);
+      }
+    }
+    if (!passwordField) return 'no_form';
+  }
+  const beforeUrl = page.url();
+  await passwordField.fill(credentials.password, { timeout: CLICK_TIMEOUT_MS });
+  await passwordField.press('Enter', { timeout: CLICK_TIMEOUT_MS }).catch(() => undefined);
+  await page.waitForTimeout(500);
+  if (page.url() === beforeUrl && (await isPasswordFieldVisible(page))) {
+    const formSubmit = passwordField
+      .locator('xpath=ancestor::form[1]//button[@type="submit"] | ancestor::form[1]//input[@type="submit"]')
+      .filter({ visible: true })
+      .first();
+    const targetSubmit = (await formSubmit.count()) > 0 ? formSubmit : await firstVisibleLocator(page, ['button[type="submit"]', 'input[type="submit"]']);
+    if (targetSubmit && (await targetSubmit.isEnabled().catch(() => false))) {
+      await targetSubmit.click({ timeout: CLICK_TIMEOUT_MS }).catch(() => undefined);
+    }
+  }
+  await Promise.race([
+    passwordField.waitFor({ state: 'hidden', timeout: LOGIN_SETTLE_TIMEOUT_MS }),
+    page.waitForURL((u) => u.toString() !== beforeUrl, { timeout: LOGIN_SETTLE_TIMEOUT_MS }),
+  ]).catch(() => undefined);
+  await page.waitForLoadState('load', { timeout: NAVIGATION_TIMEOUT_MS }).catch(() => undefined);
+  await settlePlaywrightPage(page);
+  return 'submitted';
+}
+
+export async function clickDemoElementByIndex(page: Page, index: number, indexAttribute: string = DEMO_INDEX_ATTRIBUTE): Promise<boolean> {
+  const target = page.locator(`[${indexAttribute}="${index}"]`).first();
+  try {
+    if ((await target.count()) === 0) return false;
+    // A link that would open a new tab opens here instead.
+    await target.evaluate((element) => element.removeAttribute('target')).catch(() => undefined);
+    await target.scrollIntoViewIfNeeded({ timeout: CLICK_TIMEOUT_MS });
+    await target.click({ timeout: CLICK_TIMEOUT_MS });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function createPlaywrightDemoLauncher(env: NodeJS.ProcessEnv = process.env): DemoBrowserLauncher {
@@ -122,17 +258,7 @@ export function createPlaywrightDemoLauncher(env: NodeJS.ProcessEnv = process.en
       page.on('dialog', (dialog) => void dialog.dismiss().catch(() => undefined));
       let cdp: Awaited<ReturnType<typeof context.newCDPSession>> | null = null;
 
-      const settle = async () => {
-        await page.waitForLoadState('domcontentloaded', { timeout: SETTLE_TIMEOUT_MS }).catch(() => undefined);
-        await page.waitForLoadState('networkidle', { timeout: SETTLE_TIMEOUT_MS }).catch(() => undefined);
-      };
-      const firstVisible = async (selectors: readonly string[]) => {
-        for (const selector of selectors) {
-          const locator = page.locator(selector).filter({ visible: true }).first();
-          if ((await locator.count()) > 0) return locator;
-        }
-        return null;
-      };
+      const settle = () => settlePlaywrightPage(page);
 
       const driver: DemoDriver = {
         async open(url) {
@@ -145,48 +271,17 @@ export function createPlaywrightDemoLauncher(env: NodeJS.ProcessEnv = process.en
           }
         },
         url: () => page.url(),
-        async login({ username, password }) {
-          let passwordField = await firstVisible([PASSWORD_SELECTOR]);
-          const usernameField = await firstVisible(USERNAME_SELECTORS);
-          if (!passwordField && !usernameField) return 'no_form';
-          if (usernameField) await usernameField.fill(username, { timeout: CLICK_TIMEOUT_MS });
-          if (!passwordField) {
-            // A two-step sign-in: the username first, then the password on the next screen.
-            await usernameField?.press('Enter', { timeout: CLICK_TIMEOUT_MS });
-            await settle();
-            passwordField = await firstVisible([PASSWORD_SELECTOR]);
-            if (!passwordField) return 'no_form';
-          }
-          await passwordField.fill(password, { timeout: CLICK_TIMEOUT_MS });
-          await passwordField.press('Enter', { timeout: CLICK_TIMEOUT_MS });
-          await page.waitForLoadState('load', { timeout: NAVIGATION_TIMEOUT_MS }).catch(() => undefined);
-          await settle();
-          return 'submitted';
-        },
-        async passwordFieldVisible() {
-          return (await firstVisible([PASSWORD_SELECTOR])) !== null;
-        },
+        login: (credentials) => signInPlaywrightPage(page, credentials),
+        passwordFieldVisible: () => isPasswordFieldVisible(page),
         async lockForms() {
-          await context.addInitScript(lockPage);
-          await page.evaluate(lockPage).catch(() => undefined);
+          await context.addInitScript(lockDemoPage);
+          await page.evaluate(lockDemoPage).catch(() => undefined);
         },
         async snapshot() {
-          const collected = await page.evaluate(collectSnapshot, INDEX_ATTRIBUTE).catch(() => ({ title: '', headings: [], clickables: [] }));
+          const collected = await page.evaluate(collectDemoSnapshot, DEMO_INDEX_ATTRIBUTE).catch(() => ({ title: '', headings: [], clickables: [] }));
           return { url: page.url(), ...collected };
         },
-        async click(index) {
-          const target = page.locator(`[${INDEX_ATTRIBUTE}="${index}"]`).first();
-          try {
-            if ((await target.count()) === 0) return false;
-            // A link that would open a new tab opens here instead.
-            await target.evaluate((element) => element.removeAttribute('target')).catch(() => undefined);
-            await target.scrollIntoViewIfNeeded({ timeout: CLICK_TIMEOUT_MS });
-            await target.click({ timeout: CLICK_TIMEOUT_MS });
-            return true;
-          } catch {
-            return false;
-          }
-        },
+        click: (index) => clickDemoElementByIndex(page, index, DEMO_INDEX_ATTRIBUTE),
         settle,
         async scroll(pixels, durationMs) {
           const steps = Math.max(1, Math.round(durationMs / 50));
