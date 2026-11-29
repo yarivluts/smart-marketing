@@ -129,7 +129,20 @@ describe('AutomationProposeMetaAdSetTargetingEditForm', () => {
     fireEvent.change(screen.getByLabelText('Countries (two-letter codes like US or IL, one per line)'), { target: { value: 'US' } });
     fireEvent.click(screen.getByRole('button', { name: 'Propose who-it-reaches change' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't propose the change to who the audience group reaches. Please try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent('nothing was changed');
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('says nothing was proposed when the connection drops', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderForm();
+
+    fireEvent.change(screen.getByLabelText('Countries (two-letter codes like US or IL, one per line)'), { target: { value: 'US' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Propose who-it-reaches change' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('was not proposed');
+    expect(alert).toHaveTextContent('internet connection');
     expect(refresh).not.toHaveBeenCalled();
   });
 });

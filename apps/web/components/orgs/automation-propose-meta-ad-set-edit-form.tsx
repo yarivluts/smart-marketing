@@ -74,6 +74,9 @@ export function AutomationProposeMetaAdSetEditForm({ orgId, projectId, targets }
       setDailyBudgetUsd('');
       setStatusChoice('');
       router.refresh();
+    } catch {
+      // A dropped connection rejects fetch; without this the button did nothing and said nothing.
+      setError(t('proposeMetaAdSetEditOfflineError'));
     } finally {
       setSubmitting(false);
     }

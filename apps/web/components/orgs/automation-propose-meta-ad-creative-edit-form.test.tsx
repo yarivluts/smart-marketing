@@ -128,7 +128,22 @@ describe('AutomationProposeMetaAdCreativeEditForm', () => {
     fireEvent.change(screen.getByLabelText('Headline'), { target: { value: 'Blue Widgets Mega Sale' } });
     fireEvent.click(screen.getByRole('button', { name: 'Propose image and text change' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't propose the image and text change. Please try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent('nothing was changed');
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('says nothing was proposed when the connection drops', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderForm();
+
+    fireEvent.change(screen.getByLabelText('Link URL'), { target: { value: 'https://example.com/widgets' } });
+    fireEvent.change(screen.getByLabelText('Primary text'), { target: { value: 'Even bigger savings.' } });
+    fireEvent.change(screen.getByLabelText('Headline'), { target: { value: 'Blue Widgets Mega Sale' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Propose image and text change' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('was not proposed');
+    expect(alert).toHaveTextContent('internet connection');
     expect(refresh).not.toHaveBeenCalled();
   });
 });

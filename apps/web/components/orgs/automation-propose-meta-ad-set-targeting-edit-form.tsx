@@ -90,6 +90,9 @@ export function AutomationProposeMetaAdSetTargetingEditForm({
         return;
       }
       router.refresh();
+    } catch {
+      // A dropped connection rejects fetch; without this the button did nothing and said nothing.
+      setError(t('proposeMetaAdSetTargetingEditOfflineError'));
     } finally {
       setSubmitting(false);
     }
