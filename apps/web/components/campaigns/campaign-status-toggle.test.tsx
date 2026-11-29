@@ -87,6 +87,10 @@ describe('CampaignStatusToggle', () => {
     await waitFor(() => {
       expect(screen.getByTestId('undo-toast')).toBeInTheDocument();
     });
+    // Announced to screen readers, and the full message is never cut off.
+    const toast = screen.getByTestId('undo-toast');
+    expect(toast).toHaveAttribute('role', 'status');
+    expect(toast.querySelector('span')).not.toHaveClass('truncate');
   });
 
   it('rolls back status on network failure', async () => {

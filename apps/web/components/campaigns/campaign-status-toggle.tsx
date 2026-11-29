@@ -222,11 +222,12 @@ export function CampaignStatusToggle({
       {toast?.visible ? (
         <div
           data-testid="undo-toast"
+          role="status"
           className="fixed inset-x-4 bottom-4 z-50 flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 text-xs text-card-foreground shadow-xl animate-in fade-in slide-in-from-bottom-3 sm:inset-x-auto sm:bottom-6 sm:end-6"
         >
           <div className="flex min-w-0 items-center gap-2.5">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" />
-            <span className="max-w-[280px] truncate">{toast.message}</span>
+            <span className="max-w-[280px] break-words" dir="auto">{toast.message}</span>
           </div>
           <button
             type="button"
