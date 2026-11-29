@@ -116,7 +116,21 @@ describe('AutomationProposeKeywordEditForm', () => {
     fireEvent.change(screen.getByLabelText(/^Keywords to add/), { target: { value: 'blue widgets' } });
     fireEvent.click(screen.getByRole('button', { name: 'Propose keyword edit' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't propose the keyword edit. Please try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent('nothing was changed');
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('says the edit was not proposed when the connection drops', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderForm();
+
+    fireEvent.change(screen.getByLabelText(/^Keywords to add/), { target: { value: 'blue widgets' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Propose keyword edit' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('was not proposed');
+    expect(alert).toHaveTextContent('internet connection');
+    expect(refresh).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Propose keyword edit' })).not.toBeDisabled());
   });
 });

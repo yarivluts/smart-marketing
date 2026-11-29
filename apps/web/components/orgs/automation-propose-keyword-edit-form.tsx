@@ -69,6 +69,9 @@ export function AutomationProposeKeywordEditForm({ orgId, projectId, targets }: 
       setKeywords('');
       setNegativeKeywords('');
       router.refresh();
+    } catch {
+      // A dropped connection rejects fetch; without this the button did nothing and said nothing.
+      setError(t('proposeKeywordEditOfflineError'));
     } finally {
       setSubmitting(false);
     }
