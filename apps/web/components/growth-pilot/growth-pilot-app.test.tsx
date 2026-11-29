@@ -318,6 +318,18 @@ describe('GrowthPilotApp', () => {
     await waitFor(() => expect(sent(fetchMock, 0)).toEqual({ url: BASE, body: { siteUrl: 'https://easysign.co.il/' } }));
   });
 
+  it('keeps the old address in the box after a failed read, so a typo is fixed instead of retyped', () => {
+    renderWithIntl(<GrowthPilotApp orgId="o" projectId="p" initial={page({ status: 'failed', failureCode: 'site_http_error' })} />, { locale: 'en' });
+    fireEvent.click(within(screen.getByTestId('growth-pilot-failed')).getByRole('button', { name: 'Use another address' }));
+    expect(screen.getByTestId('growth-pilot-site-input')).toHaveValue('https://easysign.co.il/');
+  });
+
+  it('starts with an empty box when starting over from a working pilot', () => {
+    renderWithIntl(<GrowthPilotApp orgId="o" projectId="p" initial={page()} />, { locale: 'en' });
+    fireEvent.click(screen.getByRole('button', { name: 'Start over with another site' }));
+    expect(screen.getByTestId('growth-pilot-site-input')).toHaveValue('');
+  });
+
   it('says a slow site is worth another try, and a redirect loop is not', () => {
     const slow = renderWithIntl(<GrowthPilotApp orgId="o" projectId="p" initial={page({ status: 'failed', failureCode: 'site_timeout' })} />, { locale: 'en' });
     expect(screen.getByTestId('growth-pilot-failed')).toHaveTextContent('The site took too long to answer');

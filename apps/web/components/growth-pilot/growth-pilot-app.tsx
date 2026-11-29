@@ -89,15 +89,17 @@ export function ErrorLine({ code, id, metaConnectHref, automationHref }: { code:
 }
 
 /** The first screen: one input, the website. */
-function StartScreen({ onStart, pending, error, onCancel }: { onStart: (url: string) => void; pending: boolean; error: string | null; onCancel?: () => void }): React.ReactElement {
+function StartScreen({ onStart, pending, error, onCancel, initialUrl = '' }: { onStart: (url: string) => void; pending: boolean; error: string | null; onCancel?: () => void; initialUrl?: string }): React.ReactElement {
   const t = useTranslations('GrowthPilot.start');
   const tf = useTranslations('GrowthPilot.failed');
-  const [url, setUrl] = React.useState('');
+  const [url, setUrl] = React.useState(initialUrl);
   const [mistake, setMistake] = React.useState<string | null>(null);
   // The one thing to do on this screen is type the website: put the cursor there so a newcomer can just type.
   const siteInput = React.useRef<HTMLInputElement>(null);
   React.useEffect(() => {
     siteInput.current?.focus();
+    // A kept address is selected, so typing replaces it and a small typo can be fixed in place.
+    siteInput.current?.select();
   }, []);
   const steps = [
     { key: 'read', icon: Globe },
@@ -793,7 +795,8 @@ export function GrowthPilotApp({ orgId, projectId, initial, metaConnectHref, can
   };
 
   if (!data || startingOver) {
-    return <StartScreen onStart={(url) => void start(url)} pending={busy === 'start'} error={error} onCancel={data ? () => setStartingOver(false) : undefined} />;
+    // After a failed reading the old address is kept in the box: the commonest cause is a typo, and fixing it beats retyping it.
+    return <StartScreen onStart={(url) => void start(url)} pending={busy === 'start'} error={error} onCancel={data ? () => setStartingOver(false) : undefined} initialUrl={data?.pilot.status === 'failed' ? data.pilot.siteUrl : ''} />;
   }
   const host = siteHost(data.pilot.siteUrl);
   if (data.pilot.status === 'analyzing') return <AnalyzingCard host={host} error={error} />;
