@@ -2848,7 +2848,7 @@
     "suggestSegmentsButton": "הצע קבוצות",
     "runSuggestSegments": "הצע",
     "suggestSegmentsClose": "סגרו",
-    "suggestSegmentsError": "לא ניתן היה לקבל הצעות. נסו שוב.",
+    "suggestSegmentsError": "לא הצלחנו לקבל הצעות. בדקו את חיבור האינטרנט ונסו שוב.",
     "noSegmentSuggestions": "אין הצעות מהימנות לסוג רשומה זה כרגע.",
     "segmentSuggestionSummary": "{name} (התאמה של {confidence}%)",
     "useSuggestionButton": "השתמש בזה",
