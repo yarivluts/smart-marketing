@@ -3316,6 +3316,7 @@
     "save": "Save",
     "saved": "Saved.",
     "saveError": "Could not save the template. Check that it is an http(s) URL.",
+    "networkError": "We cannot reach GrowthOS. Check your internet connection and try again - nothing was saved.",
     "savedWithoutPlaceholder": "Saved, but this template has no '{landing_page}' placeholder, so every web-page row will link to the same unfiltered page. Add the placeholder if you meant to filter to each page.",
     "eyebrow": "Integrations",
     "kpiTool": "Replay tool",

@@ -56,6 +56,8 @@ export function SessionReplaySettingsForm({
       setFiltersByPage(body?.filtersByPage ?? true);
       setSaved(true);
       router.refresh();
+    } catch {
+      setError(t('networkError'));
     } finally {
       setSubmitting(false);
     }
