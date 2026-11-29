@@ -252,4 +252,28 @@ describe('SiteScrollPanel', () => {
     expect(screen.getByTestId('ad-studio-site-scroll')).toHaveTextContent(heMessages.AdStudio.siteScroll.title);
     expect(screen.getByTestId('ad-studio-site-scroll')).toHaveTextContent(heMessages.AdStudio.siteScroll.emptyHint);
   });
+
+  it('tells a beginner the inside-product clips are optional and avoids jargon', () => {
+    renderWithIntl(
+      <SiteScrollPanel
+        orgId="o"
+        projectId="p"
+        briefId="b1"
+        linkUrl={null}
+        initialPages={[]}
+        scenes={SCENES}
+        demoAccess={null}
+        canEditDemoAccess={false}
+      />,
+      { locale: 'en' },
+    );
+
+    const panel = screen.getByTestId('ad-studio-site-scroll');
+    expect(panel).toHaveTextContent(enMessages.AdStudio.siteScroll.title);
+    expect(enMessages.AdStudio.siteScroll.title).toMatch(/optional/i);
+    expect(enMessages.AdStudio.siteScroll.description).toMatch(/skip/i);
+    expect(enMessages.AdStudio.siteScroll.description).not.toMatch(/weaves|synchronized/i);
+    expect(panel).toHaveTextContent(enMessages.AdStudio.siteScroll.emptyHint);
+    expect(enMessages.AdStudio.siteScroll.emptyHint).toMatch(/works fine without/i);
+  });
 });

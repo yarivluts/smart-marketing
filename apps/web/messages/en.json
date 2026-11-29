@@ -5793,14 +5793,14 @@
       }
     },
     "siteScroll": {
-      "title": "Inside-product automatic scroll clips",
-      "description": "Signs in using your product demo access, captures real inside-the-product screens (course questions, exercises, or dashboards — never sales pages), pairs them with voice-over narration, and weaves smooth scrolling clips into your video ad.",
+      "title": "Scrolling clips from inside your product (optional)",
+      "description": "Optional - skip it if you are not sure. If your product has a login, give us a demo login and GrowthOS records short scrolling clips of the real screens (never sales pages), adds a voice-over, and puts them in your video.",
       "urlLabel": "Specific inside-product link (optional)",
       "urlPlaceholder": "https://app.example.com/courses/sample-questions",
       "scanNow": "Scan product pages",
       "rescan": "Scan product again",
       "scanning": "Signing in, capturing inside-product screens, and recording narration...",
-      "emptyHint": "Save your product demo access above so GrowthOS can capture real inside-the-product screens (such as questions and dashboards) instead of sales pages.",
+      "emptyHint": "Optional. To add clips from inside your product, save a demo login above. Your video works fine without it.",
       "autoWeaveHint": "Checked clips (up to 2) play with synchronized voice-over narration right after the opening scene of the assembled video.",
       "demoSetupTitle": "Product access for scrolling inside the app",
       "demoSetupHint": "Enter a demo/student login so GrowthOS signs in and scrolls real product screens (course questions, exercises, dashboards) instead of marketing pages.",
