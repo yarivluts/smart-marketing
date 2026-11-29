@@ -247,6 +247,9 @@ export function AutomationProposeCampaignDraftForm({ orgId, projectId, targets }
       resetGoogleAdsFields();
       resetMetaFields();
       router.refresh();
+    } catch {
+      // A dropped connection rejects fetch; without this the button did nothing and said nothing.
+      setError(t('proposeDraftOfflineError'));
     } finally {
       setSubmitting(false);
     }
