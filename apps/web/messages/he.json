@@ -2398,7 +2398,7 @@
     "statusDisabled": "מושבת",
     "statusUninstalled": "הוסר",
     "disableButton": "השבת",
-    "enableButton": "הפעל",
+    "enableButton": "הפעילו",
     "uninstallButton": "הסירו",
     "actionError": "הפעולה לא הושלמה, ולכן שום דבר לא השתנה. בדקו את החיבור לאינטרנט ונסו שוב בעוד רגע.",
     "editConfigButton": "ערכו הגדרות",
@@ -2901,7 +2901,7 @@
     "statusActive": "פעיל",
     "statusInactive": "מושבת",
     "disableRule": "השבת",
-    "enableRule": "הפעל",
+    "enableRule": "הפעילו",
     "deleteRule": "מחקו",
     "editRule": "עריכה",
     "saveRule": "שמירת ניצחון",
@@ -5565,7 +5565,7 @@
       "videoHorizontal": "לרוחב 16:9",
       "next": {
         "eyebrow": "הצעד הבא",
-        "continuePublish": "המשך לפרסום",
+        "continuePublish": "המשיכו לפרסום",
         "attention": {
           "title": "{count, plural, one {מודעה אחת דורשת בדיקה} other {# מודעות דורשות בדיקה}}",
           "description": "פתחו אותו כדי לראות מה הבדיקה מצאה ולתקן לפני הפרסום.",
@@ -5583,7 +5583,7 @@
         "publish": {
           "title": "מוכן לפרסום",
           "description": "{count, plural, one {מודעה אחת מוכנה} other {# מודעות מוכנות}}. בשלב הבא בוחרים מה לפרסם.",
-          "action": "המשך לפרסום"
+          "action": "המשיכו לפרסום"
         },
         "start": {
           "title": "עוד לא נוצר כלום",
@@ -6466,7 +6466,7 @@
         "proposal_approved": "אישרתם את {subject}",
         "proposal_rejected": "דחיתם את {subject}",
         "change_requested": "ביקשתם שינוי ב{subject}",
-        "proposal_revised": "עדכן את {subject} כמו שביקשתם",
+        "proposal_revised": "עדכנו את {subject} כמו שביקשתם",
         "revision_failed": "לא הצליח לעדכן את {subject}",
         "pilot_paused": "השהיתם את הטייס",
         "pilot_resumed": "חידשתם את הטייס",
