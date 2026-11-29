@@ -276,4 +276,13 @@ describe('SiteScrollPanel', () => {
     expect(panel).toHaveTextContent(enMessages.AdStudio.siteScroll.emptyHint);
     expect(enMessages.AdStudio.siteScroll.emptyHint).toMatch(/works fine without/i);
   });
+
+  it('labels the checkbox, hint and public-product option in plain words (en + he)', () => {
+    const jargon = /weave|synchronized|password sign-in/i;
+    for (const key of ['autoWeaveHint', 'includeInVideo', 'publicProductLabel'] as const) {
+      expect(enMessages.AdStudio.siteScroll[key]).not.toMatch(jargon);
+      expect(heMessages.AdStudio.siteScroll[key].length).toBeGreaterThan(0);
+    }
+    expect(enMessages.AdStudio.siteScroll.includeInVideo).toBe('Add to my video');
+  });
 });
