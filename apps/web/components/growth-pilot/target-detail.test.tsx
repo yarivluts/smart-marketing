@@ -104,6 +104,8 @@ describe('GrowthTargetDetail', () => {
     expect(live).toHaveAttribute('data-state', 'declined');
     expect(live).toHaveTextContent(en.GrowthPilot.detail.states.declinedLive);
     expect(en.GrowthPilot.detail.states.declinedLive).toMatch(/no money is spent/);
+    expect(en.GrowthPilot.detail.states.declinedLive).toMatch(/your Facebook and Instagram ad account/);
+    expect(en.GrowthPilot.detail.states.declinedLive).not.toMatch(/ad tool/);
     expect(en.GrowthPilot.detail.states.declinedPublished).toMatch(/Nothing was sent/);
     expect(heMessages.GrowthPilot.detail.states.declinedLive).not.toBe(en.GrowthPilot.detail.states.declinedLive);
     expect(heMessages.GrowthPilot.detail.states.declinedPublished).not.toBe(en.GrowthPilot.detail.states.declinedPublished);
