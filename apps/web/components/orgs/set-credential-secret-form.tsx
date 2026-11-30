@@ -6,6 +6,9 @@ import { useRouter } from '@/i18n/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
+/** Why an action failed: the server said no, or the request never got through. */
+type FailKind = 'server' | 'network' | null;
+
 export interface SetCredentialSecretFormProps {
   orgId: string;
   credentialId: string;
@@ -34,15 +37,15 @@ export function SetCredentialSecretForm({ orgId, credentialId, hasSecret, secret
   const router = useRouter();
   const [secret, setSecret] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<FailKind>(null);
   const [rotating, setRotating] = useState(false);
-  const [rotateError, setRotateError] = useState(false);
+  const [rotateError, setRotateError] = useState<FailKind>(null);
   const [clearing, setClearing] = useState(false);
-  const [clearError, setClearError] = useState(false);
+  const [clearError, setClearError] = useState<FailKind>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    setError(false);
+    setError(null);
     setSubmitting(true);
     try {
       const response = await fetch(`/api/orgs/${orgId}/resources/credentials/${credentialId}/secret`, {
@@ -51,28 +54,32 @@ export function SetCredentialSecretForm({ orgId, credentialId, hasSecret, secret
         body: JSON.stringify({ secret }),
       });
       if (!response.ok) {
-        setError(true);
+        setError('server');
         return;
       }
       setSecret('');
       router.refresh();
+    } catch {
+      setError('network');
     } finally {
       setSubmitting(false);
     }
   }
 
   async function handleRotate(): Promise<void> {
-    setRotateError(false);
+    setRotateError(null);
     setRotating(true);
     try {
       const response = await fetch(`/api/orgs/${orgId}/resources/credentials/${credentialId}/secret/rotate`, {
         method: 'POST',
       });
       if (!response.ok) {
-        setRotateError(true);
+        setRotateError('server');
         return;
       }
       router.refresh();
+    } catch {
+      setRotateError('network');
     } finally {
       setRotating(false);
     }
@@ -82,17 +89,19 @@ export function SetCredentialSecretForm({ orgId, credentialId, hasSecret, secret
     if (!window.confirm(t('clearSecretConfirm'))) {
       return;
     }
-    setClearError(false);
+    setClearError(null);
     setClearing(true);
     try {
       const response = await fetch(`/api/orgs/${orgId}/resources/credentials/${credentialId}/secret`, {
         method: 'DELETE',
       });
       if (!response.ok) {
-        setClearError(true);
+        setClearError('server');
         return;
       }
       router.refresh();
+    } catch {
+      setClearError('network');
     } finally {
       setClearing(false);
     }
@@ -138,17 +147,17 @@ export function SetCredentialSecretForm({ orgId, credentialId, hasSecret, secret
       ) : null}
       {error ? (
         <p role="alert" className="w-full text-sm text-destructive">
-          {t('setSecretError')}
+          {t(`setSecretError${error === 'network' ? 'Network' : ''}`)}
         </p>
       ) : null}
       {rotateError ? (
         <p role="alert" className="w-full text-sm text-destructive">
-          {t('rotateSecretKeyError')}
+          {t(`rotateSecretKeyError${rotateError === 'network' ? 'Network' : ''}`)}
         </p>
       ) : null}
       {clearError ? (
         <p role="alert" className="w-full text-sm text-destructive">
-          {t('clearSecretError')}
+          {t(`clearSecretError${clearError === 'network' ? 'Network' : ''}`)}
         </p>
       ) : null}
     </form>
