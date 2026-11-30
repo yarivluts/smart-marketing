@@ -548,4 +548,81 @@ describe('Ad Studio MCP tools', () => {
     expect(refused.isError).toBe(true);
     expect((refused.content[0] as { text: string }).text).toContain('"ai.use"');
   });
+
+  it('manages Brand Kit, client share links (without leaking tokens in list), gallery, and client feedback', async () => {
+    const agent = await setup(['mcp.read', 'ai.use', 'project.configure']);
+    const { ad: brief } = await agent.json<{ ad: { id: string } }>('create_ad_brief', {
+      name: 'Brand Kit Campaign',
+      objective: 'signups',
+      product_description: 'Smart learning platform for kids',
+      format: 'vertical',
+      target_seconds: 15,
+      language: 'en',
+    });
+
+    const updatedKit = await agent.json<{
+      brand_name: string | null;
+      slogan: string | null;
+      tone_of_voice: string | null;
+      avoid_words: string[];
+      colors: string[];
+    }>('update_brand_kit', {
+      brand_name: 'Galileo Kid',
+      slogan: 'Learning through play',
+      tone_of_voice: 'Warm and encouraging',
+      avoid_words: ['boring'],
+      colors: ['#5b4fe9', '#10b981'],
+    });
+    expect(updatedKit).toMatchObject({
+      brand_name: 'Galileo Kid',
+      slogan: 'Learning through play',
+      tone_of_voice: 'Warm and encouraging',
+      avoid_words: ['boring'],
+      colors: ['#5b4fe9', '#10b981'],
+    });
+
+    const fetchedKit = await agent.json<{ brand_name: string | null }>('get_brand_kit', {});
+    expect(fetchedKit.brand_name).toBe('Galileo Kid');
+
+    const createdLink = await agent.json<{ token: string; link: { id: string; label?: string } }>('create_ad_share_link', {
+      brief_ids: [brief.id],
+      label: 'Round 1 review',
+      allow_feedback: true,
+    });
+    expect(createdLink.token.length).toBeGreaterThan(8);
+    expect(createdLink.link.id).toBeTruthy();
+
+    const listedLinks = await agent.json<{ links: Array<Record<string, unknown>> }>('list_ad_share_links', {});
+    expect(listedLinks.links).toHaveLength(1);
+    expect(JSON.stringify(listedLinks)).not.toContain(createdLink.token);
+    expect(JSON.stringify(listedLinks)).not.toContain('token_hash');
+
+    await agent.json('revoke_ad_share_link', { link_id: createdLink.link.id });
+
+    const validPng = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      'base64',
+    );
+    const uploaded = await agent.json<{ item: { assetId: string; label: string } }>('manage_ad_gallery_asset', {
+      action: 'upload',
+      file_name: 'hero.png',
+      label: 'Hero card',
+      media_base64: validPng.toString('base64'),
+    });
+    expect(uploaded.item.assetId).toBeTruthy();
+    const gallery = await agent.json<{ items: Array<{ assetId?: string }> }>('list_ad_gallery', {});
+    expect(gallery.items.length).toBeGreaterThanOrEqual(1);
+
+    const addedFeedback = await agent.json<{ item: { id: string; comment: string } }>('manage_ad_client_feedback', {
+      action: 'add_request',
+      client_label: 'Acme reviewers',
+      target_kind: 'brief',
+      brief_id: brief.id,
+      comment: 'Highlight the interactive science games.',
+    });
+    expect(addedFeedback.item.comment).toContain('interactive science games');
+    const feedbackReport = await agent.json<{ feedback: unknown[]; report_markdown: string }>('list_ad_client_feedback', { locale: 'en' });
+    expect(feedbackReport.feedback.length).toBeGreaterThanOrEqual(1);
+    expect(feedbackReport.report_markdown).toContain('interactive science games');
+  });
 });
