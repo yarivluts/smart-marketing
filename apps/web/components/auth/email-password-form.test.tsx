@@ -208,6 +208,8 @@ describe('EmailPasswordForm Component', () => {
     mockSendPasswordResetEmail.mockRejectedValueOnce({ code: 'auth/internal-error' });
     fireEvent.click(screen.getByRole('button', { name: enMessages.Auth.forgotPassword }));
     expect(await screen.findByText(enMessages.Auth.resetError)).toBeInTheDocument();
+    expect(enMessages.Auth.resetError).toMatch(/Nothing was changed/);
+    expect(heMessages.Auth.resetError).toContain('שום דבר לא השתנה');
   });
 
   it('switches between Sign In and Sign Up tabs in-place', () => {
