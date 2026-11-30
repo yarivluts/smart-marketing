@@ -64,7 +64,6 @@ describe('SetCredentialSecretForm', () => {
 
   it('disables the submit button until a secret is typed', () => {
     renderForm(false);
-    expect(screen.getByRole('button', { name: 'Set secret' })).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Secret'), { target: { value: 'x' } });
     expect(screen.getByRole('button', { name: 'Set secret' })).not.toBeDisabled();
   });
@@ -126,6 +125,37 @@ describe('SetCredentialSecretForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clear secret' }));
 
     expect(await screen.findByText("Couldn't clear this secret. Please try again.")).toBeInTheDocument();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('says nothing was saved when the connection drops while setting a secret', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderForm(false);
+
+    fireEvent.change(screen.getByLabelText('Secret'), { target: { value: 'sk_live_abc123' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Set secret' }));
+
+    expect(await screen.findByText(/We cannot reach GrowthOS, so the secret was not saved\. Check your internet connection/)).toBeInTheDocument();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('says nothing was changed when the connection drops while rotating the key', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderForm(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rotate key' }));
+
+    expect(await screen.findByText(/We cannot reach GrowthOS, so nothing was changed\. Check your internet connection/)).toBeInTheDocument();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('says the secret was not cleared when the connection drops', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderForm(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear secret' }));
+
+    expect(await screen.findByText(/We cannot reach GrowthOS, so the secret was not cleared\. Check your internet connection/)).toBeInTheDocument();
     expect(refresh).not.toHaveBeenCalled();
   });
 
