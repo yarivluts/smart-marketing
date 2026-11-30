@@ -442,7 +442,7 @@
     "teamMixCenter": "members",
     "recentActivityTitle": "Recent activity",
     "recentActivityAll": "Open the full log",
-    "recentActivityEmpty": "Nothing has been changed here yet",
+    "recentActivityEmpty": "Nothing has changed yet. When you or your team change something, it shows up here.",
     "recentActivityLatest": "Latest changes",
     "projectAdStudioLink": "AI Ad Studio",
     "projectInstallLink": "Connect your site"
