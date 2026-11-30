@@ -90,6 +90,9 @@ export function AdStudioAdminPanel({
   recentUsage,
 }: AdStudioAdminPanelProps): React.ReactElement {
   const t = useTranslations('AdStudio');
+  /** A failed call explains itself when its code is one we have words for; otherwise just "Failed" - never a raw key. */
+  const usageOutcomeText = (row: { outcome: string; failureReason: string | null }) =>
+    row.outcome === 'failed' && row.failureReason && t.has(`providerErrors.${row.failureReason}`) ? t(`providerErrors.${row.failureReason}`) : t(`usageOutcome.${row.outcome}`);
   const router = useRouter();
   const errorMessage = useAdStudioErrorMessage();
   const [text, setText] = React.useState(String(limits.dailyTextGenerations));
@@ -280,7 +283,7 @@ export function AdStudioAdminPanel({
                   </bdi>
                 </div>
                 <span className={row.outcome === 'failed' ? 'text-destructive' : 'text-success'}>
-                  {row.outcome === 'failed' && row.failureReason ? t(`providerErrors.${row.failureReason}`) : t(`usageOutcome.${row.outcome}`)}
+                  {usageOutcomeText(row)}
                 </span>
                 {canConfigure ? (
                   <span className="break-all text-muted-foreground" dir="ltr">
@@ -317,7 +320,7 @@ export function AdStudioAdminPanel({
                       </td>
                     ) : null}
                     <td className={cn('px-3 py-1.5', row.outcome === 'failed' ? 'text-destructive' : 'text-success')}>
-                      {row.outcome === 'failed' && row.failureReason ? t(`providerErrors.${row.failureReason}`) : t(`usageOutcome.${row.outcome}`)}
+                      {usageOutcomeText(row)}
                     </td>
                   </tr>
                 ))}
