@@ -62,4 +62,15 @@ describe('EditAllowedOriginsForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save domains' }));
     expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't save the domains");
   });
+
+  it('says nothing was saved when the connection drops', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderForm();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit domains' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save domains' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was saved');
+    expect(screen.getByRole('alert')).toHaveTextContent('internet connection');
+    expect(refresh).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Save domains' })).toBeEnabled();
+  });
 });

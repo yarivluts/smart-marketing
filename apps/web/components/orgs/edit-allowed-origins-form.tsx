@@ -35,12 +35,12 @@ export function EditAllowedOriginsForm({
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(initialOrigins.join('\n'));
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'server' | 'network' | null>(null);
   const issue = allowedOriginsIssue(originsFromText(text));
 
   async function save(): Promise<void> {
     setSaving(true);
-    setError(false);
+    setError(null);
     try {
       const response = await fetch(`/api/orgs/${orgId}/projects/${projectId}/keys/${apiKeyId}`, {
         method: 'PATCH',
@@ -48,11 +48,13 @@ export function EditAllowedOriginsForm({
         body: JSON.stringify({ allowedOrigins: originsFromText(text) }),
       });
       if (!response.ok) {
-        setError(true);
+        setError('server');
         return;
       }
       setEditing(false);
       router.refresh();
+    } catch {
+      setError('network');
     } finally {
       setSaving(false);
     }
@@ -103,7 +105,7 @@ export function EditAllowedOriginsForm({
       ) : null}
       {error ? (
         <span role="alert" className="text-xs text-destructive">
-          {t('originsSaveError')}
+          {t(error === 'network' ? 'originsNetworkError' : 'originsSaveError')}
         </span>
       ) : null}
       <div className="flex gap-2">

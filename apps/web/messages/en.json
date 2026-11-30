@@ -912,6 +912,7 @@
     "editOrigins": "Edit domains",
     "saveOrigins": "Save domains",
     "originsSaveError": "Couldn't save the domains. Please try again.",
+    "originsNetworkError": "Nothing was saved - GrowthOS could not be reached. Check your internet connection and try again.",
     "touchpointSnippetVerify": "To check the install, open the browser console on your site and run GrowthOS.verify() - or see the Installation check in Data health."
   },
   "McpConsent": {
