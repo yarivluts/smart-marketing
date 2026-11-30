@@ -478,7 +478,7 @@
     "status_active": "פעיל",
     "status_suspended": "מושעה",
     "changeRoleLabel": "תפקיד",
-    "changeRoleError": "לא ניתן היה לשנות את תפקיד החבר. נסו שוב.",
+    "changeRoleError": "שום דבר לא השתנה; התפקיד של החבר נשאר כפי שהיה. בדקו את חיבור האינטרנט ונסו שוב.",
     "inviteEmailLabel": "אימייל",
     "inviteRoleLabel": "תפקיד",
     "inviteRoleHint": {
@@ -496,7 +496,7 @@
     "inviteErrorAlreadyMember": "האדם הזה כבר חבר, או שכבר מחכה לו הזמנה. אין מה לעשות.",
     "projectRoleAndStatus": "{role} · {project} – סטטוס: {status}",
     "remove": "הסרה",
-    "removeError": "לא ניתן היה להסיר את החבר. נסו שוב.",
+    "removeError": "שום דבר לא השתנה; החבר עדיין כאן. בדקו את חיבור האינטרנט ונסו שוב.",
     "removeLastOwnerError": "לארגון חייב להיות תמיד לפחות בעלים אחד.",
     "suspend": "השעיה",
     "suspendError": "שום דבר לא השתנה, והחבר עדיין יכול להשתמש ב-GrowthOS. בדקו את חיבור האינטרנט ונסו שוב.",
