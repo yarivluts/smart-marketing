@@ -2845,7 +2845,7 @@
       "in_progress": "בטיפול",
       "done": "הושלם"
     },
-    "workListUpdateError": "לא ניתן היה לעדכן את הקבוצה. נסו שוב.",
+    "workListUpdateError": "לא שינינו כלום. בדקו את החיבור לאינטרנט ונסו שוב.",
     "suggestSegmentsButton": "הצע קבוצות",
     "runSuggestSegments": "הצע",
     "suggestSegmentsClose": "סגרו",

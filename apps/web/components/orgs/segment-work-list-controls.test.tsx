@@ -89,7 +89,18 @@ describe('SegmentWorkListControls', () => {
 
     fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'done' } });
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not update the group. Please try again.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was changed. Check your internet connection and try again.');
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('shows the same error when the connection drops', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderControls();
+
+    fireEvent.change(screen.getByLabelText('Owner'), { target: { value: 'person-2' } });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was changed. Check your internet connection and try again.');
+    expect(refresh).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Owner')).not.toBeDisabled();
   });
 });
