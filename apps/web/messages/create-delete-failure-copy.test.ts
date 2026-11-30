@@ -18,3 +18,16 @@ describe('Dashboard, goal and group create/delete failures', () => {
     }
   });
 });
+
+describe('Field mapping and collection log create failures', () => {
+  it.each([
+    ['en', en, /Nothing was (created|saved)/, /internet connection/],
+    ['he', he, /שום דבר לא (נוצר|נשמר)/, /חיבור האינטרנט/],
+  ])('%s: say nothing changed and what to check', (_l, m, nothing, next) => {
+    const c = m as unknown as Copy;
+    for (const ns of ['FieldMappings', 'RepCollections']) {
+      expect(c[ns].createError).toMatch(nothing);
+      expect(c[ns].createError).toMatch(next);
+    }
+  });
+});

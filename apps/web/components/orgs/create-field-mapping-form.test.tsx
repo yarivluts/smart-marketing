@@ -112,6 +112,18 @@ describe('CreateFieldMappingForm', () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
+  it('says nothing was created when the connection drops, instead of failing silently', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderForm();
+
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'X' } });
+    fireEvent.change(screen.getByLabelText('Where the data goes'), { target: { value: 'order_completed' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create mapping' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was created. Check your internet connection and try again.');
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
   it('merges an applied suggestion into the rule editor without clobbering an existing rule for a different field', async () => {
     vi.mocked(fetch).mockImplementation(async (input) => {
       if (String(input).endsWith('/field-mappings/suggest')) {

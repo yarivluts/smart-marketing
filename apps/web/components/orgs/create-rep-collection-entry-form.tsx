@@ -84,6 +84,8 @@ export function CreateRepCollectionEntryForm({ orgId, projectId, people, signal 
       // this refresh (the page re-fetches `listBillingCollectionSignalsForProject`,
       // which now excludes the just-linked charge) — no separate unmount signal needed.
       router.refresh();
+    } catch {
+      setError(t('createError'));
     } finally {
       setSubmitting(false);
     }

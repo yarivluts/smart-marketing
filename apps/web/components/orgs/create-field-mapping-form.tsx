@@ -118,6 +118,8 @@ export function CreateFieldMappingForm({
       setSchemaName('');
       setRules([blankFieldMappingRuleRow()]);
       router.refresh();
+    } catch {
+      setError(t('createError'));
     } finally {
       setSubmitting(false);
     }
