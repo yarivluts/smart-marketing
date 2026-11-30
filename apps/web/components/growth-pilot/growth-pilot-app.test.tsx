@@ -668,11 +668,11 @@ describe('GrowthPilotApp', () => {
     it('does not blame the daily AI limit when the ad platform rate-limits a publish', () => {
       const target = { ...ACTIVE_TARGET, publishStatus: 'failed' as const, publishFailure: 'quota_exceeded', videoStatus: 'none' as const, videoFailure: null, liveAds: 0, changeRequests: [], dailyBudget: null, budgetCurrency: null, adsManagerUrl: null, createdOn: '', updatedOn: '' };
       const view = renderWithIntl(<GrowthPilotApp orgId="o" projectId="p" initial={page({ proposals: [], targets: [target] })} />, { locale: 'en' });
-      expect(view.container).toHaveTextContent('the ad platform is receiving too many requests');
+      expect(view.container).toHaveTextContent('Facebook and Instagram are receiving too many requests');
       expect(view.container).not.toHaveTextContent('AI limit');
       view.unmount();
       const he = renderWithIntl(<GrowthPilotApp orgId="o" projectId="p" initial={page({ proposals: [], targets: [target] })} />, { locale: 'he' });
-      expect(he.container).toHaveTextContent('פלטפורמת הפרסום מקבלת כרגע יותר מדי בקשות');
+      expect(he.container).toHaveTextContent('פייסבוק ואינסטגרם מקבלות כרגע יותר מדי בקשות');
     });
 
     it('says why ads failed, and starts them for an approved target that has none yet', async () => {
