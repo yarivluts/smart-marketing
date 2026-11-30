@@ -132,8 +132,22 @@ describe('CreateRepCollectionEntryForm (manual)', () => {
     fireEvent.change(screen.getByLabelText('When'), { target: { value: '2026-08-24' } });
     fireEvent.click(screen.getByRole('button', { name: 'Log collection' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not log this collection. Please try again.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not log this collection. Nothing was saved. Check your internet connection and try again.');
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('says nothing was saved when the connection drops, instead of failing silently', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderForm();
+
+    fireEvent.change(screen.getByLabelText('Company'), { target: { value: 'Acme Inc' } });
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '500' } });
+    fireEvent.change(screen.getByLabelText('When'), { target: { value: '2026-08-24' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Log collection' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was saved');
+    expect(refresh).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Log collection' })).toBeEnabled();
   });
 });
 
