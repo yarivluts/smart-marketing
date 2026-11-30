@@ -912,6 +912,7 @@
     "editOrigins": "עריכת דומיינים",
     "saveOrigins": "שמירת הדומיינים",
     "originsSaveError": "לא הצלחנו לשמור את הדומיינים. נסו שוב.",
+    "originsNetworkError": "שום דבר לא נשמר - לא הצלחנו להתחבר ל-GrowthOS. בדקו את חיבור האינטרנט ונסו שוב.",
     "touchpointSnippetVerify": "כדי לבדוק את ההתקנה, פתחו את הקונסול של הדפדפן באתר והריצו GrowthOS.verify() - או ראו את בדיקת ההתקנה ב״תקינות הנתונים״."
   },
   "McpConsent": {
