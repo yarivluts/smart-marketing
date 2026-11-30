@@ -24,7 +24,7 @@ describe('AutomationActionList failure', () => {
   it('says the change was not applied and what to do next, in English', () => {
     renderWithIntl(<AutomationActionList orgId="o" projectId="p" actions={[failed]} canApprove />);
     const box = screen.getByTestId('automation-failure-a1');
-    expect(box).toHaveTextContent('This change was not applied. What the ad platform said: Budget too low');
+    expect(box).toHaveTextContent('This change was not applied. The reason given: Budget too low');
     expect(box).toHaveTextContent('propose the change again');
     expect(box).not.toHaveTextContent('Execution failed');
   });
@@ -32,6 +32,7 @@ describe('AutomationActionList failure', () => {
   it('is translated in Hebrew', () => {
     renderWithIntl(<AutomationActionList orgId="o" projectId="p" actions={[failed]} canApprove />, { locale: 'he' });
     expect(screen.getByTestId('automation-failure-a1')).toHaveTextContent(heMessages.Automation.failureNextStep);
+    expect(heMessages.Automation.failureReasonLine).not.toContain('פלטפורמ');
   });
 
   it('shows nothing extra when nothing failed', () => {
