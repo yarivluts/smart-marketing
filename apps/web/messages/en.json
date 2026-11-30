@@ -2845,7 +2845,7 @@
       "in_progress": "In progress",
       "done": "Done"
     },
-    "workListUpdateError": "Could not update the group. Please try again.",
+    "workListUpdateError": "Nothing was changed. Check your internet connection and try again.",
     "suggestSegmentsButton": "Suggest groups",
     "runSuggestSegments": "Suggest",
     "suggestSegmentsClose": "Close",

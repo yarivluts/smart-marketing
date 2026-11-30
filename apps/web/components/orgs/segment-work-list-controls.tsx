@@ -45,6 +45,9 @@ export function SegmentWorkListControls({ orgId, projectId, segmentId, ownerPers
         return;
       }
       router.refresh();
+    } catch {
+      // A dropped connection rejects fetch; without this the picker did nothing and said nothing.
+      setError(t('workListUpdateError'));
     } finally {
       setPending(false);
     }
