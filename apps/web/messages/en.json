@@ -5463,7 +5463,7 @@
       }
     },
     "errorPlatformOperator": "Only a GrowthOS operator can change these limits.",
-    "formatVerticalHint": "For Reels, Stories and Shorts.",
+    "formatVerticalHint": "Tall, phone-sized videos - for Instagram Reels and Stories, Facebook Stories and YouTube Shorts.",
     "formatHorizontalHint": "For YouTube and other wide (landscape) videos.",
     "voiceoverWords": "{words}/{budget} words",
     "voiceoverTooLong": "Longer than fits in this scene: the narrator will rush or be cut off. Shorten it or lengthen the scene.",
