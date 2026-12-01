@@ -397,7 +397,9 @@ describe('GrowthPilotApp', () => {
 
   it('does not ask for an approval that is not there when nothing is waiting and nothing is being grown', () => {
     renderWithIntl(<GrowthPilotApp orgId="o" projectId="p" initial={page({ proposals: [], targets: [{ ...page().targets[0], status: 'rejected' }] })} />, { locale: 'en' });
-    expect(screen.getByText('Nothing is being grown yet. An idea you say yes to appears here.')).toBeInTheDocument();
+    const empty = screen.getByText(/Nothing is being grown yet\. An idea you say yes to appears here\./);
+    expect(empty).toHaveTextContent('Press "Something else to grow" at the top');
+    expect(screen.getByTestId('growth-pilot-new-target')).toHaveTextContent('Something else to grow');
     expect(screen.queryByText('Approve a proposal and it becomes something the pilot works on.')).not.toBeInTheDocument();
   });
 
