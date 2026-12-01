@@ -48,6 +48,15 @@ describe('AdStudioAdminPanel audiences (KAN-363)', () => {
     }
   });
 
+  it('shows plain "Failed" for a failure code it has no words for, never a raw message key', () => {
+    const recentUsage = [{ ...PROPS.recentUsage[1]!, failureReason: 'some_new_code' }];
+    const { container } = renderWithIntl(<AdStudioAdminPanel {...PROPS} recentUsage={recentUsage} />, { locale: 'en' });
+    const text = container.textContent ?? '';
+    expect(text).not.toContain('providerErrors');
+    expect(text).not.toContain('some_new_code');
+    expect(text).toContain('Failed');
+  });
+
   it('shows a platform operator the internals, today against the limits, and the form', () => {
     const { container } = renderWithIntl(<AdStudioAdminPanel {...PROPS} canConfigure />, { locale: 'en' });
     const text = container.textContent ?? '';

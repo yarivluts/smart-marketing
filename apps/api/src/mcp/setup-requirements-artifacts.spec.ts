@@ -21,7 +21,14 @@ const REPO_ROOT = path.resolve(__dirname, '../../../..');
 const WEB_APP_DIR = path.join(REPO_ROOT, 'apps/web/app');
 const API_SRC_DIR = path.join(REPO_ROOT, 'apps/api/src');
 const MCP_DIR = __dirname;
-const TOOL_FILES = ['mcp-tools.ts', 'mcp-act-tools.ts', 'mcp-admin-tools.ts', 'mcp-setup-tools.ts'];
+const TOOL_FILES = [
+  'mcp-tools.ts',
+  'mcp-act-tools.ts',
+  'mcp-admin-tools.ts',
+  'mcp-setup-tools.ts',
+  'mcp-platform-tools.ts',
+  'mcp-workspace-tools.ts',
+];
 
 function childDirectories(dir: string): string[] {
   return readdirSync(dir).filter((entry) => statSync(path.join(dir, entry)).isDirectory());

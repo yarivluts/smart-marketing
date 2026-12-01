@@ -12,7 +12,16 @@ export async function generateMetadata({ params }: PageProps) {
   return guideMetadata((await params).locale, 'mcp');
 }
 
-const TOOL_GROUPS = ['toolsRead', 'toolsSetup', 'toolsGrowth', 'toolsAds', 'toolsAutomation'] as const;
+const TOOL_GROUPS = [
+  'toolsWorkspace',
+  'toolsRead',
+  'toolsSetup',
+  'toolsGrowth',
+  'toolsAds',
+  'toolsGrowthPilot',
+  'toolsAutomation',
+  'toolsPlatform',
+] as const;
 
 export default async function McpPage({ params }: PageProps): Promise<React.ReactElement> {
   setRequestLocale((await params).locale);
@@ -49,6 +58,12 @@ export default async function McpPage({ params }: PageProps): Promise<React.Reac
       </DocSection>
       <DocSection id="tools" title={t('mcp.toolsTitle')}>
         <DocList items={TOOL_GROUPS.map((group) => t.rich(`mcp.${group}`, RICH))} />
+      </DocSection>
+      <DocSection id="resources" title={t('mcp.resourcesTitle')}>
+        <DocText>{t.rich('mcp.resourcesBody', RICH)}</DocText>
+      </DocSection>
+      <DocSection id="prompts" title={t('mcp.promptsTitle')}>
+        <DocText>{t.rich('mcp.promptsBody', RICH)}</DocText>
       </DocSection>
       <DocSection id="test" title={t('mcp.testTitle')}>
         <Callout>{t.rich('mcp.testBody', RICH)}</Callout>

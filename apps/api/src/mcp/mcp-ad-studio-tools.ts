@@ -4,11 +4,20 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import {
   AD_STUDIO_IMAGE_EXPORT_DESTINATIONS,
   AD_STUDIO_VIDEO_EXPORT_DESTINATIONS,
+  AdShareFeedbackInvalidError,
+  AdShareFeedbackLimitError,
+  AdShareLinkInvalidError,
+  AdShareLinkNotFoundError,
+  AdShareProposalNotFoundError,
+  AdStudioBrandKitInvalidError,
   AdStudioBriefInvalidError,
   AdStudioBriefNotFoundError,
+  AdStudioClipNotChoosableError,
   AdStudioClipNotFoundError,
   AdStudioExportInvalidError,
   AdStudioExportUnavailableError,
+  AdStudioGalleryAssetNotFoundError,
+  AdStudioGalleryInvalidError,
   AdStudioImageConceptsInvalidError,
   AdStudioImageNotFoundError,
   AdStudioImageNotReadyError,
@@ -24,22 +33,30 @@ import {
   AdStudioVideoNotFoundError,
   approveAdStudioRunPlan,
   cancelAdStudioRun,
+  createAdShareFeedback,
+  createAdShareLink,
   createAdStudioBrief,
   deleteAdStudioBrief,
   exportAdStudioVideo,
+  getAdStudioBrandKit,
   getAdStudioBrief,
   getAdStudioRun,
   getAdStudioSettings,
   getAdStudioUsageToday,
   getAdStudioVideo,
   getLatestAdStudioRun,
+  listAdShareFeedbackForProject,
+  listAdShareLinks,
+  listAdShareProposals,
   listAdStudioBriefs,
   listAdStudioClips,
   listAdStudioExports,
   listAdStudioVideos,
   listEnvironmentsForProject,
+  listOrgProjects,
   ProjectNotFoundError,
   resolveAdStudioExportDestinations,
+  revokeAdShareLink,
   saveAdStudioCopy,
   saveAdStudioVoice,
   saveAdStudioNarrationMode,
@@ -55,8 +72,9 @@ import {
   saveAdStudioSearchAd,
   AdStudioSearchInvalidError,
   saveAdStudioImageConcepts,
+  setAdStudioBrandKit,
   setAdStudioSettings,
-  findUserById,
+  updateAdShareFeedbackStatus,
   updateAdStudioBriefDetails,
   AdStudioDemoRecordingNotFoundError,
   AdStudioDemoSegmentsInvalidError,
@@ -72,19 +90,49 @@ import {
 } from '@growthos/firebase-orm-models';
 import {
   AdStudioAssemblyError,
+  AdStudioBrandLogoError,
   AdStudioDemoRequestError,
+  AdStudioGalleryRequestError,
+  AdStudioSiteError,
+  AdStudioSiteScrollError,
   recordProductWalkthrough,
   resolveAdStudioDemoDeps,
   AdStudioImageRequestError,
   AdStudioProviderError,
   AdStudioReferenceRequestError,
   AdStudioVideoRequestError,
+  addUploadedGalleryAsset,
   addUploadedReference,
   adStudioBriefMediaPrefix,
+  attachImageToBriefScene,
+  chooseBriefClip,
+  createAdStudioBriefFromSite,
+  decideClientProposal,
   drawReferenceIllustration,
+  enrichProjectAndBriefFromSite,
+  fillAdStudioBrandFromSite,
+  listAllProjectMediaSources,
   listBriefReferences,
+  listProjectGallery,
+  proposeChangesFromClientFeedback,
   readBriefReference,
+  readGrowthSite,
+  removeAdStudioBrandLogo,
   removeBriefReference,
+  removeGalleryAsset,
+  saveAdStudioBrandLogo,
+  scanBriefSitePages,
+  setBriefSitePageSelection,
+  suggestAdStudioKeywords,
+  toAdStudioGalleryItemView,
+  toAdStudioSiteScrollPageView,
+  updateBriefSitePageNarration,
+  updateProjectGalleryAsset,
+  useCustomClipForScene,
+  useCustomImageForBrief,
+  useScrollClipForScene,
+  vocalizeAdStudioScenes,
+  vocalizeCheckContext,
   writeAdStudioCopy,
   researchAdStudioKeywords,
   loadAdStudioMetaAudiences,
@@ -121,6 +169,7 @@ import {
   resolveAdStudioImageGenerator,
   resolveAdStudioLlm,
   resolveAdStudioMediaStorage,
+  resolveAdStudioOmni,
   resolveAdStudioVideoDeps,
   saveAdStudioScriptWithPronunciation,
   selectBriefImage,
@@ -135,22 +184,52 @@ import {
   type AdStudioClipView,
   type AdStudioRunView,
 } from '@growthos/ad-studio';
-import { assemblyPlan, isAdStudioImageFormat, isAdStudioNarrationMode, sceneVideoStates, summarizeVideoProgress, voiceDescription, normalizeVideoSettings, type AdStudioAdCopy, type AdStudioVoice, type AdStudioVideoSettings, type AdStudioSearchKeyword, type AdStudioSearchKeywords, type AdStudioSearchAd, type AdStudioMetaTargeting, defaultMetaTargeting, metaTargetingIssues, normalizeMetaTargeting, isSearchTargeting, defaultSearchTargeting, isPlatformOperator, type Permission } from '@growthos/shared';
+import {
+  assemblyPlan,
+  buildClientFeedbackFixPrompt,
+  buildClientFeedbackReport,
+  isAdStudioImageFormat,
+  isAdStudioNarrationMode,
+  isAdStudioReferenceUse,
+  parseAdStudioBrandKit,
+  parseGallerySourceRef,
+  sceneVideoStates,
+  summarizeVideoProgress,
+  voiceDescription,
+  normalizeVideoSettings,
+  type AdShareTargetKind,
+  type AdShareVerdict,
+  type AdStudioAdCopy,
+  type AdStudioImageFormat,
+  type AdStudioReferenceUse,
+  type AdStudioVoice,
+  type AdStudioVideoSettings,
+  type AdStudioSearchKeyword,
+  type AdStudioSearchKeywords,
+  type AdStudioSearchAd,
+  type AdStudioMetaTargeting,
+  type ClientFixPromptBriefSnapshot,
+  defaultMetaTargeting,
+  metaTargetingIssues,
+  normalizeMetaTargeting,
+  isSearchTargeting,
+  defaultSearchTargeting,
+  type Permission,
+} from '@growthos/shared';
+import {
+  DESTRUCTIVE_ANNOTATIONS,
+  EXTERNAL_READ_ANNOTATIONS,
+  IDEMPOTENT_WRITE_ANNOTATIONS,
+  READ_ONLY_ANNOTATIONS,
+  WRITE_ANNOTATIONS,
+  mcpCallerIsPlatformOperator,
+  resolveKmsBestEffort,
+} from './mcp-helpers';
 import { auditedToolHandler, errorResult, textResult, toolInputSchema, type ToolResult } from './mcp-tools';
 import { mcpCallerHasPermission } from './mcp-act-authorization';
 import type { McpAuthContext } from './mcp-auth.guard';
 
-/**
- * The Ad Studio limits cap what the platform spends on a customer's behalf, so only a GrowthOS
- * platform operator changes them (KAN-363), over MCP as on the web. That is a person: an OAuth
- * connection whose user is on the operator allowlist. An API key belongs to the customer and never
- * qualifies.
- */
-export async function mcpCallerIsPlatformOperator(auth: McpAuthContext, env: Readonly<Record<string, string | undefined>> = process.env): Promise<boolean> {
-  if (auth.principalKind !== 'oauth' || !auth.userId) return false;
-  const user = await findUserById(auth.userId);
-  return isPlatformOperator(user?.email ?? null, env);
-}
+export { mcpCallerIsPlatformOperator };
 
 /**
  * The AI Ad Studio over MCP: everything the Ad Studio page does, for an agent. Briefs, the deep plan,
@@ -185,7 +264,10 @@ function describeAdStudioToolError(error: unknown): string {
     error instanceof AdStudioImageNotFoundError ||
     error instanceof AdStudioRunNotFoundError ||
     error instanceof AdStudioReferenceNotFoundError ||
-    error instanceof AdStudioDemoRecordingNotFoundError
+    error instanceof AdStudioDemoRecordingNotFoundError ||
+    error instanceof AdStudioGalleryAssetNotFoundError ||
+    error instanceof AdShareLinkNotFoundError ||
+    error instanceof AdShareProposalNotFoundError
   ) {
     return 'Not found.';
   }
@@ -194,9 +276,23 @@ function describeAdStudioToolError(error: unknown): string {
     return `The project's daily Ad Studio limit for ${what} is reached (${error.used} of ${error.limit}). An admin can raise it with set_ad_studio_limits.`;
   }
   if (error instanceof AdStudioProviderError) return `The AI provider failed (${error.code}): ${error.message}`;
-  if (error instanceof AdStudioBriefInvalidError || error instanceof AdStudioRunOptionsInvalidError || error instanceof AdStudioExportInvalidError) {
+  if (
+    error instanceof AdStudioBriefInvalidError ||
+    error instanceof AdStudioRunOptionsInvalidError ||
+    error instanceof AdStudioExportInvalidError ||
+    error instanceof AdShareLinkInvalidError ||
+    error instanceof AdShareFeedbackInvalidError
+  ) {
     return `Invalid: ${error.reasons.join('; ')}`;
   }
+  if (error instanceof AdStudioSiteError) return `Could not read site: ${error.reason}.`;
+  if (error instanceof AdStudioBrandKitInvalidError) return `Invalid brand kit: ${error.issues.join(', ')}.`;
+  if (error instanceof AdStudioBrandLogoError) return error.message;
+  if (error instanceof AdStudioSiteScrollError) return `Site scroll failed (${error.code}): ${error.message}`;
+  if (error instanceof AdStudioGalleryRequestError) return `Gallery request failed (${error.code}): ${error.message}`;
+  if (error instanceof AdStudioGalleryInvalidError) return `Gallery asset refused (${error.code}).`;
+  if (error instanceof AdStudioClipNotChoosableError) return 'Cannot choose this clip: only ready clips matching the current scene script can be chosen.';
+  if (error instanceof AdShareFeedbackLimitError) return error.message;
   if (error instanceof AdStudioScriptInvalidError) return `The script breaks these rules: ${error.issues.map((issue) => (issue.scene ? `${issue.code} (scene ${issue.scene})` : issue.code)).join(', ')}.`;
   if (error instanceof AdStudioVoiceInvalidError) return `Invalid voice: ${error.code}.`;
   if (error instanceof AdStudioVideoSettingsInvalidError) return `Invalid video settings: ${error.code}.`;
@@ -404,6 +500,7 @@ async function describeBrief(auth: McpAuthContext, briefId: string) {
     },
     search: searchOutput(brief.search_keywords, brief.search_ad),
     meta_targeting: brief.meta_targeting ? targetingOutput(brief.meta_targeting) : null,
+    site_pages: (brief.site_pages ?? []).map((page) => toAdStudioSiteScrollPageView(auth.organizationId, auth.projectId, briefId, page)),
     autopilot: run ? runOutput(toAdStudioRunView(run)) : null,
     exports: exports.map(exportOutput),
     web_url: webUrl(auth, briefId),
@@ -1707,6 +1804,874 @@ export function registerMcpAdStudioTools(server: McpServer, auth: McpAuthContext
           video_qa: { enabled: settings.videoQa.enabled, retries: settings.videoQa.retries },
           image_size: settings.imageSize,
         });
+      }),
+    ),
+  );
+
+  // Extended Ad Studio tools: site-to-brief, site enrichment, quick AI revise, brand kit,
+  // inside-product site-scroll clips, scene media helpers, keyword suggestion, Hebrew vocalize,
+  // project media gallery, client share links, and client feedback + AI proposals.
+
+  server.registerTool(
+    'create_ad_brief_from_site',
+    {
+      title: 'Create an ad directly from a website URL',
+      description:
+        'Reads a landing page / website URL, infers the brand, product, audience, language and objective, creates a new Ad Studio brief, and optionally starts autopilot immediately. Requires "ai.use".',
+      inputSchema: toolInputSchema({
+        site_url: z.string().min(1).describe('Public http/https website URL to analyze and create the ad brief from.'),
+        start_autopilot: z
+          .boolean()
+          .optional()
+          .describe('When true, also starts an autopilot run right away (default false). Call advance_ad_autopilot to progress it.'),
+      }),
+      annotations: WRITE_ANNOTATIONS,
+    },
+    auditedToolHandler(auth, 'create_ad_brief_from_site', async (args: any) =>
+      runAdStudioTool(auth, 'ai.use', args, async (a: { site_url: string; start_autopilot?: boolean }) => {
+        const llm = resolveAdStudioLlm();
+        if (!llm) return errorResult('No AI text model is configured for this deployment.');
+        const brief = await createAdStudioBriefFromSite({
+          organizationId: auth.organizationId,
+          projectId: auth.projectId,
+          actorId: actorId(auth),
+          llm,
+          siteUrl: a.site_url,
+        });
+        let run: ReturnType<typeof runOutput> | null = null;
+        if (a.start_autopilot === true) {
+          const env = await planEnvironment(auth);
+          const started = await startAdStudioAutopilot({
+            organizationId: auth.organizationId,
+            projectId: auth.projectId,
+            briefId: brief.id,
+            actorId: actorId(auth),
+            actorType: actorType(auth),
+            options: {
+              plan: true,
+              images: resolveAdStudioImageGenerator() !== null,
+              imageFormats: ['square', 'portrait'],
+              video: resolveAdStudioOmni() !== null,
+              confirmPlan: true,
+              environmentId: env?.id ?? null,
+            },
+          });
+          run = runOutput(toAdStudioRunView(started));
+        }
+        return textResult({ ad: briefSummary(brief), run, web_url: webUrl(auth, brief.id) });
+      }),
+    ),
+  );
+
+  server.registerTool(
+    'enrich_ad_brief_from_site',
+    {
+      title: 'Enrich brief, project settings and brand kit from site',
+      description:
+        'Reads the target website (explicit site_url, brief landing_page_url, Growth Pilot site, or saved demo URL) and fills in any missing brand kit, project settings, and brief fields without overwriting values already set. Requires "ai.use".',
+      inputSchema: toolInputSchema({
+        brief_id: briefId,
+        site_url: z.string().optional().describe('Optional explicit http/https URL; omit to auto-resolve from the brief, Growth Pilot, or demo access.'),
+      }),
+      annotations: IDEMPOTENT_WRITE_ANNOTATIONS,
+    },
+    auditedToolHandler(auth, 'enrich_ad_brief_from_site', async (args: any) =>
+      runAdStudioTool(auth, 'ai.use', args, async (a: { brief_id: string; site_url?: string }) => {
+        const llm = resolveAdStudioLlm();
+        if (!llm) return errorResult('No AI text model is configured for this deployment.');
+        const result = await enrichProjectAndBriefFromSite({
+          organizationId: auth.organizationId,
+          projectId: auth.projectId,
+          briefId: a.brief_id,
+          actorId: actorId(auth),
+          llm,
+          ...(a.site_url !== undefined ? { siteUrl: a.site_url } : {}),
+        });
+        return textResult({ status: result.status, reason: result.reason, site_url: result.siteUrl, filled: result.filled });
+      }),
+    ),
+  );
+
+  server.registerTool(
+    'quick_revise_ad_brief',
+    {
+      title: 'Start targeted AI revision on creatives',
+      description:
+        'Starts a targeted AI revision run on one creative area ("video", "search", "images", or "image" with concept_id), enriching missing details from the site first and queueing regeneration of only what changed. Poll advance_ad_autopilot until done. Requires "ai.use".',
+      inputSchema: toolInputSchema({
+        brief_id: briefId,
+        target: z.enum(['video', 'search', 'image', 'images']).describe('Which creative group to revise: "video", "search", "images" (all image concepts), or "image" (one concept_id).'),
+        instruction: z.string().min(1).describe('Natural-language instruction describing what to change (up to 600 characters).'),
+        concept_id: z.string().optional().describe('Required when target is "image": the image concept id to revise.'),
+        site_url: z.string().optional().describe('Optional target site URL for missing context enrichment.'),
+      }),
+      annotations: WRITE_ANNOTATIONS,
+    },
+    auditedToolHandler(auth, 'quick_revise_ad_brief', async (args: any) =>
+      runAdStudioTool(auth, 'ai.use', args, async (a: { brief_id: string; target: 'video' | 'search' | 'image' | 'images'; instruction: string; concept_id?: string; site_url?: string }) => {
+        const instruction = a.instruction.trim();
+        if (!instruction || instruction.length > 600) {
+          return errorResult('instruction must be 1 to 600 characters.');
+        }
+        const conceptId = a.concept_id?.trim() ?? '';
+        if (a.target === 'image' && !conceptId) {
+          return errorResult('concept_id is required when target is "image".');
+        }
+        let imageFormats: AdStudioImageFormat[] = ['square', 'portrait'];
+        if (a.target === 'image') {
+          const brief = await getAdStudioBrief(auth.organizationId, auth.projectId, a.brief_id);
+          const concept = (brief.image_concepts ?? []).find((c) => c.id === conceptId);
+          if (concept?.formats?.length) {
+            imageFormats = [...concept.formats];
+          }
+        }
+        const env = await planEnvironment(auth);
+        const run = await startAdStudioAutopilot({
+          organizationId: auth.organizationId,
+          projectId: auth.projectId,
+          briefId: a.brief_id,
+          actorId: actorId(auth),
+          actorType: actorType(auth),
+          options: {
+            target: a.target,
+            targetConceptId: a.target === 'image' ? conceptId : null,
+            siteEnrich: true,
+            plan: false,
+            images: a.target === 'image' || a.target === 'images',
+            imageFormats,
+            video: a.target === 'video',
+            search: a.target === 'search',
+            confirmPlan: false,
+            instruction,
+            siteUrl: a.site_url?.trim() || null,
+            notifyAlways: true,
+            environmentId: env?.id ?? null,
+          },
+        });
+        return textResult(runOutput(toAdStudioRunView(run)));
+      }),
+    ),
+  );
+
+  server.registerTool(
+    'get_brand_kit',
+    {
+      title: 'Get the project Brand Kit',
+      description: 'Reads the project Brand Kit (brand_name, slogan, tone_of_voice, avoid_words, hex colors, and whether a logo is uploaded). Requires "ai.use".',
+      inputSchema: toolInputSchema({}),
+      annotations: READ_ONLY_ANNOTATIONS,
+    },
+    auditedToolHandler(auth, 'get_brand_kit', async (args: any) =>
+      runAdStudioTool(auth, 'ai.use', args, async () => {
+        const kit = await getAdStudioBrandKit(auth.organizationId, auth.projectId);
+        return textResult({
+          brand_name: kit.brandName,
+          slogan: kit.slogan,
+          tone_of_voice: kit.toneOfVoice,
+          avoid_words: kit.avoidWords,
+          colors: kit.colors,
+          has_logo: Boolean(kit.logo),
+          logo_mime_type: kit.logo?.mimeType ?? null,
+          last_changed_on: kit.lastChangedOn,
+        });
+      }),
+    ),
+  );
+
+  server.registerTool(
+    'update_brand_kit',
+    {
+      title: 'Update the project Brand Kit',
+      description:
+        'Updates the project Brand Kit (name, slogan, tone of voice, words to avoid, hex colors) and/or auto-fills missing fields and logo from fill_from_site_url. Fields omitted keep their current value unless fill_from_site_url is passed. Requires "project.configure".',
+      inputSchema: toolInputSchema({
+        brand_name: z.string().optional().describe('Brand or business display name shown on ads and video banners.'),
+        slogan: z.string().optional().describe('Short brand slogan shown on image strips and video banners.'),
+        tone_of_voice: z.string().optional().describe('How ads should sound, e.g. "Warm, clear, parent-friendly Hebrew".'),
+        avoid_words: z.array(z.string()).optional().describe('Words or phrases that must never appear in generated scripts or copy.'),
+        colors: z.array(z.string()).optional().describe('Up to 4 hex brand colors (e.g. ["#5b4fe9", "#10b981"]).'),
+        fill_from_site_url: z.string().optional().describe('Optional http/https site URL to auto-extract missing Brand Kit fields and logo from.'),
+      }),
+      annotations: IDEMPOTENT_WRITE_ANNOTATIONS,
+    },
+    auditedToolHandler(auth, 'update_brand_kit', async (args: any) =>
+      runAdStudioTool(
+        auth,
+        'project.configure',
+        args,
+        async (a: { brand_name?: string; slogan?: string; tone_of_voice?: string; avoid_words?: string[]; colors?: string[]; fill_from_site_url?: string }) => {
+          const current = await getAdStudioBrandKit(auth.organizationId, auth.projectId);
+          const hasExplicitFields =
+            a.brand_name !== undefined ||
+            a.slogan !== undefined ||
+            a.tone_of_voice !== undefined ||
+            a.avoid_words !== undefined ||
+            a.colors !== undefined;
+
+          if (hasExplicitFields) {
+            const parsed = parseAdStudioBrandKit({
+              brandName: a.brand_name ?? current.brandName,
+              slogan: a.slogan ?? current.slogan,
+              toneOfVoice: a.tone_of_voice ?? current.toneOfVoice,
+              avoidWords: a.avoid_words ?? current.avoidWords,
+              colors: a.colors ?? current.colors,
+            });
+            if (!parsed) {
+              return errorResult('Invalid brand kit payload.');
+            }
+            await setAdStudioBrandKit({ organizationId: auth.organizationId, projectId: auth.projectId, kit: parsed, actorId: actorId(auth) });
+          }
+
+          if (a.fill_from_site_url?.trim()) {
+            const siteUrl = a.fill_from_site_url.trim();
+            const site = await readGrowthSite(siteUrl);
+            if (site.status !== 'ok') {
+              return errorResult(`Could not read site (${site.reason}).`);
+            }
+            const firstPage = site.pages[0];
+            let fallbackName = siteUrl;
+            try {
+              fallbackName = new URL(firstPage?.url ?? siteUrl).hostname;
+            } catch {
+              // Keep trimmed URL fallback.
+            }
+            await fillAdStudioBrandFromSite(
+              { organizationId: auth.organizationId, projectId: auth.projectId, actorId: actorId(auth) },
+              {
+                businessName: firstPage?.title || fallbackName,
+                slogan: firstPage?.description || null,
+                colors: site.colors ?? null,
+                logoUrl: site.logoUrl ?? null,
+              },
+            );
+          } else if (!hasExplicitFields) {
+            return errorResult('Provide at least one Brand Kit field or fill_from_site_url.');
+          }
+
+          const updated = await getAdStudioBrandKit(auth.organizationId, auth.projectId);
+          return textResult({
+            brand_name: updated.brandName,
+            slogan: updated.slogan,
+            tone_of_voice: updated.toneOfVoice,
+            avoid_words: updated.avoidWords,
+            colors: updated.colors,
+            has_logo: Boolean(updated.logo),
+            last_changed_on: updated.lastChangedOn,
+          });
+        },
+      ),
+    ),
+  );
+
+  server.registerTool(
+    'upload_brand_logo',
+    {
+      title: 'Upload or remove the Brand Kit logo',
+      description: 'Uploads a PNG or JPEG brand logo (base64, up to 2 MB) to the Brand Kit, or removes the existing logo when remove: true. Requires "project.configure".',
+      inputSchema: toolInputSchema({
+        image_base64: z.string().optional().describe('PNG or JPEG logo bytes, base64 encoded (required unless remove is true).'),
+        remove: z.boolean().optional().describe('Set true to clear the currently stored brand logo.'),
+      }),
+      annotations: IDEMPOTENT_WRITE_ANNOTATIONS,
+    },
+    auditedToolHandler(auth, 'upload_brand_logo', async (args: any) =>
+      runAdStudioTool(auth, 'project.configure', args, async (a: { image_base64?: string; remove?: boolean }) => {
+        if (a.remove === true) {
+          const kit = await removeAdStudioBrandLogo({ organizationId: auth.organizationId, projectId: auth.projectId, actorId: actorId(auth) });
+          return textResult({ has_logo: Boolean(kit.logo), last_changed_on: kit.lastChangedOn });
+        }
+        if (!a.image_base64?.trim()) {
+          return errorResult('image_base64 is required unless remove is true.');
+        }
+        const kit = await saveAdStudioBrandLogo({
+          organizationId: auth.organizationId,
+          projectId: auth.projectId,
+          actorId: actorId(auth),
+          bytes: Buffer.from(a.image_base64, 'base64'),
+        });
+        return textResult({ has_logo: Boolean(kit.logo), mime_type: kit.logo?.mimeType ?? null, last_changed_on: kit.lastChangedOn });
+      }),
+    ),
+  );
+
+  server.registerTool(
+    'scan_ad_site_pages',
+    {
+      title: 'Capture inside-product or website scrolling clips',
+      description:
+        'Launches headless browser exploration (signing in with saved product demo access when available), captures interactive product screens, generates synchronized voice-over narration + TTS, and stores smooth scrolling clips on the brief. Takes 1-2 minutes. Requires "ai.use".',
+      inputSchema: toolInputSchema({
+        brief_id: briefId,
+        site_url: z.string().optional().describe('Optional explicit starting http/https URL; omit to use saved demo access login URL or brief landing page.'),
+        require_demo_access: z
+          .boolean()
+          .optional()
+          .describe('Set true to fail fast with demo_access_required instead of falling back to public marketing pages when no product login is saved.'),
+      }),
+      annotations: WRITE_ANNOTATIONS,
+    },
+    auditedToolHandler(auth, 'scan_ad_site_pages', async (args: any) =>
+      runAdStudioTool(auth, 'ai.use', args, async (a: { brief_id: string; site_url?: string; require_demo_access?: boolean }) => {
+        const { llm, tts, storage, runner } = resolveAdStudioVideoDeps();
+        const pages = await scanBriefSitePages(
+          {
+            organizationId: auth.organizationId,
+            projectId: auth.projectId,
+            briefId: a.brief_id,
+            actorId: actorId(auth),
+            siteUrl: a.site_url?.trim() || undefined,
+            ...(a.require_demo_access === true ? { requireDemoAccess: true } : {}),
+          },
+          { llm, tts, storage, runner, kms: resolveKmsBestEffort() ?? null },
+        );
+        return textResult({ site_pages: pages });
+      }),
+    ),
+  );
+
+  server.registerTool(
+    'update_ad_site_pages',
+    {
+      title: 'Select scrolled site pages or edit their narration',
+      description:
+        'Selects which scanned site/product scrolling pages are woven into the assembled video (selected_page_ids) and/or updates one scanned page\'s voice-over narration (page_id + voiceover) and re-renders its mixed audio clip. Requires "ai.use".',
+      inputSchema: toolInputSchema({
+        brief_id: briefId,
+        selected_page_ids: z.array(z.string()).optional().describe('Ordered list of scanned page ids to weave into the video (from get_ad_brief.site_pages). Pass [] to weave none.'),
+        page_id: z.string().optional().describe('A single scanned page id whose narration you want to update (must also pass voiceover).'),
+        voiceover: z.string().optional().describe('Updated voice-over sentence for page_id (empty string keeps a silent scroll clip).'),
+      }),
+      annotations: IDEMPOTENT_WRITE_ANNOTATIONS,
+    },
+    auditedToolHandler(auth, 'update_ad_site_pages', async (args: any) =>
+      runAdStudioTool(auth, 'ai.use', args, async (a: { brief_id: string; selected_page_ids?: string[]; page_id?: string; voiceover?: string }) => {
+        if (!a.selected_page_ids && !a.page_id) {
+          return errorResult('Provide selected_page_ids and/or page_id with voiceover.');
+        }
+        let sitePages;
+        if (a.page_id !== undefined) {
+          if (typeof a.voiceover !== 'string') {
+            return errorResult('voiceover string is required when updating page_id narration.');
+          }
+          const { llm, tts, storage, runner } = resolveAdStudioVideoDeps();
+          sitePages = await updateBriefSitePageNarration(
+            { organizationId: auth.organizationId, projectId: auth.projectId, briefId: a.brief_id, actorId: actorId(auth), pageId: a.page_id, voiceover: a.voiceover },
+            { llm, tts, storage, runner },
+          );
+        }
+        if (a.selected_page_ids !== undefined) {
+          sitePages = await setBriefSitePageSelection({
+            organizationId: auth.organizationId,
+            projectId: auth.projectId,
+            briefId: a.brief_id,
+            selectedPageIds: a.selected_page_ids,
+          });
+        }
+        return textResult({ site_pages: sitePages });
+      }),
+    ),
+  );
+
+  server.registerTool(
+    'use_ad_scroll_clip',
+    {
+      title: 'Turn a scrolled page or tall screenshot into a scene clip',
+      description:
+        'Replaces one scene\'s video clip with a smooth vertical scroll video generated from a scanned site page (site_page_id), a gallery source reference (source), or an uploaded PNG/JPEG (image_base64), mixing scene voice-over automatically. Requires "ai.use".',
+      inputSchema: toolInputSchema({
+        brief_id: briefId,
+        scene_id: z.string().min(1).describe('Target scene id on the brief script.'),
+        site_page_id: z.string().optional().describe('Scanned site page id from get_ad_brief.site_pages.'),
+        source: z.unknown().optional().describe('Gallery or project media source ref: { type: "gallery", assetId } | { type: "brief_reference", briefId, referenceId } | { type: "brief_image", briefId, imageId }.'),
+        image_base64: z.string().optional().describe('Base64 PNG/JPEG screenshot to turn into a scrolling clip.'),
+        label: z.string().optional().describe('Optional label when uploading image_base64.'),
+        also_save_to_gallery: z.boolean().optional().describe('When true and image_base64 is given, also saves the image in the reusable project gallery.'),
+      }),
+      annotations: WRITE_ANNOTATIONS,
+    },
+    auditedToolHandler(auth, 'use_ad_scroll_clip', async (args: any) =>
+      runAdStudioTool(
+        auth,
+        'ai.use',
+        args,
+        async (a: { brief_id: string; scene_id: string; site_page_id?: string; source?: unknown; image_base64?: string; label?: string; also_save_to_gallery?: boolean }) => {
+          let input: Parameters<typeof useScrollClipForScene>[1];
+          if (a.site_page_id?.trim()) {
+            input = { sitePageId: a.site_page_id.trim() };
+          } else if (a.source !== undefined) {
+            const parsed = parseGallerySourceRef(a.source);
+            if (!parsed) return errorResult('Invalid source reference.');
+            input = { source: parsed };
+          } else if (a.image_base64?.trim()) {
+            input = { bytes: Buffer.from(a.image_base64, 'base64'), label: a.label, alsoSaveToGallery: a.also_save_to_gallery === true };
+          } else {
+            return errorResult('Provide one of site_page_id, source, or image_base64.');
+          }
+          const { tts } = resolveAdStudioVideoDeps();
+          const result = await useScrollClipForScene(
+            { organizationId: auth.organizationId, projectId: auth.projectId, briefId: a.brief_id, sceneId: a.scene_id, actorId: actorId(auth) },
+            input,
+            { tts },
+          );
+          return textResult(result);
+        },
+      ),
+    ),
+  );
+
+  server.registerTool(
+    'manage_ad_scene_media',
+    {
+      title: 'Choose clip version, upload custom clip, or attach scene image',
+      description:
+        'Fine-grained scene media control: action "choose_clip" picks an earlier ready clip version (requires clip_id); "attach_image" attaches an image from gallery source or image_base64 as a scene reference (screen/subject/first_frame); "upload_clip" replaces a scene clip with a gallery source or base64 MP4/MOV/WebM clip. Requires "ai.use".',
+      inputSchema: toolInputSchema({
+        brief_id: briefId,
+        action: z.enum(['choose_clip', 'attach_image', 'upload_clip']).describe('Operation: choose_clip, attach_image, or upload_clip.'),
+        scene_id: z.string().optional().describe('Scene id (required for attach_image and upload_clip).'),
+        clip_id: z.string().optional().describe('Clip id to select (required for choose_clip).'),
+        source: z.unknown().optional().describe('Project gallery/media source ref (for attach_image or upload_clip).'),
+        media_base64: z.string().optional().describe('Base64 bytes of an image (attach_image) or video clip (upload_clip).'),
+        file_name: z.string().optional().describe('Optional file name hint (e.g. "clip.mp4" or "screen.png").'),
+        label: z.string().optional().describe('Optional label for uploaded media.'),
+        reference_use: z.enum(['screen', 'subject', 'first_frame']).optional().describe('For attach_image: how the video model uses the image ("screen", "subject", or "first_frame"). Default "screen".'),
+        also_save_to_gallery: z.boolean().optional().describe('Also save uploaded media to the reusable project gallery.'),
+      }),
+      annotations: WRITE_ANNOTATIONS,
+    },
+    auditedToolHandler(auth, 'manage_ad_scene_media', async (args: any) =>
+      runAdStudioTool(auth, 'ai.use', args, async (a: any) => {
+        if (a.action === 'choose_clip') {
+          if (!a.clip_id?.trim()) return errorResult('clip_id is required for action "choose_clip".');
+          return textResult(await chooseBriefClip({ ...ctx(a.brief_id), clipId: a.clip_id.trim() }));
+        }
+        if (!a.scene_id?.trim()) return errorResult(`scene_id is required for action "${a.action}".`);
+        const source = a.source !== undefined ? parseGallerySourceRef(a.source) ?? undefined : undefined;
+        if (a.source !== undefined && !source) return errorResult('Invalid source reference.');
+        const upload = a.media_base64?.trim()
+          ? { bytes: Buffer.from(a.media_base64, 'base64'), fileName: a.file_name ?? null, label: a.label ?? null }
+          : undefined;
+        if (!source && !upload) return errorResult('Provide source or media_base64.');
+
+        if (a.action === 'attach_image') {
+          const use: AdStudioReferenceUse = isAdStudioReferenceUse(a.reference_use) ? a.reference_use : 'screen';
+          return textResult(
+            await attachImageToBriefScene({
+              ...ctx(a.brief_id),
+              sceneId: a.scene_id.trim(),
+              actorId: actorId(auth),
+              upload,
+              source,
+              use,
+              alsoSaveToGallery: a.also_save_to_gallery === true,
+            }),
+          );
+        }
+
+        const clip = await useCustomClipForScene({
+          ...ctx(a.brief_id),
+          sceneId: a.scene_id.trim(),
+          actorId: actorId(auth),
+          upload,
+          source,
+          alsoSaveToGallery: a.also_save_to_gallery === true,
+        });
+        return textResult({ clip: toAdStudioClipView(clip) });
+      }),
+    ),
+  );
+
+  server.registerTool(
+    'suggest_ad_keywords',
+    {
+      title: 'Suggest Google Search ad keywords with AI',
+      description:
+        'Asks AI to choose keywords, match types and negative keywords for a search ad, using real Google Ads keyword ideas when connected and falling back to the brief & plan otherwise. Nothing is saved; pass chosen keywords to save_ad_keywords. Requires "ai.use".',
+      inputSchema: toolInputSchema({
+        brief_id: briefId,
+        seeds: z.array(z.string()).optional().describe('Optional seed keyword phrases (up to 10).'),
+        url: z.string().optional().describe('Optional landing page URL to seed ideas from.'),
+        targeting: targetingShape
+          .optional()
+          .describe('Where keyword ideas and volumes are looked up ({ country, language }). Defaults from the brief language.'),
+      }),
+      annotations: EXTERNAL_READ_ANNOTATIONS,
+    },
+    auditedToolHandler(auth, 'suggest_ad_keywords', async (args: any) =>
+      runAdStudioTool(auth, 'ai.use', args, async (a: { brief_id: string; seeds?: string[]; url?: string; targeting?: { country: string; language: string } }) => {
+        const llm = resolveAdStudioLlm();
+        if (!llm) return errorResult('No AI text model is configured for this deployment.');
+        const brief = await getAdStudioBrief(auth.organizationId, auth.projectId, a.brief_id);
+        const targeting = a.targeting ?? brief.search_keywords?.targeting ?? defaultSearchTargeting(brief.language);
+        if (!isSearchTargeting(targeting)) return errorResult('Invalid targeting: use one of the supported countries and languages.');
+        const suggestion = await suggestAdStudioKeywords({
+          organizationId: auth.organizationId,
+          projectId: auth.projectId,
+          briefId: a.brief_id,
+          actorId: actorId(auth),
+          llm,
+          targeting,
+          seeds: a.seeds ?? [],
+          url: a.url ?? brief.landing_page_url ?? null,
+          kms: resolveKmsBestEffort() ?? null,
+        });
+        return textResult({ suggestion });
+      }),
+    ),
+  );
+
+  server.registerTool(
+    'vocalize_ad_script',
+    {
+      title: 'Add Hebrew nikud pronunciation to the ad script',
+      description:
+        'Runs the vocalizer + pronunciation verification on the brief\'s scenes so Hebrew voice-over lines carry accurate nikud pronunciation without changing the visual script. Requires "ai.use".',
+      inputSchema: toolInputSchema({
+        brief_id: briefId,
+        scene_ids: z.array(z.string()).optional().describe('Optional subset of scene ids to vocalize; omit to vocalize every scene with narration.'),
+      }),
+      annotations: IDEMPOTENT_WRITE_ANNOTATIONS,
+    },
+    auditedToolHandler(auth, 'vocalize_ad_script', async (args: any) =>
+      runAdStudioTool(auth, 'ai.use', args, async (a: { brief_id: string; scene_ids?: string[] }) => {
+        const llm = resolveAdStudioLlm();
+        if (!llm) return errorResult('No AI text model is configured for this deployment.');
+        const brief = await getAdStudioBrief(auth.organizationId, auth.projectId, a.brief_id);
+        const context = await vocalizeCheckContext(brief);
+        const onlySceneIds = a.scene_ids?.length ? new Set(a.scene_ids) : undefined;
+        const { scenes, vocalized } = await vocalizeAdStudioScenes({
+          organizationId: auth.organizationId,
+          projectId: auth.projectId,
+          actorId: actorId(auth),
+          llm,
+          briefId: a.brief_id,
+          language: brief.language,
+          scenes: brief.scenes,
+          context,
+          onlySceneIds,
+        });
+        await saveAdStudioScriptWithPronunciation({
+          organizationId: auth.organizationId,
+          projectId: auth.projectId,
+          briefId: a.brief_id,
+          scenes,
+          actorId: actorId(auth),
+          llm,
+          onlySceneIds,
+        });
+        return textResult({ vocalized, scenes: (await describeBrief(auth, a.brief_id)).scenes });
+      }),
+    ),
+  );
+
+  server.registerTool(
+    'list_ad_gallery',
+    {
+      title: 'List reusable Ad Studio media gallery assets',
+      description: 'Lists uploaded images and video clips in the project\'s reusable Ad Studio gallery (optionally including walkthrough segments and brief media when include_all_sources is true). Requires "ai.use".',
+      inputSchema: toolInputSchema({
+        include_all_sources: z.boolean().optional().describe('Set true to include product walkthrough segments and brief assets alongside uploaded gallery items.'),
+        brief_id: z.string().optional().describe('Optional brief id when include_all_sources is true to include that brief\'s references/images/clips.'),
+      }),
+      annotations: READ_ONLY_ANNOTATIONS,
+    },
+    auditedToolHandler(auth, 'list_ad_gallery', async (args: any) =>
+      runAdStudioTool(auth, 'ai.use', args, async (a: { include_all_sources?: boolean; brief_id?: string }) => {
+        const items =
+          a.include_all_sources === true
+            ? await listAllProjectMediaSources({ organizationId: auth.organizationId, projectId: auth.projectId, briefId: a.brief_id })
+            : await listProjectGallery({ organizationId: auth.organizationId, projectId: auth.projectId });
+        return textResult({ items });
+      }),
+    ),
+  );
+
+  server.registerTool(
+    'manage_ad_gallery_asset',
+    {
+      title: 'Upload, rename, delete or apply gallery media',
+      description:
+        'Manage project gallery assets: action "upload" uploads image/video media_base64; "update" renames label/description on asset_id; "delete" deletes asset_id; "use_for_brief" applies a gallery source (or uploaded image) into a brief image ad slot. Requires "ai.use".',
+      inputSchema: toolInputSchema({
+        action: z.enum(['upload', 'update', 'delete', 'use_for_brief']).describe('Operation: upload, update, delete, or use_for_brief.'),
+        asset_id: z.string().optional().describe('Gallery asset id (required for update and delete).'),
+        label: z.string().optional().describe('Human-readable label (for upload or update).'),
+        description: z.string().optional().describe('Optional description (for upload or update).'),
+        file_name: z.string().optional().describe('File name with extension for upload (e.g. "hero.png", "demo.mp4").'),
+        media_base64: z.string().optional().describe('Base64 file bytes (for upload or use_for_brief).'),
+        brief_id: z.string().optional().describe('Target brief id (required for use_for_brief).'),
+        concept_id: z.string().optional().describe('Target image concept id (optional for use_for_brief).'),
+        format: z.string().optional().describe('Target image format: square, portrait, story, landscape (for use_for_brief, default square).'),
+        headline: z.string().optional().describe('Headline when creating a new image idea in use_for_brief.'),
+        source: z.unknown().optional().describe('Gallery source ref for use_for_brief, e.g. { type: "gallery", assetId: "..." }.'),
+      }),
+      annotations: WRITE_ANNOTATIONS,
+    },
+    auditedToolHandler(auth, 'manage_ad_gallery_asset', async (args: any) =>
+      runAdStudioTool(auth, 'ai.use', args, async (a: any) => {
+        if (a.action === 'upload') {
+          if (!a.media_base64?.trim()) return errorResult('media_base64 is required for action "upload".');
+          const asset = await addUploadedGalleryAsset(
+            { organizationId: auth.organizationId, projectId: auth.projectId, actorId: actorId(auth) },
+            { bytes: Buffer.from(a.media_base64, 'base64'), fileName: a.file_name ?? null, label: a.label ?? null, description: a.description ?? null },
+          );
+          return textResult({ item: toAdStudioGalleryItemView(auth.organizationId, auth.projectId, asset) });
+        }
+        if (a.action === 'update') {
+          if (!a.asset_id?.trim()) return errorResult('asset_id is required for action "update".');
+          const item = await updateProjectGalleryAsset({
+            organizationId: auth.organizationId,
+            projectId: auth.projectId,
+            assetId: a.asset_id.trim(),
+            label: a.label,
+            description: a.description,
+          });
+          return textResult({ item });
+        }
+        if (a.action === 'delete') {
+          if (!a.asset_id?.trim()) return errorResult('asset_id is required for action "delete".');
+          await removeGalleryAsset({ organizationId: auth.organizationId, projectId: auth.projectId, assetId: a.asset_id.trim() });
+          return textResult({ deleted: a.asset_id.trim() });
+        }
+        if (!a.brief_id?.trim()) return errorResult('brief_id is required for action "use_for_brief".');
+        const format: AdStudioImageFormat = isAdStudioImageFormat(a.format) ? a.format : 'square';
+        const source = a.source !== undefined ? parseGallerySourceRef(a.source) ?? undefined : undefined;
+        if (a.source !== undefined && !source) return errorResult('Invalid source reference.');
+        const upload = a.media_base64?.trim() ? { bytes: Buffer.from(a.media_base64, 'base64'), fileName: a.file_name ?? null, label: a.label ?? null } : undefined;
+        if (!source && !upload) return errorResult('Provide source or media_base64 for use_for_brief.');
+        const result = await useCustomImageForBrief({
+          organizationId: auth.organizationId,
+          projectId: auth.projectId,
+          briefId: a.brief_id.trim(),
+          actorId: actorId(auth),
+          conceptId: a.concept_id?.trim() || undefined,
+          format,
+          upload,
+          source,
+          headline: a.headline,
+        });
+        return textResult({ brief_id: result.brief.id, image: result.image });
+      }),
+    ),
+  );
+
+  server.registerTool(
+    'list_ad_share_links',
+    {
+      title: 'List client share links',
+      description: 'Lists every client-facing ad review link created for this project (metadata and status only — never exposes secret tokens). Requires "project.configure".',
+      inputSchema: toolInputSchema({}),
+      annotations: READ_ONLY_ANNOTATIONS,
+    },
+    auditedToolHandler(auth, 'list_ad_share_links', async (args: any) =>
+      runAdStudioTool(auth, 'project.configure', args, async () => {
+        const links = await listAdShareLinks(auth.organizationId, auth.projectId);
+        return textResult({ links });
+      }),
+    ),
+  );
+
+  server.registerTool(
+    'create_ad_share_link',
+    {
+      title: 'Create a client review share link',
+      description:
+        'Creates a public read-only client review link for selected briefs (or all ready briefs when brief_ids is omitted/null) with optional live results and client feedback collection. The raw token and full share_url are returned once on creation. Requires "project.configure".',
+      inputSchema: toolInputSchema({
+        brief_ids: z.array(z.string()).nullable().optional().describe('Specific brief ids to share, or omit/null to include every brief in the project.'),
+        label: z.string().optional().describe('Human-readable label for the share link, e.g. "Round 2 review".'),
+        expires_in_days: z.number().optional().describe('Expiry in days: 7, 30 (default), or 90.'),
+        include_results: z.boolean().optional().describe('Include live ad performance results alongside previews.'),
+        allow_feedback: z.boolean().optional().describe('Allow clients viewing the link to submit feedback comments/approvals.'),
+        include_drafts: z.boolean().optional().describe('Include briefs that do not yet have rendered creatives.'),
+        revision_number: z.number().optional().describe('Optional revision round number shown to the client.'),
+        revision_note: z.string().optional().describe('Optional summary of changes made in this revision round.'),
+        supersedes_link_id: z.string().optional().describe('Previous share link id that this round supersedes.'),
+        mark_feedback_sent_ids: z.array(z.string()).optional().describe('Feedback item ids to mark as "sent_to_client" when generating this link.'),
+      }),
+      annotations: WRITE_ANNOTATIONS,
+    },
+    auditedToolHandler(auth, 'create_ad_share_link', async (args: any) =>
+      runAdStudioTool(auth, 'project.configure', args, async (a: any) => {
+        const created = await createAdShareLink({
+          organizationId: auth.organizationId,
+          projectId: auth.projectId,
+          briefIds: Array.isArray(a.brief_ids) ? a.brief_ids : null,
+          label: a.label,
+          expiresInDays: a.expires_in_days,
+          ...(typeof a.include_results === 'boolean' ? { includeResults: a.include_results } : {}),
+          ...(typeof a.allow_feedback === 'boolean' ? { allowFeedback: a.allow_feedback } : {}),
+          ...(typeof a.include_drafts === 'boolean' ? { includeDrafts: a.include_drafts } : {}),
+          ...(typeof a.revision_number === 'number' ? { revisionNumber: a.revision_number } : {}),
+          ...(a.revision_note !== undefined ? { revisionNote: a.revision_note } : {}),
+          ...(a.supersedes_link_id !== undefined ? { supersedesLinkId: a.supersedes_link_id } : {}),
+          actorId: actorId(auth),
+        });
+        if (Array.isArray(a.mark_feedback_sent_ids) && a.mark_feedback_sent_ids.length > 0) {
+          await updateAdShareFeedbackStatus({
+            organizationId: auth.organizationId,
+            projectId: auth.projectId,
+            feedbackIds: a.mark_feedback_sent_ids,
+            status: 'sent_to_client',
+          });
+        }
+        const base = process.env.GROWTHOS_WEB_APP_URL?.trim().replace(/\/+$/, '');
+        return textResult({
+          token: created.token,
+          share_url: base ? `${base}/en/share/ads/${created.token}` : null,
+          link: created.link,
+        });
+      }),
+    ),
+  );
+
+  server.registerTool(
+    'revoke_ad_share_link',
+    {
+      title: 'Revoke a client share link',
+      description: 'Immediately revokes an active client share link so it can no longer be viewed. Requires "project.configure".',
+      inputSchema: toolInputSchema({
+        link_id: z.string().min(1).describe('The share link id to revoke (from list_ad_share_links).'),
+      }),
+      annotations: DESTRUCTIVE_ANNOTATIONS,
+    },
+    auditedToolHandler(auth, 'revoke_ad_share_link', async (args: any) =>
+      runAdStudioTool(auth, 'project.configure', args, async (a: { link_id: string }) => {
+        const link = await revokeAdShareLink({ organizationId: auth.organizationId, projectId: auth.projectId, linkId: a.link_id, actorId: actorId(auth) });
+        return textResult({ link });
+      }),
+    ),
+  );
+
+  server.registerTool(
+    'list_ad_client_feedback',
+    {
+      title: 'List client feedback and AI change proposals',
+      description:
+        'Lists all client feedback items submitted on share links (or added manually), AI change proposals synthesized from them, a formatted Markdown return report, and a fix-agent prompt. Requires "ai.use".',
+      inputSchema: toolInputSchema({
+        locale: z.enum(['en', 'he']).optional().describe('Language for the Markdown return report ("en" default or "he").'),
+      }),
+      annotations: READ_ONLY_ANNOTATIONS,
+    },
+    auditedToolHandler(auth, 'list_ad_client_feedback', async (args: any) =>
+      runAdStudioTool(auth, 'ai.use', args, async (a: { locale?: 'en' | 'he' }) => {
+        const [feedback, proposals, projects, brandKit, briefModels] = await Promise.all([
+          listAdShareFeedbackForProject(auth.organizationId, auth.projectId),
+          listAdShareProposals(auth.organizationId, auth.projectId),
+          listOrgProjects(auth.organizationId),
+          getAdStudioBrandKit(auth.organizationId, auth.projectId),
+          listAdStudioBriefs(auth.organizationId, auth.projectId),
+        ]);
+        const projectName = projects.find((p) => p.id === auth.projectId)?.name ?? auth.projectId;
+        const briefs: ClientFixPromptBriefSnapshot[] = briefModels.map((b) => ({
+          id: b.id,
+          name: b.name,
+          objective: b.objective,
+          productDescription: b.product_description,
+          landingPageUrl: b.landing_page_url ?? null,
+          language: b.language,
+          videoInstructions: b.video_settings?.instructions ?? null,
+          videoCopy: b.video_copy ?? null,
+          scenes: (b.scenes ?? []).map((s) => ({
+            id: s.id,
+            durationSeconds: s.durationSeconds,
+            visualPrompt: s.visualPrompt,
+            voiceover: s.voiceover,
+          })),
+          imageConcepts: (b.image_concepts ?? []).map((c) => ({
+            id: c.id,
+            headline: c.headline,
+            visualPrompt: c.visualPrompt,
+            ...(c.copy ? { copy: c.copy } : {}),
+          })),
+          searchAd: b.search_ad ?? null,
+        }));
+        const locale = a.locale === 'he' ? 'he' : 'en';
+        return textResult({
+          feedback,
+          proposals,
+          report_markdown: buildClientFeedbackReport({
+            projectName,
+            brandName: brandKit.brandName,
+            generatedAt: new Date().toISOString(),
+            locale,
+            items: feedback,
+          }),
+          fix_agent_prompt: buildClientFeedbackFixPrompt({
+            projectName,
+            brandName: brandKit.brandName,
+            items: feedback,
+            briefs,
+          }),
+        });
+      }),
+    ),
+  );
+
+  server.registerTool(
+    'manage_ad_client_feedback',
+    {
+      title: 'Log client request or generate/decide AI fix proposals',
+      description:
+        'Act on client feedback: "add_request" logs a manual client request; "propose_changes" uses AI to turn open feedback into structured proposals; "approve_proposal" / "decline_proposal" approves (applying changes and optionally regenerating creatives) or declines proposal_id. Requires "ai.use".',
+      inputSchema: toolInputSchema({
+        action: z.enum(['add_request', 'propose_changes', 'approve_proposal', 'decline_proposal']).describe('Operation to perform on client feedback or AI proposals.'),
+        client_label: z.string().optional().describe('For add_request: short client name or identifier.'),
+        author_name: z.string().optional().describe('For add_request: optional reviewer name.'),
+        target_kind: z.string().optional().describe('For add_request: "general", "brief", "video", "image", "search", or "campaign". Default "general".'),
+        brief_id: z.string().optional().describe('For add_request: optional related brief id.'),
+        verdict: z.string().optional().describe('For add_request: "request", "approve", or "reject". Default "request".'),
+        comment: z.string().optional().describe('For add_request: what the client asked to change.'),
+        feedback_ids: z.array(z.string()).optional().describe('For propose_changes: specific open feedback ids to synthesize; omit for all open requests.'),
+        locale: z.enum(['en', 'he']).optional().describe('For propose_changes: language for proposal titles/summaries.'),
+        proposal_id: z.string().optional().describe('For approve_proposal or decline_proposal: the AI proposal id.'),
+        regenerate: z.boolean().optional().describe('For approve_proposal: whether to start regenerating affected creatives immediately (default true).'),
+      }),
+      annotations: WRITE_ANNOTATIONS,
+    },
+    auditedToolHandler(auth, 'manage_ad_client_feedback', async (args: any) =>
+      runAdStudioTool(auth, 'ai.use', args, async (a: any) => {
+        if (a.action === 'add_request') {
+          const item = await createAdShareFeedback({
+            organizationId: auth.organizationId,
+            projectId: auth.projectId,
+            shareLinkId: 'manual',
+            clientLabel: a.client_label ?? '',
+            authorName: a.author_name,
+            targetKind: (a.target_kind ?? 'general') as AdShareTargetKind,
+            briefId: a.brief_id?.trim() || null,
+            verdict: (a.verdict ?? 'request') as AdShareVerdict,
+            comment: a.comment,
+          });
+          return textResult({ item });
+        }
+
+        if (a.action === 'propose_changes') {
+          const llm = resolveAdStudioLlm();
+          if (!llm) return errorResult('No AI text model is configured for this deployment.');
+          const result = await proposeChangesFromClientFeedback({
+            organizationId: auth.organizationId,
+            projectId: auth.projectId,
+            actorId: actorId(auth),
+            llm,
+            feedbackIds: Array.isArray(a.feedback_ids) ? a.feedback_ids : undefined,
+            targetLocale: a.locale,
+          });
+          return textResult({ proposals: result.proposals, analyzed_feedback_count: result.analyzedFeedbackCount });
+        }
+
+        if (!a.proposal_id?.trim()) return errorResult('proposal_id is required.');
+        const result = await decideClientProposal({
+          organizationId: auth.organizationId,
+          projectId: auth.projectId,
+          proposalId: a.proposal_id.trim(),
+          actorId: actorId(auth),
+          decision: a.action === 'approve_proposal' ? 'approve' : 'decline',
+          regenerate: typeof a.regenerate === 'boolean' ? a.regenerate : true,
+          llm: resolveAdStudioLlm(),
+        });
+        return textResult({ proposal: result.proposal, applied_brief_id: result.appliedBriefId, run_id: result.run?.id ?? null });
       }),
     ),
   );

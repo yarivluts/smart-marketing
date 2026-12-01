@@ -140,9 +140,126 @@ const EXPECTED_TOOLS: Record<string, ToolGate> = {
   publish_ad: { kind: 'per-call-permission', permission: 'automation.execute' },
   get_ad_studio_usage: { kind: 'per-call-permission', permission: 'ai.use' },
   set_ad_studio_limits: { kind: 'per-call-permission', permission: 'project.configure' },
+  // Expanded AI Ad Studio tools (site-to-brief, quick revise, brand kit, site-pages scroll, scene media, keywords, vocalize, gallery, share links, client feedback).
+  create_ad_brief_from_site: { kind: 'per-call-permission', permission: 'ai.use' },
+  enrich_ad_brief_from_site: { kind: 'per-call-permission', permission: 'ai.use' },
+  quick_revise_ad_brief: { kind: 'per-call-permission', permission: 'ai.use' },
+  get_brand_kit: { kind: 'per-call-permission', permission: 'ai.use' },
+  update_brand_kit: { kind: 'per-call-permission', permission: 'project.configure' },
+  upload_brand_logo: { kind: 'per-call-permission', permission: 'project.configure' },
+  scan_ad_site_pages: { kind: 'per-call-permission', permission: 'ai.use' },
+  update_ad_site_pages: { kind: 'per-call-permission', permission: 'ai.use' },
+  use_ad_scroll_clip: { kind: 'per-call-permission', permission: 'ai.use' },
+  manage_ad_scene_media: { kind: 'per-call-permission', permission: 'ai.use' },
+  suggest_ad_keywords: { kind: 'per-call-permission', permission: 'ai.use' },
+  vocalize_ad_script: { kind: 'per-call-permission', permission: 'ai.use' },
+  list_ad_gallery: { kind: 'per-call-permission', permission: 'ai.use' },
+  manage_ad_gallery_asset: { kind: 'per-call-permission', permission: 'ai.use' },
+  list_ad_share_links: { kind: 'per-call-permission', permission: 'project.configure' },
+  create_ad_share_link: { kind: 'per-call-permission', permission: 'project.configure' },
+  revoke_ad_share_link: { kind: 'per-call-permission', permission: 'project.configure' },
+  list_ad_client_feedback: { kind: 'per-call-permission', permission: 'ai.use' },
+  manage_ad_client_feedback: { kind: 'per-call-permission', permission: 'ai.use' },
+  // Autonomous Growth Pilot (`mcp-growth-pilot-tools.ts`): pilot + creative proposals on `ai.use` (live publish/activate elevates to `automation.execute`), budgets on `automation.execute`, thresholds on `project.manage`.
+  get_growth_pilot: { kind: 'per-call-permission', permission: 'ai.use' },
+  start_growth_pilot: { kind: 'per-call-permission', permission: 'ai.use' },
+  advance_growth_pilot: { kind: 'per-call-permission', permission: 'ai.use' },
+  set_growth_pilot_paused: { kind: 'per-call-permission', permission: 'ai.use' },
+  request_growth_pilot_target: { kind: 'per-call-permission', permission: 'ai.use' },
+  update_growth_pilot_target: { kind: 'per-call-permission', permission: 'ai.use' },
+  set_growth_pilot_target_budget: { kind: 'per-call-permission', permission: 'automation.execute' },
+  decide_growth_pilot_proposal: { kind: 'per-call-permission', permission: 'ai.use' },
+  get_growth_pilot_performance: { kind: 'per-call-permission', permission: 'ai.use' },
+  get_growth_pilot_settings: { kind: 'per-call-permission', permission: 'project.manage' },
+  update_growth_pilot_settings: { kind: 'per-call-permission', permission: 'project.manage' },
+  // Campaign Automation & Campaign Ops (`mcp-automation-tools.ts`): money-moving actions on `automation.execute` / `automation.approve` (OAuth-only).
+  list_automation_targets: { kind: 'per-call-permission', permission: 'automation.execute' },
+  sync_automation_targets: { kind: 'per-call-permission', permission: 'automation.execute' },
+  list_automation_actions: { kind: 'per-call-permission', permission: 'automation.execute' },
+  propose_campaign_change: { kind: 'per-call-permission', permission: 'automation.execute' },
+  reject_action: { kind: 'per-call-permission', permission: 'automation.approve' },
+  execute_action: { kind: 'per-call-permission', permission: 'automation.execute' },
+  verify_action: { kind: 'per-call-permission', permission: 'automation.execute' },
+  rollback_action: { kind: 'per-call-permission', permission: 'automation.execute' },
+  get_automation_guardrails: { kind: 'per-call-permission', permission: 'automation.execute' },
+  update_automation_guardrails: { kind: 'per-call-permission', permission: 'automation.execute' },
+  get_automation_kill_switch: { kind: 'per-call-permission', permission: 'automation.execute' },
+  set_automation_kill_switch: { kind: 'per-call-permission', permission: 'automation.execute' },
+  get_campaign_ops_overview: { kind: 'connection-scope', permission: 'mcp.read' },
+  set_campaign_target: { kind: 'per-call-permission', permission: 'dashboards.write' },
+  // Analytics, Boards, Segments, Win Rules, Experiments, Growth Intelligence, Alerts (`mcp-analytics-tools.ts`).
+  list_boards: { kind: 'connection-scope', permission: 'mcp.read' },
+  get_board: { kind: 'connection-scope', permission: 'mcp.read' },
+  create_board: { kind: 'per-call-permission', permission: 'dashboards.write' },
+  update_board: { kind: 'per-call-permission', permission: 'dashboards.write' },
+  delete_board: { kind: 'per-call-permission', permission: 'dashboards.write' },
+  update_goal: { kind: 'per-call-permission', permission: 'dashboards.write' },
+  update_segment: { kind: 'per-call-permission', permission: 'dashboards.write' },
+  delete_segment: { kind: 'per-call-permission', permission: 'dashboards.write' },
+  get_segment_members: { kind: 'connection-scope', permission: 'mcp.read' },
+  suggest_segments: { kind: 'per-call-permission', permission: 'dashboards.write' },
+  sync_segment_to_crm: { kind: 'per-call-permission', permission: 'dashboards.write' },
+  manage_win_rule: { kind: 'per-call-permission', permission: 'dashboards.write' },
+  list_win_events: { kind: 'connection-scope', permission: 'mcp.read' },
+  get_experiment_results: { kind: 'connection-scope', permission: 'mcp.read' },
+  get_growth_intelligence: { kind: 'connection-scope', permission: 'mcp.read' },
+  manage_rep_collection: { kind: 'per-call-permission', permission: 'dashboards.write' },
+  check_tracking_alerts: { kind: 'per-call-permission', permission: 'schema.write' },
+  check_mix_and_composition_alerts: { kind: 'per-call-permission', permission: 'ingest.write' },
+  // Platform, Data Pipeline, Plugins, Resources, Keys, Members, Quotas, Audit Log, TV Pairings (`mcp-platform-tools.ts`).
+  ingest_records: { kind: 'per-call-permission', permission: 'ingest.write' },
+  manage_hook_endpoint: { kind: 'per-call-permission', permission: 'ingest.write' },
+  list_hook_deliveries: { kind: 'per-call-permission', permission: 'ingest.write' },
+  list_field_mappings: { kind: 'per-call-permission', permission: 'ingest.write' },
+  manage_field_mapping: { kind: 'per-call-permission', permission: 'ingest.write' },
+  list_quarantined_records: { kind: 'per-call-permission', permission: 'ingest.write' },
+  resolve_quarantined_record: { kind: 'per-call-permission', permission: 'ingest.write' },
+  get_pipeline_status: { kind: 'per-call-permission', permission: 'ingest.write' },
+  recover_pipeline_messages: { kind: 'per-call-permission', permission: 'ingest.write' },
+  list_orchestration_runs: { kind: 'per-call-permission', permission: 'ingest.write' },
+  trigger_orchestration_run: { kind: 'per-call-permission', permission: 'ingest.write' },
+  sync_schema_marts: { kind: 'per-call-permission', permission: 'schema.write' },
+  list_plugins: { kind: 'per-call-permission', permission: 'plugin.install' },
+  manage_plugin: { kind: 'per-call-permission', permission: 'plugin.install' },
+  run_source_plugin: { kind: 'per-call-permission', permission: 'plugin.install' },
+  list_ad_connections: { kind: 'connection-scope', permission: 'mcp.read' },
+  check_ad_connection: { kind: 'per-call-permission', permission: 'resources.manage' },
+  get_onboarding_state: { kind: 'per-call-permission', permission: 'project.manage' },
+  update_onboarding: { kind: 'per-call-permission', permission: 'project.manage' },
+  get_project_settings: { kind: 'connection-scope', permission: 'mcp.read' },
+  set_session_replay_template: { kind: 'per-call-permission', permission: 'project.manage' },
+  list_org_people: { kind: 'connection-scope', permission: 'mcp.read' },
+  list_project_resources: { kind: 'connection-scope', permission: 'mcp.read' },
+  request_resource_attachment: { kind: 'per-call-permission', permission: 'project.manage' },
+  manage_org_resource_library: { kind: 'per-call-permission', permission: 'resources.manage' },
+  manage_api_keys_and_grants: { kind: 'per-call-permission', permission: 'keys.manage' },
+  manage_team_members: { kind: 'per-call-permission', permission: 'members.manage' },
+  get_cost_guardrail: { kind: 'per-call-permission', permission: 'project.manage' },
+  set_cost_guardrail: { kind: 'per-call-permission', permission: 'project.manage' },
+  query_audit_log: { kind: 'per-call-permission', permission: 'audit.read' },
+  manage_tv_pairings: { kind: 'per-call-permission', permission: 'dashboards.write' },
+  // Composite MCP-native workspace power tools (`mcp-workspace-tools.ts`): read-only, internally degrade by caller permissions and enforce `pii.read` on Customer 360.
+  whoami: { kind: 'connection-scope', permission: 'mcp.read' },
+  get_project_overview: { kind: 'connection-scope', permission: 'mcp.read' },
+  get_pending_approvals: { kind: 'connection-scope', permission: 'mcp.read' },
+  search_workspace: { kind: 'connection-scope', permission: 'mcp.read' },
+  get_customer_360: { kind: 'connection-scope', permission: 'mcp.read' },
+  diagnose_tracking_end_to_end: { kind: 'connection-scope', permission: 'mcp.read' },
+  get_executive_digest: { kind: 'connection-scope', permission: 'mcp.read' },
 };
 
-const TOOL_FILES = ['mcp-tools.ts', 'mcp-act-tools.ts', 'mcp-admin-tools.ts', 'mcp-setup-tools.ts', 'mcp-ad-studio-tools.ts'];
+const TOOL_FILES = [
+  'mcp-tools.ts',
+  'mcp-act-tools.ts',
+  'mcp-admin-tools.ts',
+  'mcp-setup-tools.ts',
+  'mcp-ad-studio-tools.ts',
+  'mcp-growth-pilot-tools.ts',
+  'mcp-automation-tools.ts',
+  'mcp-analytics-tools.ts',
+  'mcp-platform-tools.ts',
+  'mcp-workspace-tools.ts',
+];
 
 function readToolFile(name: string): string {
   return readFileSync(path.join(__dirname, name), 'utf8');
@@ -207,5 +324,14 @@ describe('MCP tool registry is a maintained, isolation-gated inventory (KAN-77)'
         throw new Error(`${file} has a server.registerTool(...) call whose handler isn't wrapped in auditedToolHandler`);
       }
     }
+  });
+
+  it('every MCP resource and prompt registration routes through recordMcpAudit and enforces AI permissions where applicable', () => {
+    const resourcesSource = readToolFile('mcp-resources.ts');
+    const promptsSource = readToolFile('mcp-prompts.ts');
+    expect(resourcesSource).toContain('recordMcpAudit');
+    expect(resourcesSource).toContain('mcpCallerHasPermission(auth, requiredPermission)');
+    expect(resourcesSource).toContain("'ai.use'");
+    expect(promptsSource).toContain('recordMcpAudit');
   });
 });

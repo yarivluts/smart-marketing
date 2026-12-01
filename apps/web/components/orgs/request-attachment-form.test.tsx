@@ -74,7 +74,22 @@ describe('RequestAttachmentForm', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Request' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't send that request. Please try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your request was not sent. Check your internet connection and try again.');
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('shows the same inline error when the connection drops', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <RequestAttachmentForm orgId="org-1" projectId="project-1" resourceKind="template" resourceId="template-1" />
+      </NextIntlClientProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Request' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your request was not sent. Check your internet connection and try again.');
+    expect(screen.getByRole('button', { name: 'Request' })).toBeEnabled();
     expect(refresh).not.toHaveBeenCalled();
   });
 });

@@ -40,18 +40,18 @@ export function EditCredentialForm({
   const [name, setName] = useState(initialName);
   const [scopesText, setScopesText] = useState(scopesToText(initialAvailableScopes));
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'server' | 'network' | null>(null);
 
   function startEditing(): void {
     setName(initialName);
     setScopesText(scopesToText(initialAvailableScopes));
-    setError(false);
+    setError(null);
     setEditing(true);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    setError(false);
+    setError(null);
     setSubmitting(true);
     try {
       const availableScopes = scopesText
@@ -64,11 +64,13 @@ export function EditCredentialForm({
         body: JSON.stringify({ name, availableScopes }),
       });
       if (!response.ok) {
-        setError(true);
+        setError('server');
         return;
       }
       setEditing(false);
       router.refresh();
+    } catch {
+      setError('network');
     } finally {
       setSubmitting(false);
     }
@@ -116,7 +118,7 @@ export function EditCredentialForm({
       </div>
       {error ? (
         <p role="alert" className="text-sm text-destructive">
-          {t('editCredentialError')}
+          {t(error === 'network' ? 'editCredentialErrorNetwork' : 'editCredentialError')}
         </p>
       ) : null}
     </form>

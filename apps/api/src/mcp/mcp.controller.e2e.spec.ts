@@ -36,6 +36,8 @@ import {
 } from '@growthos/firebase-orm-models';
 import { AppModule } from '../app.module';
 import { MCP_RATE_LIMITER } from './mcp-auth.guard';
+import { MCP_PROMPT_NAMES } from './mcp-prompts';
+import { MCP_RESOURCE_URIS } from './mcp-resources';
 
 // A pass-through wrapper, so every test here runs the real `queryProjectFunnelSteps` (and, with no warehouse in
 // this environment, gets its real "not configured" error) unless a test supplies a warehouse for one call.
@@ -135,7 +137,7 @@ async function seedWinEvent(organizationId: string, projectId: string, environme
 
 async function setupProjectWithKey(
   orgName: string,
-  scopes: ('mcp.read' | 'ingest.write' | 'dashboards.write' | 'metrics.write' | 'schema.write' | 'project.configure')[] = ['mcp.read'],
+  scopes: ('mcp.read' | 'ingest.write' | 'dashboards.write' | 'metrics.write' | 'schema.write' | 'project.configure' | 'ai.use')[] = ['mcp.read'],
 ) {
   const owner = await ensureUserForFirebaseSession({ firebaseUid: unique('firebase-uid'), email: uniqueEmail('owner') });
   const { organization } = await createOrganizationWithOwner({ name: orgName, ownerUserId: owner.id });
@@ -231,113 +233,219 @@ describe('McpController (e2e)', () => {
     expect(deleteRes.status).toBe(405);
   });
 
-  it('lists every KAN-75 read tool plus KAN-76 act tool via a real MCP client', async () => {
+  it('lists every full-platform MCP tool, resource, and prompt via a real MCP client', async () => {
     const { rawKey } = await setupProjectWithKey('List Tools Org');
     const client = await connectedClient(rawKey);
     try {
       const { tools } = await client.listTools();
       expect(tools.map((tool) => tool.name).sort()).toEqual(
         [
+          'add_ad_reference',
+          'advance_ad_autopilot',
+          'advance_growth_pilot',
+          'apply_schema_manifest',
           'approve_action',
-          'compare_periods',
-          'create_goal',
-          'create_segment',
-          'decompose',
-          'describe_metric',
+          'approve_ad_plan',
           'archive_metric',
-          'delete_goal',
-          'get_goal_progress',
-          'list_goals',
           'archive_project',
+          'assemble_ad_video',
           'audit_installation_gaps',
-          'create_hook_endpoint',
-          'get_setup_health',
+          'cancel_ad_autopilot',
+          'check_ad_connection',
           'check_installation',
-          'get_ingest_health',
+          'check_mix_and_composition_alerts',
+          'check_tracking_alerts',
+          'compare_periods',
+          'create_ad_brief',
+          'create_ad_brief_from_site',
+          'create_ad_share_link',
+          'create_board',
+          'create_goal',
+          'create_hook_endpoint',
+          'create_segment',
+          'decide_growth_pilot_proposal',
+          'decompose',
+          'delete_ad_brief',
+          'delete_ad_reference',
+          'delete_board',
+          'delete_goal',
+          'delete_segment',
+          'describe_metric',
+          'diagnose_tracking_end_to_end',
+          'edit_ad_image',
+          'edit_ad_scene_clip',
+          'edit_all_ad_scene_clips',
+          'enrich_ad_brief_from_site',
+          'estimate_ad_reach',
           'evolve_metric',
+          'evolve_schema',
+          'execute_action',
+          'export_ad_image',
+          'export_ad_video',
+          'generate_ad_image_ideas',
+          'generate_ad_script',
+          'get_ad_audiences',
+          'get_ad_autopilot',
+          'get_ad_brief',
+          'get_ad_image',
+          'get_ad_performance_breakdown',
+          'get_ad_reference',
+          'get_ad_studio_usage',
+          'get_ad_video_status',
+          'get_automation_guardrails',
+          'get_automation_kill_switch',
+          'get_backfill_status',
+          'get_board',
+          'get_brand_kit',
+          'get_campaign_ops_overview',
+          'get_cost_guardrail',
+          'get_customer_360',
+          'get_executive_digest',
+          'get_experiment_results',
+          'get_goal_progress',
+          'get_growth_intelligence',
+          'get_growth_pilot',
+          'get_growth_pilot_performance',
+          'get_growth_pilot_settings',
+          'get_ingest_health',
+          'get_onboarding_state',
+          'get_pending_approvals',
+          'get_pipeline_status',
+          'get_project_overview',
+          'get_project_settings',
+          'get_segment_members',
+          'get_setup_health',
+          'ingest_records',
+          'list_ad_briefs',
+          'list_ad_client_feedback',
+          'list_ad_connections',
+          'list_ad_export_destinations',
+          'list_ad_gallery',
+          'list_ad_references',
+          'list_ad_share_links',
+          'list_automation_actions',
+          'list_automation_targets',
+          'list_backfills',
+          'list_boards',
+          'list_field_mappings',
+          'list_goals',
+          'list_hook_deliveries',
           'list_hook_endpoints',
           'list_insights',
           'list_metric_versions',
           'list_metrics',
+          'list_orchestration_runs',
+          'list_org_people',
+          'list_plugins',
+          'list_product_walkthroughs',
+          'list_project_resources',
+          'list_quarantined_records',
           'list_schemas',
           'list_segments',
           'list_warehouse_tables',
+          'list_win_events',
           'list_win_rules',
-          'purge_project_data',
-          'reexport_raw_records',
-          'register_metric',
-          'register_schema',
-          'evolve_schema',
-          'set_backfill_endpoint',
-          'request_backfill',
-          'get_backfill_status',
-          'list_backfills',
-          'apply_schema_manifest',
-          'set_funnel',
-          'set_goal_status',
-          'set_hook_signing_secret',
-          'update_project_settings',
+          'manage_ad_client_feedback',
+          'manage_ad_gallery_asset',
+          'manage_ad_scene_media',
+          'manage_api_keys_and_grants',
+          'manage_field_mapping',
+          'manage_hook_endpoint',
+          'manage_org_resource_library',
+          'manage_plugin',
+          'manage_rep_collection',
+          'manage_team_members',
+          'manage_tv_pairings',
+          'manage_win_rule',
+          'plan_ad_brief',
           'propose_action',
+          'propose_campaign_change',
+          'publish_ad',
+          'purge_project_data',
+          'query_audit_log',
           'query_cohort',
           'query_funnel',
           'query_metric',
-          'search_customers',
-          'validate_records',
-          'list_ad_briefs',
-          'get_ad_brief',
-          'create_ad_brief',
-          'update_ad_brief',
-          'delete_ad_brief',
-          'plan_ad_brief',
-          'generate_ad_script',
-          'save_ad_script',
-          'rewrite_ad_scene',
-          'generate_ad_image_ideas',
-          'save_ad_image_ideas',
-          'render_ad_image',
-          'edit_ad_image',
-          'select_ad_image',
-          'list_ad_references',
-          'add_ad_reference',
-          'get_ad_reference',
-          'delete_ad_reference',
-          'get_ad_image',
-          'set_ad_voice',
-          'set_ad_narration_mode',
-          'set_ad_video_settings',
-          'research_ad_keywords',
-          'get_ad_audiences',
-          'search_ad_interests',
-          'estimate_ad_reach',
-          'get_ad_performance_breakdown',
-          'set_ad_targeting',
-          'save_ad_keywords',
-          'write_search_ad',
-          'save_search_ad',
-          'write_ad_copy',
-          'save_ad_copy',
-          'render_ad_video',
-          'render_ad_scene',
-          'edit_ad_scene_clip',
-          'edit_all_ad_scene_clips',
-          'get_ad_video_status',
-          'assemble_ad_video',
+          'quick_revise_ad_brief',
           'record_product_walkthrough',
-          'list_product_walkthroughs',
+          'recover_pipeline_messages',
+          'reexport_raw_records',
+          'register_metric',
+          'register_schema',
+          'reject_action',
+          'render_ad_image',
+          'render_ad_scene',
+          'render_ad_video',
+          'request_backfill',
+          'request_growth_pilot_target',
+          'request_resource_attachment',
+          'research_ad_keywords',
+          'resolve_quarantined_record',
+          'revoke_ad_share_link',
+          'rewrite_ad_scene',
+          'rollback_action',
+          'run_source_plugin',
+          'save_ad_copy',
+          'save_ad_image_ideas',
+          'save_ad_keywords',
+          'save_ad_script',
+          'save_search_ad',
+          'scan_ad_site_pages',
+          'search_ad_interests',
+          'search_customers',
+          'search_workspace',
+          'select_ad_image',
           'select_walkthrough_segments',
-          'start_ad_autopilot',
-          'advance_ad_autopilot',
-          'get_ad_autopilot',
-          'cancel_ad_autopilot',
-          'approve_ad_plan',
-          'list_ad_export_destinations',
-          'export_ad_video',
-          'export_ad_image',
-          'publish_ad',
-          'get_ad_studio_usage',
+          'set_ad_narration_mode',
           'set_ad_studio_limits',
+          'set_ad_targeting',
+          'set_ad_video_settings',
+          'set_ad_voice',
+          'set_automation_kill_switch',
+          'set_backfill_endpoint',
+          'set_campaign_target',
+          'set_cost_guardrail',
+          'set_funnel',
+          'set_goal_status',
+          'set_growth_pilot_paused',
+          'set_growth_pilot_target_budget',
+          'set_hook_signing_secret',
+          'set_session_replay_template',
+          'start_ad_autopilot',
+          'start_growth_pilot',
+          'suggest_ad_keywords',
+          'suggest_segments',
+          'sync_automation_targets',
+          'sync_schema_marts',
+          'sync_segment_to_crm',
+          'trigger_orchestration_run',
+          'update_ad_brief',
+          'update_ad_site_pages',
+          'update_automation_guardrails',
+          'update_board',
+          'update_brand_kit',
+          'update_goal',
+          'update_growth_pilot_settings',
+          'update_growth_pilot_target',
+          'update_onboarding',
+          'update_project_settings',
+          'update_segment',
+          'upload_brand_logo',
+          'use_ad_scroll_clip',
+          'validate_records',
+          'verify_action',
+          'vocalize_ad_script',
+          'whoami',
+          'write_ad_copy',
+          'write_search_ad',
         ].sort(),
       );
+
+      const { resources } = await client.listResources();
+      expect(resources.map((r) => r.uri)).toEqual([...MCP_RESOURCE_URIS]);
+
+      const { prompts } = await client.listPrompts();
+      expect(prompts.map((p) => p.name)).toEqual([...MCP_PROMPT_NAMES]);
     } finally {
       await client.close();
     }
@@ -1746,6 +1854,76 @@ describe('McpController (e2e)', () => {
       const entry = entries.find((e) => e.action === 'mcp.tool_call' && e.target_id === 'create_goal');
       expect(entry).toBeTruthy();
       expect(entry?.summary).toContain('error');
+    });
+  });
+
+  describe('Full-platform MCP v2.0.0: resources, prompts, composite tools, OAuth-only gates & isolation', () => {
+    it('serves live MCP resources & curated prompts, denies ai.use resources to mcp.read keys, and audits both', async () => {
+      const { organization, project, rawKey } = await setupProjectWithKey('MCP Resources Prompts Org', ['mcp.read']);
+      const client = await connectedClient(rawKey);
+      try {
+        const overviewRes = await client.readResource({ uri: 'growthos://project/overview' });
+        expect(JSON.parse((overviewRes.contents[0] as { text: string }).text)).toMatchObject({ project: { id: project.id } });
+
+        await expect(client.readResource({ uri: 'growthos://project/ad-studio/brand-kit' })).rejects.toThrow();
+
+        const promptRes = await client.getPrompt({ name: 'weekly_executive_brief', arguments: { locale: 'he' } });
+        expect(promptRes.messages[0].content).toMatchObject({ type: 'text' });
+
+        const who = await client.callTool({ name: 'whoami', arguments: {} });
+        expect(who.isError).not.toBe(true);
+        expect(JSON.parse((who.content as Array<{ text: string }>)[0].text)).toMatchObject({
+          principal_kind: 'api_key',
+          permissions: ['mcp.read'],
+        });
+
+        const overviewTool = await client.callTool({ name: 'get_project_overview', arguments: { include_goal_progress: false } });
+        expect(overviewTool.isError).not.toBe(true);
+        const inboxTool = await client.callTool({ name: 'get_pending_approvals', arguments: {} });
+        expect(inboxTool.isError).not.toBe(true);
+
+        for (const oauthOnlyTool of ['manage_team_members', 'query_audit_log', 'list_plugins', 'list_automation_targets']) {
+          const denied = await client.callTool({
+            name: oauthOnlyTool,
+            arguments: oauthOnlyTool === 'manage_team_members' ? { action: 'list' } : {},
+          });
+          expect(denied.isError).toBe(true);
+        }
+      } finally {
+        await client.close();
+      }
+
+      const entries = await listAuditLogEntriesForOrg(organization.id);
+      expect(entries.some((e) => e.action === 'mcp.resource_read')).toBe(true);
+      expect(entries.some((e) => e.action === 'mcp.resource_read_denied')).toBe(true);
+      expect(entries.some((e) => e.action === 'mcp.prompt_get')).toBe(true);
+    });
+
+    it('enforces cross-project isolation on new domain tools (boards & Brand Kit)', async () => {
+      const orgA = await setupProjectWithKey('MCP V2 Iso Org A', ['mcp.read', 'dashboards.write', 'ai.use', 'project.configure']);
+      const orgB = await setupProjectWithKey('MCP V2 Iso Org B', ['mcp.read', 'dashboards.write', 'ai.use', 'project.configure']);
+      const clientA = await connectedClient(orgA.rawKey);
+      const clientB = await connectedClient(orgB.rawKey);
+      try {
+        const createdBoard = await clientA.callTool({ name: 'create_board', arguments: { name: 'Secret A Board' } });
+        expect(createdBoard.isError).not.toBe(true);
+        const boardId = (JSON.parse((createdBoard.content as Array<{ text: string }>)[0].text) as { board: { id: string } }).board.id;
+
+        const crossGet = await clientB.callTool({ name: 'get_board', arguments: { board_id: boardId } });
+        expect(crossGet.isError).toBe(true);
+        const crossUpdate = await clientB.callTool({ name: 'update_board', arguments: { board_id: boardId, name: 'Hijacked' } });
+        expect(crossUpdate.isError).toBe(true);
+        const crossDelete = await clientB.callTool({ name: 'delete_board', arguments: { board_id: boardId } });
+        expect(crossDelete.isError).toBe(true);
+
+        await clientA.callTool({ name: 'update_brand_kit', arguments: { brand_name: 'Brand Alpha Only' } });
+        const kitB = await clientB.callTool({ name: 'get_brand_kit', arguments: {} });
+        expect(kitB.isError).not.toBe(true);
+        expect(JSON.parse((kitB.content as Array<{ text: string }>)[0].text).brand_name).not.toBe('Brand Alpha Only');
+      } finally {
+        await clientA.close();
+        await clientB.close();
+      }
     });
   });
 });
