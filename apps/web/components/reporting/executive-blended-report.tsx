@@ -145,11 +145,11 @@ export function ExecutiveBlendedReport({
             </div>
             <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
               <span data-testid="meta-spend-breakdown">
-                {'Meta: '}
+                {t('metaSpendLabel')}{' '}
                 <span dir="ltr">{usd(metrics.metaSpendUsd)}</span>
               </span>
               <span data-testid="google-spend-breakdown">
-                {'Google: '}
+                {t('googleSpendLabel')}{' '}
                 <span dir="ltr">{usd(metrics.googleSpendUsd)}</span>
               </span>
             </div>
@@ -287,12 +287,12 @@ export function ExecutiveBlendedReport({
             <div className="flex flex-wrap items-center gap-4 text-xs">
               <span className="flex items-center gap-1.5 font-semibold text-foreground">
                 <span className="h-2.5 w-2.5 rounded-full bg-blue-600" />
-                <span>{'Meta Ads'}</span>
+                <span>{t('channelNameMeta')}</span>
                 <span dir="ltr">{`(${channels[0].percentage}%)`}</span>
               </span>
               <span className="flex items-center gap-1.5 font-semibold text-foreground">
                 <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" />
-                <span>{'Google Ads'}</span>
+                <span>{t('channelNameGoogle')}</span>
                 <span dir="ltr">{`(${channels[1].percentage}%)`}</span>
               </span>
             </div>
@@ -347,7 +347,7 @@ export function ExecutiveBlendedReport({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className={`h-3 w-3 rounded-full ${channel.colorClass}`} />
-                  <span className="text-xs font-bold text-foreground">{channel.label}</span>
+                  <span className="text-xs font-bold text-foreground">{channel.platform === 'meta_ads' ? t('channelNameMeta') : t('channelNameGoogle')}</span>
                 </div>
                 <span className="text-xs font-semibold text-muted-foreground">
                   {t('shareOfTotal', { percent: channel.percentage, defaultMessage: `${channel.percentage}% of total` })}
