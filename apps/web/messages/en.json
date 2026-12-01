@@ -6439,7 +6439,7 @@
       "asked": "You asked: {text}",
       "changeFailed": "The AI could not make that change ({reason}). The proposal is unchanged.",
       "for": "For",
-      "readOnly": "You can see this, but only someone who can use the AI in this project can decide on it.",
+      "readOnly": "You can see this, but you do not have access to decide on it. Ask the project owner to give you access.",
       "rejectHintAudienceLive": "Not right? Reject it - the live ads keep the people they reach now."
     },
     "kind": {
@@ -6920,7 +6920,7 @@
           "failed": "Did not work: {reason}"
         }
       },
-      "readOnly": "You can see this item, but only someone who can use the AI in this project can decide or ask for changes.",
+      "readOnly": "You can see this item, but you do not have access to decide or ask for changes. Ask the project owner to give you access.",
       "activityTitle": "What happened with this item",
       "budget": {
         "title": "Daily budget",

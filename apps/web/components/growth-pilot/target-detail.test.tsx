@@ -214,7 +214,8 @@ describe('GrowthTargetDetail', () => {
     expect(screen.getByTestId('growth-pilot-proposal')).toBeInTheDocument();
     expect(screen.queryByTestId('growth-pilot-approve')).not.toBeInTheDocument();
     expect(screen.queryByTestId('growth-pilot-reject')).not.toBeInTheDocument();
-    expect(screen.getByTestId('growth-pilot-read-only')).toBeInTheDocument();
+    expect(screen.getByTestId('growth-pilot-read-only')).toHaveTextContent(/Ask the project owner/);
+    expect(screen.getByTestId('growth-pilot-detail-read-only')).toHaveTextContent(/Ask the project owner/);
     expect(screen.queryByTestId('growth-pilot-detail-change')).not.toBeInTheDocument();
     expect(screen.getByTestId('growth-pilot-detail-read-only')).toBeInTheDocument();
     expect(screen.queryByTestId('growth-pilot-suggestion')).not.toBeInTheDocument();
