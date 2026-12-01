@@ -12,4 +12,11 @@ describe('Ad Studio wide-video format hint uses plain words', () => {
     expect(en.AdStudio.formatHorizontalHint).toContain('wide');
     expect(he.AdStudio.formatHorizontalHint).toContain('לרוחב');
   });
+
+  it('explains in plain words that the tall format is for phone screens', () => {
+    expect(en.AdStudio.formatVerticalHint).toMatch(/tall/i);
+    expect(en.AdStudio.formatVerticalHint).toMatch(/phone/);
+    expect(he.AdStudio.formatVerticalHint.length).toBeGreaterThan(en.AdStudio.formatVerticalHint.length / 2);
+    expect(he.AdStudio.formatVerticalHint).not.toBe(en.AdStudio.formatVerticalHint);
+  });
 });
