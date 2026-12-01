@@ -314,6 +314,8 @@ describe('GrowthPilotApp', () => {
     const failed = screen.getByTestId('growth-pilot-failed');
     expect(failed).toHaveTextContent(`We could not finish reading ${isolate('easysign.co.il')}`);
     expect(failed).toHaveTextContent('The site did not open for us');
+    expect(failed).toHaveTextContent('does not let tools like ours in');
+    expect(failed).not.toHaveTextContent('only opens for people in a browser');
     fireEvent.click(within(failed).getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(sent(fetchMock, 0)).toEqual({ url: BASE, body: { siteUrl: 'https://easysign.co.il/' } }));
   });
