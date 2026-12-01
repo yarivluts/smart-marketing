@@ -64,9 +64,12 @@ describe('the narrator voice of an ad', () => {
 
   it('gives the speech narrator one short enthusiastic style per ad, in the ad language', () => {
     expect(ttsNarrationStyle({ preset: 'woman_warm' }, 'Hebrew')).toBe(
-      'Warm, enthusiastic, lively and clear video ad narration in Hebrew, at a brisk, engaging pace with crisp transitions and minimal pauses.',
+      'Warm, enthusiastic, lively and clear video ad narration in Hebrew, at a lively, natural, engaging pace with clear enunciation and crisp transitions.',
     );
-    expect(ttsNarrationStyle({ preset: 'man_energetic' }, 'English')).toMatch(/^Enthusiastic, upbeat, lively and clear .* in English/);
+    const manEnergeticStyle = ttsNarrationStyle({ preset: 'man_energetic' }, 'English');
+    expect(manEnergeticStyle).toMatch(/^Enthusiastic, upbeat, lively and clear .* in English/);
+    expect(manEnergeticStyle).toContain('steady, natural, well-paced tempo');
+    expect(manEnergeticStyle).not.toContain('brisk');
     expect(ttsNarrationStyle(null, 'English')).toMatch(/^Warm, enthusiastic/);
   });
 
