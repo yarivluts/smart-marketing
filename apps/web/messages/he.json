@@ -771,7 +771,7 @@
     "statusLabel": "סטטוס: {status, select, approved {אושר} pending {ממתין לאישור} rejected {נדחה} detached {הוסר} other {{status}}}",
     "scopeSelectionLabel": "חשבונות לבקשה (מופרדים בפסיק)",
     "requestAttachment": "בקשת צירוף",
-    "requestError": "לא ניתן היה לשלוח את הבקשה. נסו שוב.",
+    "requestError": "הבקשה לא נשלחה. בדקו את חיבור האינטרנט ונסו שוב.",
     "detach": "הסרה מהפרויקט",
     "detachConfirm": "להסיר את זה מהפרויקט? GrowthOS יפסיק להשתמש בזה כאן. אפשר לבקש אותו שוב בהמשך.",
     "detachConfirmYes": "כן, להסיר",

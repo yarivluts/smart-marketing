@@ -771,7 +771,7 @@
     "statusLabel": "Status: {status, select, approved {Approved} pending {Waiting for approval} rejected {Declined} detached {Removed} other {{status}}}",
     "scopeSelectionLabel": "Accounts to request (separate with commas)",
     "requestAttachment": "Request",
-    "requestError": "Couldn't send that request. Please try again.",
+    "requestError": "Your request was not sent. Check your internet connection and try again.",
     "detach": "Remove from this project",
     "detachConfirm": "Remove this from the project? GrowthOS stops using it here. You can ask for it again later.",
     "detachConfirmYes": "Yes, remove",
