@@ -340,6 +340,28 @@ describe('SearchAdEditor', () => {
     }
   });
 
+  it('describes the search ad in plain words, without the term "responsive", in English and Hebrew', () => {
+    vi.stubGlobal('fetch', vi.fn());
+    for (const [locale, msgs] of [['en', en], ['he', he]] as const) {
+      const { unmount } = renderWithIntl(
+        <SearchAdEditor
+          orgId="o"
+          projectId="p"
+          briefId="b1"
+          initial={AD}
+          keywordCount={2}
+          linkUrl={null}
+          advertiser="EasySign"
+          aiAvailable
+        />,
+        { locale },
+      );
+      expect(screen.getByText(msgs.adDescription)).toBeInTheDocument();
+      expect(msgs.adDescription).not.toMatch(/responsive|רספונסיבי/i);
+      unmount();
+    }
+  });
+
   it('without keywords, says Google will not show the ad and links to choosing them with AI', () => {
     vi.stubGlobal('fetch', vi.fn());
     renderWithIntl(
