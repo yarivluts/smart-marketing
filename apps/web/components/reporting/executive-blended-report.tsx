@@ -391,7 +391,7 @@ export function ExecutiveBlendedReport({
                 onClick={onApplyRecommendation}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-1.5 font-semibold text-primary-foreground hover:bg-primary/90 transition-all shrink-0 cursor-pointer shadow-xs"
               >
-                <span>{t('rebalanceAction', { defaultMessage: '1-Click Rebalance' })}</span>
+                <span>{t('rebalanceAction', { defaultMessage: 'Move the budget for me' })}</span>
                 <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
               </button>
             ) : null}

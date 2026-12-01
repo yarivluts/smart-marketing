@@ -3923,7 +3923,7 @@
     "googleSpendLabel": "Google:",
     "channelNameMeta": "Facebook and Instagram",
     "channelNameGoogle": "Google Ads",
-    "rebalanceAction": "1-Click Rebalance",
+    "rebalanceAction": "Move the budget for me",
     "filterMetaShare": "Show only Facebook and Instagram ads",
     "filterGoogleShare": "Show only Google ads",
     "channelAllocationEmpty": "No ad spend has been measured yet, so there is no channel split to show.",
