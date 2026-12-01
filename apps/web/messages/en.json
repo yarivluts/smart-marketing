@@ -6449,7 +6449,7 @@
     "targets": {
       "title": "What we are growing",
       "empty": "Approve a proposal and it becomes something the pilot works on.",
-      "emptyNoIdea": "Nothing is being grown yet. An idea you say yes to appears here.",
+      "emptyNoIdea": "Nothing is being grown yet. An idea you say yes to appears here. Want a different one? Press \"Something else to grow\" at the top and tell the AI what.",
       "status": {
         "proposed": "Waiting for approval",
         "active": "Active",
