@@ -9,9 +9,16 @@ import { registerMcpActTools } from './mcp-act-tools';
 import { registerMcpAdminTools } from './mcp-admin-tools';
 import { registerMcpSetupTools } from './mcp-setup-tools';
 import { registerMcpAdStudioTools } from './mcp-ad-studio-tools';
+import { registerMcpGrowthPilotTools } from './mcp-growth-pilot-tools';
+import { registerMcpAutomationTools } from './mcp-automation-tools';
+import { registerMcpAnalyticsTools } from './mcp-analytics-tools';
+import { registerMcpPlatformTools } from './mcp-platform-tools';
+import { registerMcpWorkspaceTools } from './mcp-workspace-tools';
+import { registerMcpResources } from './mcp-resources';
+import { registerMcpPrompts } from './mcp-prompts';
 
 const SERVER_NAME = 'growthos';
-const SERVER_VERSION = '1.0.0';
+const SERVER_VERSION = '2.0.0';
 
 function writeJson(response: ServerResponse, status: number, body: unknown): void {
   if (response.headersSent) {
@@ -65,6 +72,13 @@ export class McpController {
     registerMcpAdminTools(server, auth);
     registerMcpSetupTools(server, auth);
     registerMcpAdStudioTools(server, auth);
+    registerMcpGrowthPilotTools(server, auth);
+    registerMcpAutomationTools(server, auth);
+    registerMcpAnalyticsTools(server, auth);
+    registerMcpPlatformTools(server, auth);
+    registerMcpWorkspaceTools(server, auth);
+    registerMcpResources(server, auth);
+    registerMcpPrompts(server, auth);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
 
     response.on('close', () => {

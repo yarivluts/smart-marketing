@@ -74,8 +74,44 @@ export function toolInputSchema(shape: Record<string, z.ZodTypeAny>): any {
 /** A tool's answer: JSON text, and for the Ad Studio's image tools also the image itself (MCP image content). */
 export type ToolResult = { content: Array<{ type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }>; isError?: boolean };
 
+function isOrmBaseModel(value: unknown): value is { getData: () => Record<string, unknown>; getId: () => string } {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as { getData?: unknown }).getData === 'function' &&
+    typeof (value as { getId?: unknown }).getId === 'function'
+  );
+}
+
+/** Recursively normalizes ORM `BaseModel` instances so their Firestore `id` is preserved in JSON tool outputs. */
+export function normalizeForMcpJson(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(normalizeForMcpJson);
+  }
+  if (isOrmBaseModel(value)) {
+    const id = value.getId();
+    const data = normalizeForMcpJson(value.getData()) as Record<string, unknown>;
+    return id ? { id, ...data } : data;
+  }
+  if (value !== null && typeof value === 'object') {
+    if (value instanceof Date) return value.toISOString();
+    const proto = Object.getPrototypeOf(value);
+    if (proto !== Object.prototype && proto !== null) {
+      return value;
+    }
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (v !== undefined) {
+        out[k] = normalizeForMcpJson(v);
+      }
+    }
+    return out;
+  }
+  return value;
+}
+
 export function textResult(value: unknown): ToolResult {
-  return { content: [{ type: 'text', text: JSON.stringify(value, null, 2) }] };
+  return { content: [{ type: 'text', text: JSON.stringify(normalizeForMcpJson(value), null, 2) }] };
 }
 
 export function errorResult(message: string): ToolResult {
