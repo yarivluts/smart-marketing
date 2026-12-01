@@ -19,4 +19,11 @@ describe('StudioStats', () => {
     expect(stats).toBeTruthy();
     expect(screen.getAllByRole('progressbar')).toHaveLength(3);
   });
+
+  it('describes the video tile in plain words with the total seconds', () => {
+    renderWithIntl(<StudioStats overview={{ briefs: 2, scripted: 1, scriptedSeconds: 30 }} usageToday={usageToday} limits={limits} />);
+    expect(screen.getByText('Videos planned')).toBeTruthy();
+    expect(screen.getByText('30 seconds of video in total')).toBeTruthy();
+    expect(screen.queryByText(/scripted/i)).toBeNull();
+  });
 });
