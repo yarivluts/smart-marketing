@@ -15,4 +15,12 @@ describe('new project page copy', () => {
     expect(he.NewProjectPage.nextDescription).toMatch(/AI/);
     expect(he.NewProjectPage.nextDescription).not.toMatch(/הזן|בחר|לחץ/);
   });
+
+  it('previews the first setup step by the name and meaning it really has', () => {
+    expect(en.NewProjectPage.nextPackTitle).toBe(en.Onboarding.packStepHeading);
+    expect(he.NewProjectPage.nextPackTitle).toBe(he.Onboarding.packStepHeading);
+    expect(en.NewProjectPage.nextPackDescription).toMatch(/numbers we watch/);
+    expect(en.NewProjectPage.nextPackDescription).not.toMatch(/kind of business|from scratch/);
+    expect(he.NewProjectPage.nextPackDescription).not.toMatch(/סוג העסק|מאפס/);
+  });
 });
