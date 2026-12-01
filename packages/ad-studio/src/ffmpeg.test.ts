@@ -10,11 +10,14 @@ import {
   buildConcatArgs,
   buildNarrationMixArgs,
   buildScrollVideoArgs,
+  buildUnifiedNarrationMixArgs,
   concatClips,
   fitNarration,
   mixNarration,
+  mixUnifiedNarration,
   NARRATION_MAX_TEMPO,
   plannedConcatSeconds,
+  plannedSegmentTimeline,
   renderScrollingPageVideo,
   transitionSecondsBetween,
   defaultFfmpegRunner,
@@ -551,5 +554,107 @@ describe('scrolling website capture video', () => {
     const rendered = await renderScrollingPageVideo({ imageBytes: oddPng, output, format: 'vertical', durationSeconds: 1, runner: realRunner });
     expect(rendered.durationSeconds).toBe(1);
     expect((await probeMedia(output, realRunner)).hasVideo).toBe(true);
+  }, 60_000);
+});
+
+describe('unified single-call narration mix', () => {
+  it('computes crossfade segment timelines and supports muting voice-over slots during concat', async () => {
+    expect(plannedSegmentTimeline([{ seconds: 5 }, { seconds: 4 }, { seconds: 6 }])).toEqual([
+      { index: 0, startSeconds: 0, durationSeconds: 5, endSeconds: 5, slotSeconds: 4.75 },
+      { index: 1, startSeconds: 4.75, durationSeconds: 4, endSeconds: 8.75, slotSeconds: 3.75 },
+      { index: 2, startSeconds: 8.5, durationSeconds: 6, endSeconds: 14.5, slotSeconds: 6 },
+    ]);
+
+    const spawnImpl = fakeSpawn((args) => {
+      if (!args.includes('-filter_complex')) {
+        return { code: 1, stderr: 'Duration: 00:00:05.00,\n Stream #0:0: Video: h264\n Stream #0:1: Audio: aac' };
+      }
+      return { code: 0, stderr: 'time=00:00:04.00 bitrate' };
+    });
+    await concatClips({
+      clips: [{ file: 'a.mp4', seconds: 4, mute: true }],
+      output: 'out.mp4',
+      format: 'vertical',
+      runner: runnerWith(spawnImpl),
+    });
+    const concatCmd = spawnImpl.calls[1]!;
+    expect(concatCmd).toContain('anullsrc=channel_layout=stereo:sample_rate=48000');
+  });
+
+  it('builds single-placement and multi-placement asplit filter graphs copying video losslessly', () => {
+    const single = buildUnifiedNarrationMixArgs({
+      video: 'joined.mp4',
+      narration: 'full.wav',
+      output: 'final.mp4',
+      totalSeconds: 10,
+      hasVideoAudio: true,
+      placements: [{ audioStart: 0, audioEnd: 6, timelineStart: 0, slotSeconds: 10 }],
+    });
+    expect(single).toContain('copy');
+    const singleFilter = single[single.indexOf('-filter_complex') + 1]!;
+    expect(singleFilter).not.toContain('asplit=');
+    expect(singleFilter).toContain('[1:a:0]atrim=start=0:duration=6');
+    expect(singleFilter).toContain('adelay=200:all=1[nseg0]');
+    expect(singleFilter).toContain('[bed][nseg0]amix=inputs=2:duration=first');
+
+    const multi = buildUnifiedNarrationMixArgs({
+      video: 'joined.mp4',
+      narration: 'full.wav',
+      output: 'final.mp4',
+      totalSeconds: 14.5,
+      hasVideoAudio: false,
+      placements: [
+        { audioStart: 0, audioEnd: 2.5, timelineStart: 0, slotSeconds: 4.75 },
+        { audioStart: 2.8, audioEnd: 5.5, timelineStart: 4.75, slotSeconds: 3.75 },
+        { audioStart: 5.9, audioEnd: 9.2, timelineStart: 8.5, slotSeconds: 6 },
+      ],
+    });
+    expect(multi).toContain('anullsrc=channel_layout=stereo:sample_rate=48000');
+    const multiFilter = multi[multi.indexOf('-filter_complex') + 1]!;
+    expect(multiFilter).toContain('[1:a:0]asplit=3[nsrc0][nsrc1][nsrc2]');
+    expect(multiFilter).toContain('[nsrc1]atrim=start=2.8:duration=2.7');
+    expect(multiFilter).toContain('adelay=4950:all=1[nseg1]');
+    expect(multiFilter).toContain('adelay=8700:all=1[nseg2]');
+    expect(multiFilter).toContain('[bed][nseg0][nseg1][nseg2]amix=inputs=4:duration=first');
+  });
+
+  it.skipIf(!hasFfmpeg)('mixes a multi-segment WAV onto a real joined MP4 without video re-encoding', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'ad-studio-unified-mix-'));
+    workDirs.push(dir);
+    const clipA = path.join(dir, 'a.mp4');
+    const clipB = path.join(dir, 'b.mp4');
+    const joined = path.join(dir, 'joined.mp4');
+    const wav = path.join(dir, 'narration.wav');
+    const finalOut = path.join(dir, 'final.mp4');
+    const make = (args: string[]) =>
+      expect(spawnSync(realRunner.ffmpegPath, ['-hide_banner', '-loglevel', 'error', '-y', ...args], { windowsHide: true }).status).toBe(0);
+
+    make(['-f', 'lavfi', '-i', 'testsrc=size=360x640:rate=24:duration=3', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', clipA]);
+    make(['-f', 'lavfi', '-i', 'testsrc=size=360x640:rate=24:duration=3', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', clipB]);
+    make(['-f', 'lavfi', '-i', 'sine=frequency=520:duration=4', '-ar', '24000', '-ac', '1', wav]);
+
+    await concatClips({
+      clips: [
+        { file: clipA, seconds: 3, mute: true },
+        { file: clipB, seconds: 3, mute: true },
+      ],
+      output: joined,
+      format: 'vertical',
+      runner: realRunner,
+    });
+    const timeline = plannedSegmentTimeline([{ seconds: 3 }, { seconds: 3 }]);
+    const res = await mixUnifiedNarration({
+      video: joined,
+      narration: wav,
+      output: finalOut,
+      placements: [
+        { audioStart: 0, audioEnd: 1.5, timelineStart: timeline[0]!.startSeconds, slotSeconds: timeline[0]!.slotSeconds },
+        { audioStart: 2, audioEnd: 3.5, timelineStart: timeline[1]!.startSeconds, slotSeconds: timeline[1]!.slotSeconds },
+      ],
+      runner: realRunner,
+    });
+    expect(res.durationSeconds).toBeGreaterThan(5.4);
+    expect(await probeMedia(finalOut, realRunner)).toMatchObject({ hasVideo: true, hasAudio: true });
+    expect((await stat(finalOut)).size).toBeGreaterThan(1000);
   }, 60_000);
 });

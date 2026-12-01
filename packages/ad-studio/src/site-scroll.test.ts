@@ -467,8 +467,8 @@ describe('ad-studio site scroll capture & video integration', () => {
     expect(pages.every((p) => p.fromDemoAccess)).toBe(true);
     expect(pages.every((p) => p.hasNarrationAudio)).toBe(true);
     expect(pages[0]?.voiceover).toBe(heLine1);
-    expect(tts.synthesize).toHaveBeenCalledTimes(2);
-    expect(mixSpy).toHaveBeenCalledTimes(2);
+    expect(tts.synthesize).not.toHaveBeenCalled();
+    expect(mixSpy).not.toHaveBeenCalled();
 
     // Must never overwrite marketing landing_page_url with demoAccess loginUrl.
     const storedBrief = orm.briefs.get('brief-1')!;
@@ -571,9 +571,10 @@ describe('ad-studio site scroll capture & video integration', () => {
       { storage, tts },
     );
     expect(fromUpload.clip.chosen).toBe(true);
-    expect(tts.synthesize).toHaveBeenCalledTimes(1);
+    expect(tts.synthesize).not.toHaveBeenCalled();
     const clipRecord = orm.clips.get(fromUpload.clip.id)!;
-    expect(storage.objects.get(String(clipRecord.gcs_path))?.data.toString()).toContain('ftypisom-narrated');
+    expect(clipRecord.narration_text).toBe('Sign documents in ten seconds flat.');
+    expect(storage.objects.get(String(clipRecord.gcs_path))?.data.toString()).toContain('ftypisom-rendered');
     expect(orm.gallery.size).toBe(2);
 
     const galleryItem = [...orm.gallery.values()][0]!;
@@ -662,6 +663,10 @@ describe('ad-studio site scroll capture & video integration', () => {
     const assembled = await assembleBriefVideo(ctx, { storage, runner: defaultFfmpegRunner(), tts });
     expect(assembled.status).toBe('ready');
     expect(capturerSpy).toHaveBeenCalledTimes(1);
+    expect(tts.synthesize).toHaveBeenCalledTimes(1);
+    const unifiedPrompt = String((tts.synthesize.mock.calls[0]?.[0] as { text?: string } | undefined)?.text ?? '');
+    expect(unifiedPrompt).toContain('<long pause>');
+    expect(unifiedPrompt).toContain(SCENES[0]!.voiceover);
     const passedClips = concatSpy.mock.calls[0]?.[0]?.clips ?? [];
     expect(passedClips).toHaveLength(3);
     expect(passedClips[1]?.file).toContain('site-scroll-');
@@ -739,10 +744,16 @@ describe('ad-studio site scroll capture & video integration', () => {
       generateJson: vi.fn(),
     };
     await assembleBriefVideo(ctx, { storage, runner: defaultFfmpegRunner(), tts: ttsSilent, llm: llmSilent as never });
-    expect(ttsSilent.synthesize).not.toHaveBeenCalled();
-    expect(llmSilent.generateJson).not.toHaveBeenCalled();
+    expect(ttsSilent.synthesize).toHaveBeenCalledTimes(1);
+    expect(ttsSilent.synthesize).toHaveBeenCalledWith(
+      expect.objectContaining({
+        text: 'Meet our prep platform. <long pause> Start practicing free today.',
+      }),
+    );
+    expect(llmSilent.generateJson).toHaveBeenCalledTimes(1);
+    expect(String((llmSilent.generateJson.mock.calls[0]?.[0] as { user?: string } | undefined)?.user ?? '')).not.toContain('p-silent');
 
-    // 2. Ready walkthrough demo insert starting at startSeconds: 0 gets trimmed, vocalized, and dubbed.
+    // 2. Ready walkthrough demo insert starting at startSeconds: 0 streams via concatClips and joins unified TTS.
     concatSpy.mockClear();
     mixSpy.mockClear();
     await storage.upload('orgs/org-1/projects/proj-1/ad-studio/demo/rec-1.mp4', fakeMp4('raw-walkthrough'), 'video/mp4');
@@ -795,7 +806,7 @@ describe('ad-studio site scroll capture & video integration', () => {
       provider: 'gemini',
       model: 'gemini-3-flash',
       generateJson: vi.fn(async () => ({
-        lines: [{ id: 'seg-1', verdict: 'ok', pronunciation: heDemoNikud }],
+        lines: [{ id: 'demo:seg-1', verdict: 'ok', pronunciation: heDemoNikud }],
       })),
     };
 
@@ -806,14 +817,25 @@ describe('ad-studio site scroll capture & video integration', () => {
       llm: llmDemo as never,
     });
     expect(assembledDemo.status).toBe('ready');
-    expect(trimSpy).toHaveBeenCalledTimes(1);
-    expect(trimSpy.mock.calls[0]?.[1]).toEqual(expect.arrayContaining(['-ss', '0', '-t', '5']));
+    expect(trimSpy.mock.calls.filter(([, args]) => args.includes('-ss'))).toHaveLength(0);
     expect(ttsDemo.synthesize).toHaveBeenCalledTimes(1);
-    expect(ttsDemo.synthesize).toHaveBeenCalledWith(expect.objectContaining({ text: heDemoNikud }));
+    expect(ttsDemo.synthesize).toHaveBeenCalledWith(
+      expect.objectContaining({
+        text: `Meet our prep platform. <long pause> ${heDemoNikud} <long pause> Start practicing free today.`,
+      }),
+    );
     expect(mixSpy).toHaveBeenCalledTimes(1);
-    const demoPassedClips = concatSpy.mock.calls[0]?.[0]?.clips ?? [];
+    const demoPassedClips = (concatSpy.mock.calls[0]?.[0]?.clips ?? []) as {
+      file: string;
+      seconds: number;
+      startSeconds?: number;
+      fit?: string;
+      mute?: boolean;
+    }[];
     expect(demoPassedClips).toHaveLength(3);
-    expect(demoPassedClips[1]?.file).toContain('walkthrough-narrated-seg-1');
+    expect(demoPassedClips[1]?.file).toContain('walkthrough.mp4');
     expect(demoPassedClips[1]?.startSeconds).toBe(0);
+    expect(demoPassedClips[1]?.fit).toBe('screen');
+    expect(demoPassedClips.every((c) => c.mute === true)).toBe(true);
   });
 });

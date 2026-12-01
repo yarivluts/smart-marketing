@@ -84,19 +84,27 @@ export function buildClipQaPrompt(
     ].join('\n'),
     user: [
       `Language of the ad: ${languageName}.`,
-      narration ? `Intended narration, word for word: "${narration}"` : 'Intended narration: none (no one should speak).',
+      narration
+        ? onCamera
+          ? `Intended narration, word for word: "${narration}"`
+          : `This visual clip is silent during generation (the voice-over narrator is added separately when assembling the final video). Intended future voice-over for visual timing context only: "${narration}"`
+        : 'Intended narration: none (no one should speak).',
       narration
         ? scene.delivery === 'on_screen'
           ? `Who speaks: ${scene.speaker?.trim() || 'the person in the shot'}, on camera. Their lips must move in sync with the words; lips out of sync, a different person speaking, or the words coming from an unseen narrator are major problems.`
-          : 'Who speaks: an off-screen voice-over narrator only. Everyone in the shot must stay silent: closed or still mouths are correct. Watch every mouth frame by frame - anyone in the shot visibly talking, mouthing words or moving their lips as if speaking, at any moment, is a major visual problem (the narrator is not them, so it looks dubbed). Smiling, laughing silently or a mouth briefly opening without forming words is fine.'
+          : 'Who speaks: nobody should speak or voice words in this visual clip yet (the off-screen voice-over is mixed at assembly). Everyone in the shot must stay silent: closed or still mouths are correct. Watch every mouth frame by frame - anyone in the shot visibly talking, mouthing words or moving their lips as if speaking, at any moment, is a major visual problem (the narrator is not them, so it looks dubbed). Smiling, laughing silently or a mouth briefly opening without forming words is fine.'
         : null,
-      pronunciation ? `Pronunciation guide (the same words with vowel marks, numbers written out): "${pronunciation}". Judge the pronunciation against this guide.` : null,
+      onCamera && pronunciation ? `Pronunciation guide (the same words with vowel marks, numbers written out): "${pronunciation}". Judge the pronunciation against this guide.` : null,
       `Intended picture: ${scene.visualPrompt}`,
       ...(references.length ? [`After the video come ${references.length} reference image(s) the clip was made from:`, ...references.map(referenceRule)] : []),
       '',
       '1) transcript: write exactly what is spoken in the clip, in the language spoken (empty if nothing is said).',
       `2) issues: every problem, each with kind (audio or visual), severity, a short detail a person can act on, and atSeconds when you can tell. Write each detail in ${languageName}, the language of the people making this ad.`,
-      'Major audio problems: a missing, extra or different word compared with the intended narration; a word mispronounced so that a native speaker would notice; a stutter or a cut-off word; a grammar error (for example the wrong gender of a number); speech in another language.',
+      onCamera
+        ? 'Major audio problems: a missing, extra or different word compared with the intended narration; a word mispronounced so that a native speaker would notice; a stutter or a cut-off word; a grammar error (for example the wrong gender of a number); speech in another language.'
+        : voiceOver
+          ? 'Major audio problems: any audible speech, voice-over, talking, or spoken words in the clip (this visual shot must contain no speech). Do NOT flag silence or missing narration as a problem.'
+          : 'Major audio problems: any unexpected speech or voices when no narration is intended.',
       'Minor audio problems: odd pacing or intonation, music too loud.',
       `Major visual problems: letters, words or numbers drawn in the picture that are gibberish or misspelled; a deformed face, hand or body (extra or missing fingers, melting features); objects that morph or appear from nowhere${onCamera ? '; a speaking mouth clearly out of sync with the narration' : voiceOver ? '; anyone in the shot talking or mouthing words' : ''}.`,
       onCamera ? null : voiceOver ? 'Do not report lip sync or a closed mouth: no one in the shot should be speaking at all.' : 'Do not report lip sync or a closed mouth: the narration is not spoken by anyone in the shot.',

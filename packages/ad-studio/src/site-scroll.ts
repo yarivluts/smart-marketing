@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { Page } from 'playwright-core';
@@ -12,7 +12,6 @@ import {
   AD_STUDIO_SITE_PAGE_KINDS,
   AD_STUDIO_SITE_SCROLL_DEFAULT_SECONDS,
   AD_STUDIO_SITE_SCROLL_MAX_PAGES,
-  AD_STUDIO_SITE_SCROLL_MAX_SECONDS,
   formatHostAndPath,
   galleryLabelFromFileName,
   isHebrewLanguage,
@@ -34,10 +33,8 @@ import {
   type AdStudioSitePageKind,
   type AdStudioSiteScrollPage,
   type AdStudioSiteScrollPageView,
-  type AdStudioVoice,
 } from '@growthos/shared';
 import {
-  assertAdStudioQuota,
   assertPublicHttpsUrl,
   chooseAdStudioClip,
   createAdStudioClip,
@@ -49,7 +46,6 @@ import {
   markAdStudioClipFailed,
   markAdStudioClipReady,
   recordAdStudioClipQa,
-  recordAdStudioUsage,
   revealAdStudioDemoAccess,
   saveAdStudioBriefSitePages,
   updateAdStudioBriefSitePageSelection,
@@ -72,14 +68,11 @@ import {
   defaultFfmpegRunner,
   FfmpegFailedError,
   FfmpegUnavailableError,
-  mixNarration,
-  probeMedia,
   renderScrollingPageVideo,
-  runFfmpeg,
   type FfmpegRunner,
 } from './ffmpeg';
 import { AdStudioGalleryRequestError, resolveGallerySource } from './gallery';
-import { AdStudioProviderError, type AdStudioLlm } from './llm';
+import type { AdStudioLlm } from './llm';
 import {
   adStudioClipObjectPath,
   adStudioGalleryObjectPath,
@@ -93,6 +86,7 @@ import { meteredCall } from './metering';
 import { serverKms } from './planning-sources';
 import { adStudioRuntime, ensureOrm } from './runtime';
 import type { AdStudioTts } from './tts';
+import { estimateScrollClipSeconds } from './unified-narration';
 import { toAdStudioClipView, toAdStudioVideoView } from './video-pipeline';
 import { vocalizeAndVerify, vocalizeCheckContext } from './vocalize';
 import type { AdStudioClipView, AdStudioVideoView } from './view';
@@ -214,7 +208,7 @@ export function toAdStudioSiteScrollPageView(
     voiceover: page.voiceover ?? '',
     ...(page.pronunciation ? { pronunciation: page.pronunciation } : {}),
     fromDemoAccess: Boolean(page.fromDemoAccess),
-    hasNarrationAudio: Boolean(page.narratedVoice),
+    hasNarrationAudio: Boolean(page.narratedVoice || page.voiceover?.trim()),
   };
 }
 
@@ -784,210 +778,23 @@ export async function generateScrollPageNarrations(params: {
   return result;
 }
 
-/** Synthesizes TTS (metered best-effort) and returns a WAV buffer, or null if skipped/failed. */
-export async function synthesizeNarrationWavBestEffort(params: {
-  organizationId: string;
-  projectId: string;
-  briefId: string;
-  actorId: string;
-  spokenText: string;
-  narratorVoice: AdStudioVoice | null | undefined;
-  language: string;
-  tts: AdStudioTts;
-  now: Date;
-}): Promise<{ wav: Buffer; voiceName: string } | null> {
-  const cleanText = params.spokenText.trim();
-  if (!cleanText) return null;
-  const voiceName = ttsVoiceName(params.narratorVoice);
-  const style = ttsNarrationStyle(params.narratorVoice, languageName(params.language));
-  const usage = {
-    organizationId: params.organizationId,
-    projectId: params.projectId,
-    kind: 'narration_tts' as const,
-    provider: 'gemini',
-    model: params.tts.model,
-    units: 1,
-    briefId: params.briefId,
-    actorId: params.actorId,
-    now: params.now,
-  };
-  try {
-    await assertAdStudioQuota({
-      organizationId: params.organizationId,
-      projectId: params.projectId,
-      kind: 'narration_tts',
-      units: 1,
-      now: params.now,
-    });
-  } catch {
-    return null;
-  }
-  let wav: Buffer;
-  try {
-    wav = await params.tts.synthesize({ text: cleanText, voice: voiceName, style });
-  } catch (error) {
-    const code = error instanceof AdStudioProviderError ? error.code : 'provider_error';
-    try {
-      await recordAdStudioUsage({ ...usage, outcome: 'failed', failureReason: code });
-    } catch {
-      // Best-effort usage logging.
-    }
-    return null;
-  }
-  try {
-    await recordAdStudioUsage({ ...usage, outcome: 'succeeded', failureReason: null });
-  } catch {
-    // Best-effort usage logging.
-  }
-  return { wav, voiceName };
-}
-
-/** Mixes a spoken voice-over onto an existing clip (or a trimmed slice of a walkthrough video). */
-export async function mixVoiceoverIntoVideoFile(params: {
-  inputFile: string;
-  outputFile: string;
-  startSeconds?: number;
-  clipSeconds?: number;
-  spokenText: string;
-  narratorVoice: AdStudioVoice | null | undefined;
-  language: string;
-  tts: AdStudioTts;
-  organizationId: string;
-  projectId: string;
-  briefId: string;
-  actorId: string;
-  now: Date;
-  runner: FfmpegRunner;
-  workDir: string;
-}): Promise<boolean> {
-  const synthesized = await synthesizeNarrationWavBestEffort({
-    organizationId: params.organizationId,
-    projectId: params.projectId,
-    briefId: params.briefId,
-    actorId: params.actorId,
-    spokenText: params.spokenText,
-    narratorVoice: params.narratorVoice,
-    language: params.language,
-    tts: params.tts,
-    now: params.now,
-  });
-  if (!synthesized) return false;
-
-  const wavPath = path.join(params.workDir, `narration-${randomUUID()}.wav`);
-  await writeFile(wavPath, synthesized.wav);
-
-  let videoForMix = params.inputFile;
-  if (params.startSeconds !== undefined && (params.clipSeconds ?? 0) > 0) {
-    const slicePath = path.join(params.workDir, `slice-${randomUUID()}.mp4`);
-    const trimArgs = [
-      '-hide_banner',
-      '-nostdin',
-      '-y',
-      '-ss',
-      String(Math.round(params.startSeconds * 1000) / 1000),
-      '-i',
-      params.inputFile,
-      '-t',
-      String(Math.round((params.clipSeconds ?? 0) * 1000) / 1000),
-      '-c:v',
-      'libx264',
-      '-preset',
-      'veryfast',
-      '-crf',
-      '20',
-      '-pix_fmt',
-      'yuv420p',
-      '-an',
-      slicePath,
-    ];
-    const { code } = await runFfmpeg(trimArgs, params.runner).catch(() => ({ code: 1 }));
-    if (code !== 0) return false;
-    videoForMix = slicePath;
-  }
-
-  try {
-    await (adStudioRuntime().mixNarration ?? mixNarration)({
-      video: videoForMix,
-      narration: wavPath,
-      output: params.outputFile,
-      runner: params.runner,
-    });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-async function renderPageScrollWithOptionalNarration(params: {
+async function renderVisualPageScroll(params: {
   screenshotBytes: Buffer;
   format: AdStudioFormat;
   resolution: string;
   spokenText: string;
-  narratorVoice: AdStudioVoice | null | undefined;
-  language: string;
-  tts: AdStudioTts | null | undefined;
   renderScroll: typeof renderScrollingPageVideo;
   runner: FfmpegRunner;
-  organizationId: string;
-  projectId: string;
-  briefId: string;
-  actorId: string;
-  now: Date;
-  workDir: string;
   outputVideoPath: string;
-}): Promise<{ durationSeconds: number; narratedVoice: string | null }> {
-  const cleanText = params.spokenText.trim();
-  if (cleanText.length > 0 && params.tts) {
-    const synthesized = await synthesizeNarrationWavBestEffort({
-      organizationId: params.organizationId,
-      projectId: params.projectId,
-      briefId: params.briefId,
-      actorId: params.actorId,
-      spokenText: cleanText,
-      narratorVoice: params.narratorVoice,
-      language: params.language,
-      tts: params.tts,
-      now: params.now,
-    });
-    if (synthesized) {
-      try {
-        const wavPath = path.join(params.workDir, `scroll-voice-${randomUUID()}.wav`);
-        const rawScrollPath = path.join(params.workDir, `scroll-raw-${randomUUID()}.mp4`);
-        await writeFile(wavPath, synthesized.wav);
-        const probed = await probeMedia(wavPath, params.runner).catch(() => null);
-        const durationSeconds = Math.min(
-          AD_STUDIO_SITE_SCROLL_MAX_SECONDS,
-          Math.max(AD_STUDIO_SITE_SCROLL_DEFAULT_SECONDS, Math.ceil((probed?.durationSeconds ?? 3.5) + 0.7)),
-        );
-        await params.renderScroll({
-          imageBytes: params.screenshotBytes,
-          output: rawScrollPath,
-          format: params.format,
-          resolution: params.resolution,
-          durationSeconds,
-          runner: params.runner,
-        });
-        await (adStudioRuntime().mixNarration ?? mixNarration)({
-          video: rawScrollPath,
-          narration: wavPath,
-          output: params.outputVideoPath,
-          runner: params.runner,
-        });
-        return { durationSeconds, narratedVoice: synthesized.voiceName };
-      } catch (error) {
-        if (error instanceof FfmpegUnavailableError) throw new AdStudioSiteScrollError('ffmpeg_unavailable');
-        // Fall through to clean silent scroll clip when optional TTS/audio mix fails.
-      }
-    }
-  }
-
+}): Promise<{ durationSeconds: number; narratedVoice: null }> {
+  const durationSeconds = estimateScrollClipSeconds(params.spokenText);
   try {
     await params.renderScroll({
       imageBytes: params.screenshotBytes,
       output: params.outputVideoPath,
       format: params.format,
       resolution: params.resolution,
-      durationSeconds: AD_STUDIO_SITE_SCROLL_DEFAULT_SECONDS,
+      durationSeconds,
       runner: params.runner,
     });
   } catch (error) {
@@ -995,7 +802,7 @@ async function renderPageScrollWithOptionalNarration(params: {
     if (error instanceof FfmpegFailedError) throw new AdStudioSiteScrollError('ffmpeg_failed');
     throw error;
   }
-  return { durationSeconds: AD_STUDIO_SITE_SCROLL_DEFAULT_SECONDS, narratedVoice: null };
+  return { durationSeconds, narratedVoice: null };
 }
 
 async function prepareUploadedScrollImage(bytes: Buffer): Promise<{ bytes: Buffer; mimeType: 'image/png' }> {
@@ -1369,22 +1176,13 @@ export async function scanBriefSitePages(
       const spokenText = (pronunciation || voiceover).trim();
       const videoOut = path.join(workDir, `${pageId}.mp4`);
 
-      const rendered = await renderPageScrollWithOptionalNarration({
+      const rendered = await renderVisualPageScroll({
         screenshotBytes: target.capture.screenshot,
         format: brief.video_format,
         resolution,
         spokenText,
-        narratorVoice: brief.narrator_voice,
-        language: brief.language,
-        tts: deps.tts,
         renderScroll,
         runner,
-        organizationId: ctx.organizationId,
-        projectId: ctx.projectId,
-        briefId: ctx.briefId,
-        actorId: ctx.actorId,
-        now,
-        workDir,
         outputVideoPath: videoOut,
       });
 
@@ -1566,22 +1364,13 @@ export async function updateBriefSitePageNarration(
   let updatedNarratedVoice: string | null = null;
   try {
     const videoOut = path.join(workDir, `${existing.id}.mp4`);
-    const rendered = await renderPageScrollWithOptionalNarration({
+    const rendered = await renderVisualPageScroll({
       screenshotBytes: pngBytes,
       format: brief.video_format,
       resolution,
       spokenText: (pronunciation || voiceover).trim(),
-      narratorVoice: brief.narrator_voice,
-      language: brief.language,
-      tts: deps.tts,
       renderScroll,
       runner,
-      organizationId: ctx.organizationId,
-      projectId: ctx.projectId,
-      briefId: ctx.briefId,
-      actorId: ctx.actorId,
-      now,
-      workDir,
       outputVideoPath: videoOut,
     });
     const videoBytes = await readFile(videoOut);
@@ -1716,28 +1505,6 @@ export async function useScrollClipForScene(
       throw error;
     }
     videoBytes = await readFile(rawOut);
-
-    if (narrationIsSeparate(scene) && deps.tts) {
-      try {
-        const wav = await deps.tts.synthesize({
-          text: spokenNarration(scene),
-          voice: ttsVoiceName(brief.narrator_voice),
-          style: ttsNarrationStyle(brief.narrator_voice, languageName(brief.language)),
-        });
-        const wavFile = path.join(workDir, 'narration.wav');
-        const narratedOut = path.join(workDir, 'narrated.mp4');
-        await writeFile(wavFile, wav);
-        await (adStudioRuntime().mixNarration ?? mixNarration)({
-          video: rawOut,
-          narration: wavFile,
-          output: narratedOut,
-          runner,
-        });
-        videoBytes = await readFile(narratedOut);
-      } catch {
-        // Keep the clean visual scrolling clip even if optional TTS mixing fails.
-      }
-    }
   } finally {
     await rm(workDir, { recursive: true, force: true }).catch(() => undefined);
   }

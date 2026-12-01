@@ -7,21 +7,26 @@ function geminiResponse(body: unknown): Response {
 }
 
 describe('the clip quality check prompt', () => {
-  it('names the language, quotes the intended narration word for word, and spells out what counts as major', () => {
+  it('names the language, keeps voice-over clips silent until assembly, and enforces on-screen narration word for word', () => {
     const { system, user } = buildClipQaPrompt({ visualPrompt: 'A lawyer signs on a phone', voiceover: '\u05e0\u05e1\u05d5 \u05e2\u05db\u05e9\u05d9\u05d5 \u05e9\u05e0\u05d9 \u05de\u05e1\u05de\u05db\u05d9\u05dd \u05d1\u05d7\u05d9\u05e0\u05dd' }, 'he');
     expect(system).toContain('never invent a problem');
     expect(user).toContain('Language of the ad: Hebrew.');
     // The findings are read by the people making the ad, so they come in its language.
     expect(user).toContain('Write each detail in Hebrew');
-    expect(user).toContain('Intended narration, word for word: "\u05e0\u05e1\u05d5 \u05e2\u05db\u05e9\u05d9\u05d5 \u05e9\u05e0\u05d9 \u05de\u05e1\u05de\u05db\u05d9\u05dd \u05d1\u05d7\u05d9\u05e0\u05dd"');
-    expect(user).toContain('a stutter or a cut-off word');
-    expect(user).toContain('the wrong gender of a number');
+    expect(user).toContain('silent during generation');
+    expect(user).toContain('Do NOT flag silence or missing narration as a problem');
     expect(user).toContain('letters, words or numbers drawn in the picture that are gibberish');
+
+    const onScreen = buildClipQaPrompt({ visualPrompt: 'A lawyer signs on a phone', voiceover: '\u05e0\u05e1\u05d5 \u05e2\u05db\u05e9\u05d9\u05d5 \u05e9\u05e0\u05d9 \u05de\u05e1\u05de\u05db\u05d9\u05dd \u05d1\u05d7\u05d9\u05e0\u05dd', delivery: 'on_screen' }, 'he').user;
+    expect(onScreen).toContain('Intended narration, word for word: "\u05e0\u05e1\u05d5 \u05e2\u05db\u05e9\u05d9\u05d5 \u05e9\u05e0\u05d9 \u05de\u05e1\u05de\u05db\u05d9\u05dd \u05d1\u05d7\u05d9\u05e0\u05dd"');
+    expect(onScreen).toContain('a stutter or a cut-off word');
+    expect(onScreen).toContain('the wrong gender of a number');
   });
 
   it('tells the reviewer who should speak: no lip movement for a voice-over, lip-sync for a named person on screen', () => {
     const voiceover = buildClipQaPrompt({ visualPrompt: 'A desk', voiceover: 'Sign fast' }, 'en').user;
-    expect(voiceover).toContain('Who speaks: an off-screen voice-over narrator only. Everyone in the shot must stay silent: closed or still mouths are correct.');
+    expect(voiceover).toContain('Who speaks: nobody should speak or voice words in this visual clip yet');
+    expect(voiceover).toContain('closed or still mouths are correct.');
     const onScreen = buildClipQaPrompt({ visualPrompt: 'A desk', voiceover: 'Sign fast', delivery: 'on_screen', speaker: 'the woman' }, 'en').user;
     expect(onScreen).toContain('Who speaks: the woman, on camera. Their lips must move in sync with the words');
     expect(buildClipQaPrompt({ visualPrompt: 'A desk', voiceover: '' }, 'en').user).not.toContain('Who speaks');
@@ -57,10 +62,11 @@ describe('the clip quality check prompt', () => {
     expect(buildClipQaPrompt({ visualPrompt: 'A desk', voiceover: '  ' }, 'en').user).toContain('Intended narration: none (no one should speak).');
   });
 
-  it('gives the vowelized pronunciation as the guide to judge pronunciation by, only with narration', () => {
+  it('gives the vowelized pronunciation only for on-screen spoken clips', () => {
     const vocalized = '\u05e9\u05c1\u05b8\u05dc\u05d5\u05b9\u05dd';
-    const user = buildClipQaPrompt({ visualPrompt: 'A desk', voiceover: '\u05e9\u05dc\u05d5\u05dd', pronunciation: ` ${vocalized} ` }, 'he').user;
+    const user = buildClipQaPrompt({ visualPrompt: 'A desk', voiceover: '\u05e9\u05dc\u05d5\u05dd', pronunciation: ` ${vocalized} `, delivery: 'on_screen' }, 'he').user;
     expect(user).toContain(`Pronunciation guide (the same words with vowel marks, numbers written out): "${vocalized}"`);
+    expect(buildClipQaPrompt({ visualPrompt: 'A desk', voiceover: '\u05e9\u05dc\u05d5\u05dd', pronunciation: ` ${vocalized} ` }, 'he').user).not.toContain('Pronunciation guide');
     expect(buildClipQaPrompt({ visualPrompt: 'A desk', voiceover: '\u05e9\u05dc\u05d5\u05dd' }, 'he').user).not.toContain('Pronunciation guide');
     expect(buildClipQaPrompt({ visualPrompt: 'A desk', voiceover: '', pronunciation: vocalized }, 'he').user).not.toContain('Pronunciation guide');
   });
