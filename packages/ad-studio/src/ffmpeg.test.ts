@@ -74,7 +74,7 @@ describe('buildConcatArgs', () => {
     expect(args).toContain('anullsrc=channel_layout=stereo:sample_rate=48000');
     const filter = args[args.indexOf('-filter_complex') + 1];
     // Cover, never letterbox: a clip of another shape fills the frame and is cropped from the centre.
-    expect(filter).toContain('[0:v:0]trim=duration=5,setpts=PTS-STARTPTS,scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,setsar=1,fps=30,tpad=stop_mode=clone:stop_duration=0.25,trim=duration=5,setpts=PTS-STARTPTS,format=yuv420p,settb=1/30[v0]');
+    expect(filter).toContain('[0:v:0]trim=duration=5,setpts=PTS-STARTPTS,scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,setsar=1,tpad=stop_mode=clone:stop_duration=0.25,trim=duration=5,setpts=PTS-STARTPTS,fps=30,format=yuv420p,settb=1/30[v0]');
     expect(filter).not.toContain('color=black');
     expect(filter).toContain('[0:a:0]atrim=duration=5');
     // The mute clip's audio comes from the silent source, input 2.
@@ -443,7 +443,7 @@ describe('screen recordings in an ad', () => {
     expect(graph).toContain('[1:v:0]trim=start=12.5:duration=5,setpts=PTS-STARTPTS,fps=30,split=2[bgsrc1][fgsrc1]');
     expect(graph).toContain('[bgsrc1]scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,boxblur=24:2,eq=brightness=-0.22[bg1]');
     expect(graph).toContain('[fgsrc1]scale=662:1178:force_original_aspect_ratio=decrease:force_divisible_by=2[fg1]');
-    expect(graph).toContain('[bg1][fg1]overlay=(W-w)/2:(H-h)/2,setsar=1,tpad=stop_mode=clone:stop_duration=0.25,trim=duration=5,setpts=PTS-STARTPTS,format=yuv420p,settb=1/30[v1]');
+    expect(graph).toContain('[bg1][fg1]overlay=(W-w)/2:(H-h)/2,setsar=1,tpad=stop_mode=clone:stop_duration=0.25,trim=duration=5,setpts=PTS-STARTPTS,fps=30,format=yuv420p,settb=1/30[v1]');
     // The silent moment gets a silent track of its own length, from the start.
     expect(args.join(' ')).toContain('-f lavfi -t 5 -i anullsrc=channel_layout=stereo:sample_rate=48000');
     expect(graph).toContain('[2:a:0]atrim=duration=5,');

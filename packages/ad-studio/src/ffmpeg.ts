@@ -156,8 +156,9 @@ export function clipVideoFilter(input: ConcatInput, index: number, frame: { widt
   const { width, height } = frame;
   const duration = seconds(input.seconds);
   const trim = input.startSeconds ? `trim=start=${seconds(input.startSeconds)}:duration=${duration}` : `trim=duration=${duration}`;
-  // Pad with the final frame and re-trim to `duration` so a clip whose stream ends slightly short never jumps on xfade.
-  const tail = `tpad=stop_mode=clone:stop_duration=${seconds(AD_STUDIO_TRANSITION_SECONDS)},trim=duration=${duration},setpts=PTS-STARTPTS,format=yuv420p,settb=1/${fps}[v${index}]`;
+  // Pad with the final frame and re-trim to `duration` so a clip whose stream ends slightly short never jumps on xfade,
+  // then re-assert constant `fps` right before `settb` so FFmpeg 7+ xfade never sees an unknown `1/0` rate.
+  const tail = `tpad=stop_mode=clone:stop_duration=${seconds(AD_STUDIO_TRANSITION_SECONDS)},trim=duration=${duration},setpts=PTS-STARTPTS,fps=${fps},format=yuv420p,settb=1/${fps}[v${index}]`;
   if (input.fit === 'screen') {
     const innerWidth = even(width * SCREEN_INSET);
     const innerHeight = even(height * SCREEN_INSET);
@@ -169,10 +170,10 @@ export function clipVideoFilter(input: ConcatInput, index: number, frame: { widt
     ].join(';');
   }
   if (input.fit === 'pad') {
-    return `[${index}:v:0]${trim},setpts=PTS-STARTPTS,scale=${width}:${height}:force_original_aspect_ratio=decrease,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,fps=${fps},${tail}`;
+    return `[${index}:v:0]${trim},setpts=PTS-STARTPTS,scale=${width}:${height}:force_original_aspect_ratio=decrease,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,${tail}`;
   }
   // Edge to edge: the frame is always filled, whatever shape the model returned.
-  return `[${index}:v:0]${trim},setpts=PTS-STARTPTS,scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height},setsar=1,fps=${fps},${tail}`;
+  return `[${index}:v:0]${trim},setpts=PTS-STARTPTS,scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height},setsar=1,${tail}`;
 }
 
 function seconds(value: number): string {
