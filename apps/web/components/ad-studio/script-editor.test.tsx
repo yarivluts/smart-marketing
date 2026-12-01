@@ -166,9 +166,9 @@ describe('ScriptEditor pronunciation (nikud)', () => {
 
   it('counts narration words against what fits in the scene and warns when it runs long', () => {
     renderEditor({
-      initialScenes: [{ id: 'a', durationSeconds: 3, visualPrompt: 'A desk', voiceover: 'Too much paper on your desk every single day?', onScreenText: '' }],
+      initialScenes: [{ id: 'a', durationSeconds: 3, visualPrompt: 'A desk', voiceover: 'Way too much paper on your desk every single day?', onScreenText: '' }],
     });
-    expect(screen.getByTestId('ad-studio-voiceover-words-a')).toHaveTextContent('9/7 words');
+    expect(screen.getByTestId('ad-studio-voiceover-words-a')).toHaveTextContent('10/9 words');
     expect(screen.getByText(/Longer than fits in this scene/)).toBeInTheDocument();
   });
 

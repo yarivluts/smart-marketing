@@ -312,14 +312,14 @@ describe('Ad Studio video routes (KAN-231)', () => {
     const done = await poll(ctx.p());
     expect(done.clips[0]).toMatchObject({ status: 'ready' });
     const objectPath = `orgs/${ctx.orgId}/projects/${ctx.projectId}/briefs/${ctx.briefId}/clips/${clipId}.mp4`;
-    // A voice-over scene: the stored clip is the one with the narration laid on.
-    expect(storage().objects.get(objectPath)?.data.toString()).toBe(`mp4-bytes-of-f1${NARRATED}`);
+    // A voice-over scene: the clip itself is stored silently; unified narration is overlaid at assembly.
+    expect(storage().objects.get(objectPath)?.data.toString()).toBe('mp4-bytes-of-f1');
     expect((await getAdStudioClip(ctx.orgId, ctx.projectId, ctx.briefId, clipId)).gcs_path).toBe(objectPath);
 
     const whole = await clipMedia(request('GET'), ctx.p({ clipId }));
     expect(whole.status).toBe(200);
     expect(whole.headers.get('content-type')).toBe('video/mp4');
-    expect(await whole.text()).toBe(`mp4-bytes-of-f1${NARRATED}`);
+    expect(await whole.text()).toBe('mp4-bytes-of-f1');
     const partial = await clipMedia(request('GET', undefined, { range: 'bytes=0-2' }), ctx.p({ clipId }));
     expect(partial.status).toBe(206);
     expect(await partial.text()).toBe('mp4');
@@ -342,11 +342,11 @@ describe('Ad Studio video routes (KAN-231)', () => {
     let listing = await poll(ctx.p());
     for (let i = 0; i < 3 && !listing.clips[0].qa; i += 1) listing = await poll(ctx.p());
     expect(listing.clips[0]).toMatchObject({ status: 'ready', qa: { status: 'passed', issues: [], transcript: 'Too much paper?' } });
-    // The reviewer got the stored clip as video bytes, watched at 5 fps so a few mouthed words are not
-    // stepped over, with the scene's narration in the prompt.
-    expect(reviews[0].parts[0]).toEqual({ inlineData: { mimeType: 'video/mp4', data: Buffer.from(`mp4-bytes-of-f1${NARRATED}`).toString('base64') }, videoMetadata: { fps: 5 } });
+    // The reviewer got the stored silent clip as video bytes, watched at 5 fps so a few mouthed words are not
+    // stepped over, with the scene's future voice-over context in the prompt.
+    expect(reviews[0].parts[0]).toEqual({ inlineData: { mimeType: 'video/mp4', data: Buffer.from('mp4-bytes-of-f1').toString('base64') }, videoMetadata: { fps: 5 } });
     expect(String(reviews[0].parts[1].text)).toContain('anyone in the shot visibly talking, mouthing words or moving their lips as if speaking, at any moment, is a major visual problem');
-    expect(String(reviews[0].parts[1].text)).toContain('Intended narration, word for word: "Too much paper?"');
+    expect(String(reviews[0].parts[1].text)).toContain('Intended future voice-over for visual timing context only: "Too much paper?"');
     expect((await listAdStudioUsage(ctx.orgId, ctx.projectId)).find((row) => row.kind === 'video_qa')).toMatchObject({ units: 1, outcome: 'succeeded' });
     // Later polls do not check the same clip again.
     await poll(ctx.p());
@@ -494,13 +494,13 @@ describe('Ad Studio video routes (KAN-231)', () => {
     expect(s1Latest).toMatchObject({ status: 'generating', kind: 'edit', instruction: hebrewEdit });
     expect(s2Latest).toMatchObject({ status: 'generating', kind: 'edit', instruction: hebrewEdit });
 
-    // Poll until ready: voice-over s1 receives separate TTS narration again, silent s2 does not.
+    // Poll until ready: edits remain speechless without per-clip TTS calls.
     const speechBefore = speech.length;
     await poll(ctx.p());
     const finished = await poll(ctx.p());
     expect(finished.clips.find((c) => c.id === s1Latest?.id)).toMatchObject({ status: 'ready' });
     expect(finished.clips.find((c) => c.id === s2Latest?.id)).toMatchObject({ status: 'ready' });
-    expect(speech.length - speechBefore).toBe(1);
+    expect(speech.length - speechBefore).toBe(0);
 
     // RBAC: a viewer cannot invoke edit-all.
     const email = `${unique('viewer')}@example.com`;
@@ -512,7 +512,7 @@ describe('Ad Studio video routes (KAN-231)', () => {
     expect([403, 404]).toContain((await editAll(request('POST', { instruction: 'Nope' }), ctx.p())).status);
   });
 
-  it('a voice-over scene: the clip is asked for without speech, the narration is spoken separately in the ad voice, metered, and laid on', async () => {
+  it('voice-over clips stay speechless during render/edit and receive one unified TTS narration call during assembly', async () => {
     const ctx = await setup();
     const { starts, speech } = fakeOmni();
     await putVoice(ctx, { preset: 'man_deep' });
@@ -524,6 +524,32 @@ describe('Ad Studio video routes (KAN-231)', () => {
     await poll(ctx.p());
     const done = await poll(ctx.p());
     expect(done.clips[0]).toMatchObject({ status: 'ready' });
+    expect(speech).toHaveLength(0);
+    expect(mixNarrationMock).not.toHaveBeenCalled();
+    const clip = await getAdStudioClip(ctx.orgId, ctx.projectId, ctx.briefId, done.clips[0].id);
+    expect(clip).toMatchObject({ narration_text: 'Too much paper?', narration_voice: 'Charon' });
+
+    // A conversational edit keeps the clip speechless with still zero per-clip TTS calls.
+    await editScene(request('POST', { instruction: 'make it night' }), ctx.p({ sceneId: 's1' }));
+    expect(String(starts[1].input)).toContain('make it night. Keep everything else the same.');
+    expect(String(starts[1].input)).toContain('No speech of any kind');
+    await poll(ctx.p());
+    const edited = await poll(ctx.p());
+    expect(edited.clips.find((entry) => entry.kind === 'edit')).toMatchObject({ status: 'ready', instruction: 'make it night' });
+    expect(speech).toHaveLength(0);
+    expect(mixNarrationMock).not.toHaveBeenCalled();
+
+    // Render scene 2 and assemble: one single unified TTS call synthesizes the brief's voiceover and mixes it once.
+    await renderScene(request('POST'), ctx.p({ sceneId: 's2' }));
+    await poll(ctx.p());
+    await poll(ctx.p());
+    concatClipsMock.mockImplementation(async ({ clips, output }: { clips: { mute?: boolean }[]; output: string }) => {
+      expect(clips.map((c) => Boolean(c.mute))).toEqual([true, false]);
+      await writeFile(output, Buffer.from('joined-mp4'));
+      return { durationSeconds: 13 };
+    });
+    const assembled = await assemble(request('POST'), ctx.p());
+    expect(assembled.status).toBe(200);
     expect(speech).toHaveLength(1);
     expect(speech[0]).toMatchObject({
       model: TTS_MODEL,
@@ -531,24 +557,12 @@ describe('Ad Studio video routes (KAN-231)', () => {
       generation_config: { speech_config: [{ voice: 'Charon' }] },
     });
     expect(mixNarrationMock).toHaveBeenCalledTimes(1);
-    const clip = await getAdStudioClip(ctx.orgId, ctx.projectId, ctx.briefId, done.clips[0].id);
-    expect(clip).toMatchObject({ narration_text: 'Too much paper?', narration_voice: 'Charon' });
     expect((await listAdStudioUsage(ctx.orgId, ctx.projectId)).filter((row) => row.kind === 'narration_tts')).toEqual([
       expect.objectContaining({ units: 1, provider: 'gemini', model: TTS_MODEL, outcome: 'succeeded' }),
     ]);
-
-    // A conversational edit keeps the clip speechless, and the narration is laid on again afterwards.
-    await editScene(request('POST', { instruction: 'make it night' }), ctx.p({ sceneId: 's1' }));
-    expect(String(starts[1].input)).toContain('make it night. Keep everything else the same.');
-    expect(String(starts[1].input)).toContain('No speech of any kind');
-    await poll(ctx.p());
-    const edited = await poll(ctx.p());
-    expect(edited.clips.find((entry) => entry.kind === 'edit')).toMatchObject({ status: 'ready', instruction: 'make it night' });
-    expect(speech).toHaveLength(2);
-    expect(mixNarrationMock).toHaveBeenCalledTimes(2);
   });
 
-  it('a person speaking on camera keeps speaking in the clip, with no separate narration', async () => {
+  it('a person speaking on camera keeps speaking in the clip, with no separate narration during render or assembly', async () => {
     const ctx = await setup();
     const { starts, speech } = fakeOmni();
     // A mixed ad keeps each scene's own delivery (voice-over mode would turn it back into a voice-over).
@@ -563,46 +577,91 @@ describe('Ad Studio video routes (KAN-231)', () => {
     expect(mixNarrationMock).not.toHaveBeenCalled();
     const objectPath = `orgs/${ctx.orgId}/projects/${ctx.projectId}/briefs/${ctx.briefId}/clips/${done.clips[0].id}.mp4`;
     expect(storage().objects.get(objectPath)?.data.toString()).toBe('mp4-bytes-of-f1');
+
+    await renderScene(request('POST'), ctx.p({ sceneId: 's2' }));
+    await poll(ctx.p());
+    await poll(ctx.p());
+    concatClipsMock.mockImplementation(async ({ output }: { output: string }) => {
+      await writeFile(output, Buffer.from('onscreen-mp4'));
+      return { durationSeconds: 13 };
+    });
+    expect((await assemble(request('POST'), ctx.p())).status).toBe(200);
+    expect(speech).toHaveLength(0);
+    expect(mixNarrationMock).not.toHaveBeenCalled();
   });
 
-  it('a narration the speech model refuses fails the clip with its reason, is logged, and trying again works', async () => {
+  it('a unified narration the speech model refuses fails assembly with its reason, is logged, and trying again works', async () => {
     const ctx = await setup();
     let billing = true;
     const { speech } = fakeOmni({ ttsStatus: () => (billing ? 402 : null), ttsMessage: 'Your prepayment credits are depleted.' });
-    await renderScene(request('POST'), ctx.p({ sceneId: 's1' }));
+    await renderAll(request('POST'), ctx.p());
     await poll(ctx.p());
-    const failed = await poll(ctx.p());
-    // Never stored without its narration.
-    expect(failed.clips[0]).toMatchObject({ status: 'failed', failureReason: 'provider_billing' });
-    expect(storage().objects.size).toBe(0);
+    await poll(ctx.p());
+    concatClipsMock.mockImplementation(async ({ output }: { output: string }) => {
+      await writeFile(output, Buffer.from('joined-mp4'));
+      return { durationSeconds: 13 };
+    });
+
+    const failed = await assemble(request('POST'), ctx.p());
+    expect(failed.status).toBe(502);
+    expect(await failed.json()).toEqual({ error: 'provider_failed', code: 'provider_billing' });
+    expect((await listAdStudioVideos(ctx.orgId, ctx.projectId, ctx.briefId))[0]).toMatchObject({ status: 'failed', failure_reason: 'provider_billing' });
     expect((await listAdStudioUsage(ctx.orgId, ctx.projectId)).find((row) => row.kind === 'narration_tts')).toMatchObject({ outcome: 'failed', failure_reason: 'provider_billing' });
     expect(speech).toHaveLength(1);
+    expect(concatClipsMock).not.toHaveBeenCalled();
 
     billing = false;
-    expect((await renderScene(request('POST'), ctx.p({ sceneId: 's1' }))).status).toBe(200);
-    await poll(ctx.p());
-    const retried = await poll(ctx.p());
-    expect(retried.clips.find((entry) => entry.version === 2)).toMatchObject({ status: 'ready' });
+    const retried = await assemble(request('POST'), ctx.p());
+    expect(retried.status).toBe(200);
+    const videos = await listAdStudioVideos(ctx.orgId, ctx.projectId, ctx.briefId);
+    expect(videos[0]).toMatchObject({ status: 'ready' });
   });
 
-  it('a mix that fails marks the clip narration_failed', async () => {
+  it('a unified mix that fails marks the assembled video ffmpeg_failed', async () => {
     const ctx = await setup();
     fakeOmni();
-    mixNarrationMock.mockRejectedValue(new Error('ffmpeg exited with code 1.'));
-    await renderScene(request('POST'), ctx.p({ sceneId: 's1' }));
+    await renderAll(request('POST'), ctx.p());
     await poll(ctx.p());
-    expect((await poll(ctx.p())).clips[0]).toMatchObject({ status: 'failed', failureReason: 'narration_failed' });
+    await poll(ctx.p());
+    concatClipsMock.mockImplementation(async ({ output }: { output: string }) => {
+      await writeFile(output, Buffer.from('joined-mp4'));
+      return { durationSeconds: 13 };
+    });
+    mixNarrationMock.mockRejectedValue(new Error('ffmpeg exited with code 1.'));
+    const failed = await assemble(request('POST'), ctx.p());
+    expect(failed.status).toBe(500);
+    expect(await failed.json()).toEqual({ error: 'assembly_failed', code: 'ffmpeg_failed' });
+    expect((await listAdStudioVideos(ctx.orgId, ctx.projectId, ctx.briefId))[0]).toMatchObject({ status: 'failed', failure_reason: 'ffmpeg_failed' });
   });
 
-  it('a spent daily AI allowance refuses a voice-over render before the video is paid for', async () => {
+  it('a spent daily AI allowance refuses unified narration assembly before calling TTS, while a silent brief still assembles', async () => {
     const ctx = await setup();
+    const { speech } = fakeOmni();
+    await renderAll(request('POST'), ctx.p());
+    await poll(ctx.p());
+    await poll(ctx.p());
     expect((await putSettings(request('PUT', { dailyTextGenerations: 0, dailyVideoSeconds: 300 }), { params: Promise.resolve({ orgId: ctx.orgId, projectId: ctx.projectId }) })).status).toBe(200);
-    const { starts } = fakeOmni();
-    const refused = await renderScene(request('POST'), ctx.p({ sceneId: 's1' }));
+    const refused = await assemble(request('POST'), ctx.p());
     expect(refused.status).toBe(429);
-    expect(starts).toHaveLength(0);
-    // A scene with no narration needs no narrator.
-    expect((await renderScene(request('POST'), ctx.p({ sceneId: 's2' }))).status).toBe(200);
+    expect(speech).toHaveLength(0);
+
+    // A separate brief with silent scenes renders (uses video quota, not text/TTS) and assembles cleanly at 0 TTS quota.
+    const silentRes = await createBrief(
+      request('POST', { name: 'Silent cut', objective: 'Awareness', productDescription: 'E-signatures for lawyers', landingPageUrl: '', format: 'vertical', language: 'en', targetSeconds: 13 }),
+      { params: Promise.resolve({ orgId: ctx.orgId, projectId: ctx.projectId }) },
+    );
+    const silentBriefId = ((await silentRes.json()) as { brief: { id: string } }).brief.id;
+    const sp = (extra: Record<string, string> = {}) => ({ params: Promise.resolve({ orgId: ctx.orgId, projectId: ctx.projectId, briefId: silentBriefId, ...extra }) }) as never;
+    expect((await saveScript(request('PUT', { scenes: [{ ...SCENES[0], voiceover: '' }, SCENES[1]] }), sp())).status).toBe(200);
+    await renderAll(request('POST'), sp());
+    await poll(sp());
+    await poll(sp());
+    concatClipsMock.mockImplementation(async ({ output }: { output: string }) => {
+      await writeFile(output, Buffer.from('silent-assembled-mp4'));
+      return { durationSeconds: 13 };
+    });
+    expect((await assemble(request('POST'), sp())).status).toBe(200);
+    expect(speech).toHaveLength(0);
   });
 
   it('renders with the advanced settings: the resolution in the request, style and exclusions in the prompt, edits and assembly at the same resolution', async () => {
@@ -699,7 +758,7 @@ describe('Ad Studio video routes (KAN-231)', () => {
     const { video } = (await response.json()) as { video: { id: string; status: string; durationSeconds: number; clipIds: string[] } };
     expect(video).toMatchObject({ status: 'ready', durationSeconds: 12.97, clipIds: [bySceneClip.s1, bySceneClip.s2] });
     const media = await videoMedia(request('GET'), ctx.p({ videoId: video.id }));
-    expect(await media.text()).toBe('assembled-mp4');
+    expect(await media.text()).toBe(`assembled-mp4${NARRATED}`);
 
     // Editing a scene's visual makes its clip out of date: nothing to assemble until it is re-rendered.
     await saveScript(request('PUT', { scenes: [{ ...SCENES[0], visualPrompt: 'A lawyer at night' }, SCENES[1]] }), ctx.p());
@@ -718,7 +777,7 @@ describe('Ad Studio video routes (KAN-231)', () => {
 
   it('shows the selected moments of the product walkthrough after the first scene, framed, and records them', async () => {
     const ctx = await setup();
-    fakeOmni();
+    const { speech } = fakeOmni();
     await renderAll(request('POST'), ctx.p());
     await poll(ctx.p());
     await poll(ctx.p());
@@ -735,17 +794,20 @@ describe('Ad Studio video routes (KAN-231)', () => {
         { id: 'more', startSeconds: 15, endSeconds: 20, title: 'More', description: '', selected: true },
       ],
     });
-    concatClipsMock.mockImplementation(async ({ clips, output }: { clips: { file: string; seconds: number; startSeconds?: number; fit?: string }[]; output: string }) => {
-      expect(clips.map((clip) => [clip.seconds, clip.startSeconds ?? null, clip.fit ?? null])).toEqual([
-        [5, null, null],
-        [5, 4, 'screen'],
-        [3, 12, 'screen'],
-        [8, null, null],
+    concatClipsMock.mockImplementation(async ({ clips, output }: { clips: { file: string; seconds: number; startSeconds?: number; fit?: string; mute?: boolean }[]; output: string }) => {
+      expect(clips.map((clip) => [clip.seconds, clip.startSeconds ?? null, clip.fit ?? null, Boolean(clip.mute)])).toEqual([
+        [5, null, null, true],
+        [5, 4, 'screen', true],
+        [3, 12, 'screen', true],
+        [8, null, null, false],
       ]);
       await writeFile(output, Buffer.from('with-demo'));
       return { durationSeconds: 21 };
     });
     expect((await assemble(request('POST'), ctx.p())).status).toBe(200);
+    expect(speech).toHaveLength(1);
+    expect(JSON.stringify(speech[0])).toContain('Too much paper? <long pause> Documents <long pause> Signing');
+    expect(mixNarrationMock).toHaveBeenCalledTimes(1);
     const [video] = await listAdStudioVideos(ctx.orgId, ctx.projectId, ctx.briefId);
     expect(video.demo_segments).toEqual([
       { recording_id: recording.id, segment_id: 'docs', start_seconds: 4, seconds: 5 },

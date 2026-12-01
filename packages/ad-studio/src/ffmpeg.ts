@@ -70,6 +70,47 @@ export function plannedConcatSeconds(
   return Math.round(total * 1000) / 1000;
 }
 
+export interface PlannedSegmentTiming {
+  index: number;
+  startSeconds: number;
+  durationSeconds: number;
+  endSeconds: number;
+  /** Non-overlapped timeline room for this segment before the next segment's transition begins. */
+  slotSeconds: number;
+}
+
+/** Exact timeline window of each input after `buildConcatArgs` crossfades, matching `plannedConcatSeconds`. */
+export function plannedSegmentTimeline(
+  inputs: readonly Pick<ConcatInput, 'seconds'>[],
+  transitionSeconds = AD_STUDIO_TRANSITION_SECONDS,
+): PlannedSegmentTiming[] {
+  if (inputs.length === 0) return [];
+  const round3 = (v: number) => Math.round(v * 1000) / 1000;
+  const starts: number[] = [0];
+  const ends: number[] = [round3(inputs[0]!.seconds)];
+  let timeline = inputs[0]!.seconds;
+  for (let i = 1; i < inputs.length; i += 1) {
+    const fade = transitionSecondsBetween(timeline, inputs[i]!.seconds, transitionSeconds);
+    const start = Math.max(0, timeline - fade);
+    const end = start + inputs[i]!.seconds;
+    starts.push(round3(start));
+    ends.push(round3(end));
+    timeline = end;
+  }
+  return inputs.map((input, index) => {
+    const startSeconds = starts[index]!;
+    const endSeconds = ends[index]!;
+    const nextStart = index + 1 < starts.length ? starts[index + 1]! : endSeconds;
+    return {
+      index,
+      startSeconds,
+      durationSeconds: round3(input.seconds),
+      endSeconds,
+      slotSeconds: Math.max(0.5, round3(nextStart - startSeconds)),
+    };
+  });
+}
+
 export class FfmpegUnavailableError extends Error {
   constructor(message: string) {
     super(message);
@@ -115,8 +156,9 @@ export function clipVideoFilter(input: ConcatInput, index: number, frame: { widt
   const { width, height } = frame;
   const duration = seconds(input.seconds);
   const trim = input.startSeconds ? `trim=start=${seconds(input.startSeconds)}:duration=${duration}` : `trim=duration=${duration}`;
-  // Pad with the final frame and re-trim to `duration` so a clip whose stream ends slightly short never jumps on xfade.
-  const tail = `tpad=stop_mode=clone:stop_duration=${seconds(AD_STUDIO_TRANSITION_SECONDS)},trim=duration=${duration},setpts=PTS-STARTPTS,format=yuv420p,settb=1/${fps}[v${index}]`;
+  // Pad with the final frame and re-trim to `duration` so a clip whose stream ends slightly short never jumps on xfade,
+  // then re-assert constant `fps` right before `settb` so FFmpeg 7+ xfade never sees an unknown `1/0` rate.
+  const tail = `tpad=stop_mode=clone:stop_duration=${seconds(AD_STUDIO_TRANSITION_SECONDS)},trim=duration=${duration},setpts=PTS-STARTPTS,fps=${fps},format=yuv420p,settb=1/${fps}[v${index}]`;
   if (input.fit === 'screen') {
     const innerWidth = even(width * SCREEN_INSET);
     const innerHeight = even(height * SCREEN_INSET);
@@ -128,10 +170,10 @@ export function clipVideoFilter(input: ConcatInput, index: number, frame: { widt
     ].join(';');
   }
   if (input.fit === 'pad') {
-    return `[${index}:v:0]${trim},setpts=PTS-STARTPTS,scale=${width}:${height}:force_original_aspect_ratio=decrease,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,fps=${fps},${tail}`;
+    return `[${index}:v:0]${trim},setpts=PTS-STARTPTS,scale=${width}:${height}:force_original_aspect_ratio=decrease,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,${tail}`;
   }
   // Edge to edge: the frame is always filled, whatever shape the model returned.
-  return `[${index}:v:0]${trim},setpts=PTS-STARTPTS,scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height},setsar=1,fps=${fps},${tail}`;
+  return `[${index}:v:0]${trim},setpts=PTS-STARTPTS,scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height},setsar=1,${tail}`;
 }
 
 function seconds(value: number): string {
@@ -333,7 +375,7 @@ export async function probeMedia(file: string, runner: FfmpegRunner): Promise<Re
  * its own length if shorter; a file with no video stream is refused. Returns the output's length.
  */
 export async function concatClips(params: {
-  clips: readonly { file: string; seconds: number; startSeconds?: number; fit?: ConcatInput['fit'] }[];
+  clips: readonly { file: string; seconds: number; startSeconds?: number; fit?: ConcatInput['fit']; mute?: boolean }[];
   output: string;
   format: AdStudioFormat;
   resolution?: string | null;
@@ -349,7 +391,7 @@ export async function concatClips(params: {
     inputs.push({
       file: clip.file,
       seconds: available !== null ? Math.min(clip.seconds, available) : clip.seconds,
-      hasAudio: probe.hasAudio,
+      hasAudio: clip.mute === true ? false : probe.hasAudio,
       ...(start ? { startSeconds: start } : {}),
       ...(clip.fit ? { fit: clip.fit } : {}),
     });
@@ -464,6 +506,132 @@ export async function mixNarration(params: { video: string; narration: string; o
   const { code, stderr } = await runFfmpeg(args, { ...params.runner, timeoutMs: Math.min(params.runner.timeoutMs, NARRATION_MIX_TIMEOUT_MS) });
   if (code !== 0) throw new FfmpegFailedError(`ffmpeg exited with code ${code}.`, stderr.slice(-2000));
   return { ...fitNarration(clip.durationSeconds, voice.durationSeconds), clipSeconds: clip.durationSeconds };
+}
+
+export interface UnifiedNarrationPlacement {
+  audioStart: number;
+  audioEnd: number;
+  timelineStart: number;
+  slotSeconds: number;
+}
+
+const UNIFIED_EDGE_FADE_SECONDS = 0.015;
+
+/**
+ * FFmpeg arguments that overlay one or more slices from a single unified voice-over WAV onto the
+ * joined MP4 (`-c:v copy` — lossless and fast) while preserving any non-muted existing audio track
+ * such as `on_screen` dialogue or music.
+ */
+export function buildUnifiedNarrationMixArgs(params: {
+  video: string;
+  narration: string;
+  output: string;
+  totalSeconds: number;
+  hasVideoAudio: boolean;
+  placements: readonly UnifiedNarrationPlacement[];
+}): string[] {
+  const { video, narration, output, totalSeconds, hasVideoAudio, placements } = params;
+  const dur = seconds(totalSeconds);
+  const args = ['-hide_banner', '-nostdin', '-y', '-i', video, '-i', narration];
+  if (!hasVideoAudio) {
+    args.push('-f', 'lavfi', '-t', dur, '-i', 'anullsrc=channel_layout=stereo:sample_rate=48000');
+  }
+  const bedIndex = hasVideoAudio ? 0 : 2;
+  const filters: string[] = [
+    `[${bedIndex}:a:0]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,apad=whole_dur=${dur},atrim=duration=${dur},asetpts=PTS-STARTPTS[bed]`,
+  ];
+
+  if (placements.length === 0) {
+    filters.push('[bed]acopy[aout]');
+  } else {
+    if (placements.length > 1) {
+      filters.push(`[1:a:0]asplit=${placements.length}${placements.map((_, i) => `[nsrc${i}]`).join('')}`);
+    }
+    const segLabels: string[] = [];
+    placements.forEach((p, index) => {
+      const src = placements.length === 1 ? '[1:a:0]' : `[nsrc${index}]`;
+      const rawDur = Math.max(0.05, p.audioEnd - p.audioStart);
+      const fit = fitNarration(p.slotSeconds, rawDur);
+      const outDur = fit.trimmed ? fit.seconds : rawDur / fit.tempo;
+      const delayMs = Math.max(0, Math.round((p.timelineStart + NARRATION_START_SECONDS) * 1000));
+      const edge = Math.min(UNIFIED_EDGE_FADE_SECONDS, outDur / 3);
+      const chain: string[] = [
+        `atrim=start=${seconds(p.audioStart)}:duration=${seconds(rawDur)}`,
+        'asetpts=PTS-STARTPTS',
+        'aresample=48000',
+        'aformat=sample_fmts=fltp:channel_layouts=stereo',
+        ...(fit.tempo > 1 ? [`atempo=${fit.tempo.toFixed(4)}`] : []),
+        ...(fit.trimmed
+          ? [
+              `atrim=duration=${seconds(fit.seconds)}`,
+              `afade=t=in:st=0:d=${seconds(edge)}`,
+              `afade=t=out:st=${seconds(Math.max(0, fit.seconds - NARRATION_FADE_SECONDS))}:d=${seconds(NARRATION_FADE_SECONDS)}`,
+            ]
+          : [
+              `afade=t=in:st=0:d=${seconds(edge)}`,
+              `afade=t=out:st=${seconds(Math.max(0, outDur - edge))}:d=${seconds(edge)}`,
+            ]),
+        'asetpts=PTS-STARTPTS',
+        ...(delayMs > 0 ? [`adelay=${delayMs}:all=1`] : []),
+      ];
+      filters.push(`${src}${chain.join(',')}[nseg${index}]`);
+      segLabels.push(`[nseg${index}]`);
+    });
+    filters.push(
+      `[bed]${segLabels.join('')}amix=inputs=${placements.length + 1}:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.95[aout]`,
+    );
+  }
+
+  args.push(
+    '-filter_complex',
+    filters.join(';'),
+    '-map',
+    '0:v:0',
+    '-map',
+    '[aout]',
+    '-c:v',
+    'copy',
+    '-c:a',
+    'aac',
+    '-b:a',
+    '128k',
+    '-ar',
+    '48000',
+    '-movflags',
+    '+faststart',
+    '-t',
+    dur,
+    output,
+  );
+  return args;
+}
+
+/** Mixes one whole-ad voice-over recording onto the joined MP4 across segment timeline offsets. */
+export async function mixUnifiedNarration(params: {
+  video: string;
+  narration: string;
+  output: string;
+  placements: readonly UnifiedNarrationPlacement[];
+  runner: FfmpegRunner;
+}): Promise<{ durationSeconds: number }> {
+  const clip = await probeMedia(params.video, params.runner);
+  if (!clip.hasVideo || !clip.durationSeconds) throw new FfmpegFailedError('The clip has no video stream.', '');
+  const voice = await probeMedia(params.narration, params.runner);
+  if (!voice.hasAudio || !voice.durationSeconds) throw new FfmpegFailedError('The narration has no audio.', '');
+  const args = buildUnifiedNarrationMixArgs({
+    video: params.video,
+    narration: params.narration,
+    output: params.output,
+    totalSeconds: clip.durationSeconds,
+    hasVideoAudio: clip.hasAudio,
+    placements: params.placements,
+  });
+  const { code, stderr } = await runFfmpeg(args, {
+    ...params.runner,
+    timeoutMs: Math.min(params.runner.timeoutMs, NARRATION_MIX_TIMEOUT_MS),
+  });
+  if (code !== 0) throw new FfmpegFailedError(`ffmpeg exited with code ${code}.`, stderr.slice(-2000));
+  return { durationSeconds: Math.round(Math.min(clip.durationSeconds, AD_STUDIO_MAX_TOTAL_SECONDS) * 100) / 100 };
 }
 
 let availability: { path: string; result: Promise<boolean> } | null = null;

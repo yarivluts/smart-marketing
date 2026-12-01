@@ -20,6 +20,12 @@ describe('Gemini text-to-speech narrator', () => {
       generation_config: { speech_config: [{ voice: 'Sulafat' }] },
     });
     expect(buildTtsRequestBody({ text: 'Hi', voice: 'Puck', style: ' ' }).input).toEqual([{ type: 'user_input', content: [{ type: 'text', text: 'Hi' }] }]);
+    expect(buildTtsRequestBody({ text: 'First <long pause> Second', voice: 'Puck', style: 'Warm' }).input).toEqual([
+      {
+        type: 'user_input',
+        content: [{ type: 'text', text: 'First <long pause> Second', annotations: [{ type: 'speech_metadata', style: 'Warm' }] }],
+      },
+    ]);
   });
 
   it('wraps 24 kHz 16-bit mono PCM in a WAV header', () => {

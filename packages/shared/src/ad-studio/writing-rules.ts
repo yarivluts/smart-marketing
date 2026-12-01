@@ -28,9 +28,9 @@ export function adWritingRules(language: string): string[] {
   return [NO_INVENTED_CLAIMS_RULE, ...(isHebrewLanguage(language) ? HEBREW_WRITING_RULES : [])];
 }
 
-/** Spoken words per second a narrator delivers comfortably; Hebrew words are longer to say. */
+/** Spoken words per second a narrator delivers at a brisk, engaging ad pace. */
 export function voiceoverWordsPerSecond(language: string): number {
-  return isHebrewLanguage(language) ? 2.2 : 2.5;
+  return isHebrewLanguage(language) ? 2.7 : 3.0;
 }
 
 /** At most how many words a scene's voiceover can hold and still be spoken unhurried. */

@@ -17,6 +17,17 @@ Template for each entry:
 
 ---
 
+## 2026-12-01 — Ad Studio: Unified Single-Call Video Narration
+- **Last completed:**
+  - **Single-Call Unified TTS Narration (`packages/ad-studio/src/unified-narration.ts`, `tts.ts`, `video-pipeline.ts`, `site-scroll.ts`):** Eliminated cross-scene timbre/voice drift by removing per-clip/per-page TTS synthesis (`narrateClip`, `renderPageScrollWithOptionalNarration`) and instead generating the entire video's voice-over audio in **one single Gemini TTS API call** (`gemini-3.8-flash-tts`) during `assembleBriefVideo`.
+  - **Pause-Tag Joining & Timeline Alignment (`unified-narration.ts`, `ffmpeg.ts`, `runtime.ts`):** Joined all ordered voice-over lines (scenes, inside-product scroll pages, and demo walkthrough segments) with `<long pause>` via `buildUnifiedNarrationScript`, batch-vocalized unvocalized Hebrew lines in a single pass, metered `narration_tts` once (`units: 1`), detected pause-valley boundaries in PCM16 WAV energy (`detectUnifiedNarrationSegments` with proportional DP matching & full-track `continuous` fallback), muted off-screen voice-over slots during `concatClips` (`mute: true`), and overlaid aligned audio cleanly with `mixUnifiedNarration` (`-c:v copy` lossless video passthrough, 15ms micro-fades, `adelay`, `amix` + `alimiter`).
+  - **Silent Visual Generation & QA (`qa.ts`, `video-pipeline.ts`):** Off-screen voice-over scenes remain silent throughout clip render/edit/QA (avoiding false "missing narration" QA flags while catching unwanted spoken words or mouth movements) and on-camera (`on_screen`) scenes continue using direct clip audio without double narration.
+  - **Verification:** `@growthos/shared build` & `@growthos/ad-studio build` passed; `@growthos/ad-studio` lint & typecheck passed; `@growthos/web` & `@growthos/api` typechecks passed; `@growthos/ad-studio test` passed (**29/29 active test files, 268 passed, 13 skipped**); `@growthos/shared test` passed (**94/94 files, 1,043 passed**); `apps/web` Firebase emulator integration tests passed (**3/3 files, 51/51 tests**: `ad-studio-video-routes.test.ts`, `ad-studio-autopilot-routes.test.ts`, `site-scroll-panel.test.tsx`); `apps/api` Firestore emulator test passed (**1/1 suite, 13/13 tests**: `mcp-ad-studio-tools.spec.ts`); zero Hebrew literals in modified/created non-test `.ts`/`.tsx` files.
+- **In progress (exact stopping point):** Branch `feat/unified-single-call-narration` ready for PR review and merge to `main` (production deploy held until explicit user request per fast-preview workflow).
+- **Blocked + why:** none.
+- **Next step:** Merge PR once approved; deploy to production only when requested.
+- **Waiting on human:** none.
+
 ## 2026-12-01 — MCP v2.0.0: Full Platform Control (198 tools, 11 Resources, 7 Prompts)
 - **Last completed:**
   - **Full-Platform MCP Surface (`apps/api/src/mcp/`, `SERVER_VERSION = '2.0.0'`):** Expanded GrowthOS's single Streamable HTTP MCP server (`POST /v1/mcp`) from 55 to **198 tools** across all platform domains with full `ToolAnnotations` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`), per-parameter `.describe()`, strict tenant/environment isolation, exact OAuth vs API-key permission parity (`automation.execute`/`automation.approve`/`plugin.install`/`project.manage`/`resources.manage`/`keys.manage`/`members.manage`/`audit.read`/`pii.read` never grantable to API keys; secrets never leaked; raw API key minting not exposed), and `auditedToolHandler` / `recordMcpAudit` logging:

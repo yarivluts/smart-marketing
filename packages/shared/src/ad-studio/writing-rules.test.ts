@@ -20,8 +20,8 @@ describe('ad writing rules', () => {
   });
 
   it('budgets narration words by scene length and language', () => {
-    expect(voiceoverWordBudget(5, 'en')).toBe(12);
-    expect(voiceoverWordBudget(5, 'he')).toBe(11);
+    expect(voiceoverWordBudget(5, 'en')).toBe(15);
+    expect(voiceoverWordBudget(5, 'he')).toBe(13);
     expect(voiceoverWordBudget(0, 'he')).toBe(1);
     expect(countSpokenWords('  sign   in thirty seconds ')).toBe(4);
     expect(countSpokenWords('')).toBe(0);
