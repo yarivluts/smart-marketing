@@ -19,7 +19,7 @@ describe('buildScriptPrompt', () => {
     expect(prompt.system).toContain('Never invent facts');
     // A Hebrew ad gets the Hebrew writing rules and a narration budget in words per second.
     expect(prompt.system).toContain('plural imperative');
-    expect(prompt.system).toContain('2.2 spoken words per second');
+    expect(prompt.system).toContain('2.7 spoken words per second');
     expect(prompt.user).toContain('Frame: vertical (9:16)');
     expect(prompt.user).toContain('Ad language: Hebrew');
     expect(prompt.user).toContain('Requested length: 60 seconds');

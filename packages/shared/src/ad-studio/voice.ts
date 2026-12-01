@@ -84,8 +84,13 @@ export function ttsVoiceName(voice: AdStudioVoice | null | undefined): string {
  */
 export function ttsNarrationStyle(voice: AdStudioVoice | null | undefined, languageName: string): string {
   const preset = !voice ? 'woman_warm' : voice.preset === 'custom' ? presetForVoiceDescription(voice.description ?? '') : voice.preset;
-  const tone = preset === 'woman_energetic' || preset === 'man_energetic' ? 'Upbeat, lively and clear' : preset === 'man_deep' ? 'Calm, confident and clear' : 'Warm, friendly and clear';
-  return `${tone} video ad narration in ${languageName}, at a natural, unhurried pace.`;
+  const tone =
+    preset === 'woman_energetic' || preset === 'man_energetic'
+      ? 'Enthusiastic, upbeat, lively and clear'
+      : preset === 'man_deep'
+        ? 'Confident, energetic and clear'
+        : 'Warm, enthusiastic, lively and clear';
+  return `${tone} video ad narration in ${languageName}, at a brisk, engaging pace with crisp transitions and minimal pauses.`;
 }
 
 export type AdStudioVoiceIssueCode = 'unknown_voice' | 'voice_description_required' | 'voice_description_too_long';

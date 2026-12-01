@@ -9,8 +9,8 @@ export const UNIFIED_NARRATION_PAUSE_TAG = '<long pause>';
 
 const HEBREW_NIKUD_RE = /[\u0591-\u05C7]/g;
 const MIN_SCROLL_ESTIMATE_SECONDS = AD_STUDIO_SITE_SCROLL_DEFAULT_SECONDS;
-const WORDS_PER_SECOND = 2.3;
-const SCROLL_PADDING_SECONDS = 1.0;
+const WORDS_PER_SECOND = 2.7;
+const SCROLL_PADDING_SECONDS = 0.5;
 
 /** Builds one verbatim TTS script joining non-empty narration lines with `<long pause>`. */
 export function buildUnifiedNarrationScript(segments: readonly { text: string }[]): string {
@@ -297,12 +297,32 @@ export function detectUnifiedNarrationSegments(wav: Buffer, spokenTexts: readonl
   const boundaries = [speechStart, ...chosen.map((idx) => round3(gaps[idx]!.midpoint)), speechEnd];
   const slices: UnifiedAudioSlice[] = [];
   for (let i = 0; i < spokenTexts.length; i += 1) {
-    const startSeconds = boundaries[i]!;
-    const endSeconds = boundaries[i + 1]!;
-    const dur = endSeconds - startSeconds;
+    const rawStart = boundaries[i]!;
+    const rawEnd = boundaries[i + 1]!;
+    const rawDur = rawEnd - rawStart;
     const expected = speechSpan * (weights[i]! / totalWeight);
-    if (dur < Math.max(0.35, expected * 0.3) || dur > Math.max(2.5, expected * 2.8)) {
+    if (rawDur < Math.max(0.35, expected * 0.3) || rawDur > Math.max(2.5, expected * 2.8)) {
       return { mode: 'continuous', totalAudioSeconds: durationSeconds, slices: [] };
+    }
+    const startFrame = Math.max(0, Math.floor((rawStart * sampleRate) / hop));
+    const endFrame = Math.min(rms.length - 1, Math.ceil((rawEnd * sampleRate) / hop));
+    let activeFirst = -1;
+    let activeLast = -1;
+    for (let f = startFrame; f <= endFrame; f += 1) {
+      if (rms[f]! >= threshold) {
+        if (activeFirst < 0) activeFirst = f;
+        activeLast = f;
+      }
+    }
+    let startSeconds = rawStart;
+    let endSeconds = rawEnd;
+    if (activeFirst >= 0 && activeLast >= activeFirst) {
+      const tightStart = Math.max(rawStart, round3((activeFirst * hop) / sampleRate - 0.03));
+      const tightEnd = Math.min(rawEnd, round3((activeLast * hop + frameSize) / sampleRate + 0.05));
+      if (tightEnd - tightStart >= 0.25) {
+        startSeconds = tightStart;
+        endSeconds = tightEnd;
+      }
     }
     slices.push({ startSeconds, endSeconds });
   }

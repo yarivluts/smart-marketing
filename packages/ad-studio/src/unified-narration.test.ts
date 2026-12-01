@@ -41,7 +41,7 @@ describe('unified narration helpers', () => {
 
     expect(estimateScrollClipSeconds('')).toBe(4);
     expect(estimateScrollClipSeconds('\u05E9\u05C1\u05B8\u05DC\u05D5\u05B9\u05DD')).toBe(4);
-    expect(estimateScrollClipSeconds('word '.repeat(14))).toBe(8);
+    expect(estimateScrollClipSeconds('word '.repeat(20))).toBe(8);
     expect(estimateScrollClipSeconds('word '.repeat(30))).toBe(AD_STUDIO_SITE_SCROLL_MAX_SECONDS);
   });
 
@@ -74,9 +74,12 @@ describe('unified narration helpers', () => {
     expect(result.slices).toHaveLength(3);
     expect(result.slices[0]!.startSeconds).toBeLessThan(0.2);
     expect(result.slices[0]!.endSeconds).toBeGreaterThan(1.75);
-    expect(result.slices[0]!.endSeconds).toBeLessThan(2.25);
+    expect(result.slices[0]!.endSeconds).toBeLessThan(1.9);
+    // Tight valley trimming skips the dead ~0.5s pause between line 0 and line 1.
+    expect(result.slices[1]!.startSeconds).toBeGreaterThan(2.15);
     expect(result.slices[1]!.endSeconds).toBeGreaterThan(4.45);
-    expect(result.slices[1]!.endSeconds).toBeLessThan(5.05);
+    expect(result.slices[1]!.endSeconds).toBeLessThan(4.65);
+    expect(result.slices[2]!.startSeconds).toBeGreaterThan(4.9);
     expect(result.slices[2]!.endSeconds).toBeGreaterThan(6.7);
   });
 
