@@ -21,7 +21,7 @@ describe('ExecutiveBlendedReport (Reporting Module)', () => {
 
     expect(screen.getByTestId('executive-blended-report')).toBeInTheDocument();
     expect(screen.getByTestId('total-spend-val')).toHaveTextContent('$20,000');
-    expect(screen.getByTestId('meta-spend-breakdown')).toHaveTextContent('Meta: $12,000');
+    expect(screen.getByTestId('meta-spend-breakdown')).toHaveTextContent('Facebook and Instagram: $12,000');
     expect(screen.getByTestId('google-spend-breakdown')).toHaveTextContent('Google: $8,000');
     expect(screen.getByTestId('blended-cac-val')).toHaveTextContent('$40.00');
     expect(screen.getByTestId('blended-roas-val')).toHaveTextContent('4.2x');
@@ -84,5 +84,19 @@ describe('ExecutiveBlendedReport (Reporting Module)', () => {
     expect(screen.getByText('60% מהסך הכולל')).toBeInTheDocument();
     expect(screen.getByText('40% מהסך הכולל')).toBeInTheDocument();
     expect(screen.queryByText(/% of total/)).not.toBeInTheDocument();
+  });
+
+  it('names the channels in plain words, in the page language, not "Meta"', () => {
+    const metrics = createMockExecutiveMetrics({ metaSpendUsd: 12000, googleSpendUsd: 8000, totalSpendUsd: 20000 });
+    renderWithIntl(<ExecutiveBlendedReport metrics={metrics} canExecute={true} />);
+    expect(screen.getAllByText('Facebook and Instagram').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Meta/)).not.toBeInTheDocument();
+  });
+
+  it('names the channels in Hebrew too', () => {
+    const metrics = createMockExecutiveMetrics({ metaSpendUsd: 12000, googleSpendUsd: 8000, totalSpendUsd: 20000 });
+    renderWithIntl(<ExecutiveBlendedReport metrics={metrics} canExecute={true} />, { locale: 'he' });
+    expect(screen.getByTestId('google-spend-breakdown')).toHaveTextContent('גוגל:');
+    expect(screen.queryByText(/Meta|Google/)).not.toBeInTheDocument();
   });
 });
