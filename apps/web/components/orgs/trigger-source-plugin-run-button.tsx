@@ -30,10 +30,10 @@ export function TriggerSourcePluginRunButton({
   const router = useRouter();
   const [environmentId, setEnvironmentId] = useState(environments[0]?.id ?? '');
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'failed' | 'offline' | null>(null);
 
   async function handleClick(): Promise<void> {
-    setError(false);
+    setError(null);
     setSubmitting(true);
     try {
       const response = await fetch(`/api/orgs/${orgId}/projects/${projectId}/plugins/${installId}/run`, {
@@ -42,10 +42,12 @@ export function TriggerSourcePluginRunButton({
         body: JSON.stringify({ environmentId }),
       });
       if (!response.ok) {
-        setError(true);
+        setError('failed');
         return;
       }
       router.refresh();
+    } catch {
+      setError('offline');
     } finally {
       setSubmitting(false);
     }
@@ -76,7 +78,7 @@ export function TriggerSourcePluginRunButton({
       </div>
       {error ? (
         <p role="alert" className="text-xs text-destructive">
-          {t('sourceRunError')}
+          {t(error === 'offline' ? 'sourceRunOffline' : 'sourceRunError')}
         </p>
       ) : null}
     </div>
