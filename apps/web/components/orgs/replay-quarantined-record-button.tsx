@@ -25,11 +25,11 @@ export function ReplayQuarantinedRecordButton({
   const t = useTranslations('IngestHealth');
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'failed' | 'offline' | null>(null);
   const [outcome, setOutcome] = useState<ReplayResponse | null>(null);
 
   async function handleClick(): Promise<void> {
-    setError(false);
+    setError(null);
     setOutcome(null);
     setSubmitting(true);
     try {
@@ -38,7 +38,7 @@ export function ReplayQuarantinedRecordButton({
         { method: 'POST' },
       );
       if (!response.ok) {
-        setError(true);
+        setError('failed');
         return;
       }
       const result = (await response.json()) as ReplayResponse;
@@ -46,6 +46,8 @@ export function ReplayQuarantinedRecordButton({
       if (result.outcome !== 'still_quarantined') {
         router.refresh();
       }
+    } catch {
+      setError('offline');
     } finally {
       setSubmitting(false);
     }
@@ -58,7 +60,7 @@ export function ReplayQuarantinedRecordButton({
       </Button>
       {error ? (
         <p role="alert" className="text-xs text-destructive">
-          {t('replayError')}
+          {t(error === 'offline' ? 'replayOffline' : 'replayError')}
         </p>
       ) : null}
       {outcome ? (

@@ -26,13 +26,13 @@ export function DismissQuarantinedRecordButton({
   const t = useTranslations('IngestHealth');
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'failed' | 'offline' | null>(null);
 
   async function handleClick(): Promise<void> {
     if (!window.confirm(t('dismissConfirm'))) {
       return;
     }
-    setError(false);
+    setError(null);
     setSubmitting(true);
     try {
       const response = await fetch(
@@ -40,10 +40,12 @@ export function DismissQuarantinedRecordButton({
         { method: 'POST' },
       );
       if (!response.ok) {
-        setError(true);
+        setError('failed');
         return;
       }
       router.refresh();
+    } catch {
+      setError('offline');
     } finally {
       setSubmitting(false);
     }
@@ -56,7 +58,7 @@ export function DismissQuarantinedRecordButton({
       </Button>
       {error ? (
         <p role="alert" className="text-xs text-destructive">
-          {t('dismissError')}
+          {t(error === 'offline' ? 'dismissOffline' : 'dismissError')}
         </p>
       ) : null}
     </div>

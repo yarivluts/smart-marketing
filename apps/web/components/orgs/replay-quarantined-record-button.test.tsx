@@ -59,4 +59,17 @@ describe('ReplayQuarantinedRecordButton', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't try this record again. Please try again in a moment.");
     expect(refresh).not.toHaveBeenCalled();
   });
+
+  it('says the record was not changed when the connection drops', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderButton();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('was not tried again');
+    expect(alert).toHaveTextContent('internet connection');
+    expect(refresh).not.toHaveBeenCalled();
+    expect((screen.getByRole('button', { name: 'Try again' }) as HTMLButtonElement).disabled).toBe(false);
+  });
 });

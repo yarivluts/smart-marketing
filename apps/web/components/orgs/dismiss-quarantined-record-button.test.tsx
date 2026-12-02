@@ -58,4 +58,18 @@ describe('DismissQuarantinedRecordButton', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't discard this record. Please try again.");
     expect(refresh).not.toHaveBeenCalled();
   });
+
+  it('says the record was not changed when the connection drops', async () => {
+    vi.mocked(window.confirm).mockReturnValue(true);
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderButton();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('was not discarded');
+    expect(alert).toHaveTextContent('internet connection');
+    expect(refresh).not.toHaveBeenCalled();
+    expect((screen.getByRole('button', { name: 'Discard' }) as HTMLButtonElement).disabled).toBe(false);
+  });
 });
