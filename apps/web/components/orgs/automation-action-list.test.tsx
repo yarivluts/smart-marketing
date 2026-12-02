@@ -93,3 +93,24 @@ describe('AutomationActionList failed button press', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(heMessages.Automation.actionTransitionError);
   });
 });
+
+describe('AutomationActionList check-the-result failure', () => {
+  const executed: AutomationActionView = { ...failed, status: 'executed', failureReason: undefined };
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('says nothing changed when the request is refused', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }));
+    renderWithIntl(<AutomationActionList orgId="o" projectId="p" actions={[executed]} canApprove />);
+    await userEvent.click(screen.getByRole('button', { name: enMessages.Automation.verifyButton }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('still as it was');
+    expect(screen.getByRole('button', { name: enMessages.Automation.verifyButton })).toBeEnabled();
+  });
+
+  it('says it too when the connection drops, in Hebrew', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')));
+    renderWithIntl(<AutomationActionList orgId="o" projectId="p" actions={[executed]} canApprove />, { locale: 'he' });
+    await userEvent.click(screen.getByRole('button', { name: heMessages.Automation.verifyButton }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(heMessages.Automation.actionTransitionError);
+  });
+});
