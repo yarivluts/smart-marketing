@@ -57,6 +57,7 @@ import {
   recordAdStudioUsage,
   releaseAdStudioClipLease,
   saveAdStudioScript,
+  updateAdStudioClipFingerprint,
   type AdStudioBriefModel,
   type AdStudioClipModel,
   type AdStudioDemoRecordingModel,
@@ -237,8 +238,18 @@ function summary(clip: AdStudioClipModel): AdStudioClipSummary & { model: AdStud
   return { id: clip.id, sceneId: clip.scene_id, version: clip.version, status: clip.status, sceneFingerprint: clip.scene_fingerprint, durationSeconds: clip.duration_seconds, chosen: clip.chosen === true, model: clip };
 }
 
-function videoContext(brief: AdStudioBriefModel): AdStudioVideoContext {
-  return { format: brief.video_format, language: brief.language, productDescription: brief.product_description, voice: voiceDescription(brief.narrator_voice), settings: brief.video_settings ?? null };
+function videoContext(
+  brief: Pick<AdStudioBriefModel, 'video_format' | 'language' | 'narrator_voice' | 'video_settings'> & {
+    product_description?: string;
+  },
+): AdStudioVideoContext {
+  return {
+    format: brief.video_format,
+    language: brief.language,
+    productDescription: brief.product_description ?? '',
+    voice: voiceDescription(brief.narrator_voice),
+    settings: brief.video_settings ?? null,
+  };
 }
 
 function clock(deps: Pick<AdStudioVideoDeps, 'now'>): Date {
@@ -699,6 +710,68 @@ export async function chooseBriefClip(ctx: Omit<BriefContext, 'actorId'> & { cli
   await ensureOrm();
   await chooseAdStudioClip(ctx.organizationId, ctx.projectId, ctx.briefId, ctx.clipId);
   return listBriefVideo(ctx);
+}
+
+/**
+ * Keeps existing ready silent voice-over scene clips valid when only separate voiceover text,
+ * Hebrew pronunciation, or narrator voice changes — because unified single-call TTS synthesizes
+ * fresh audio at video assembly time. Visual changes or `on_screen` scenes are never synced.
+ */
+export async function syncVoiceoverClipFingerprints(params: {
+  organizationId: string;
+  projectId: string;
+  briefId: string;
+  previousBrief?: Pick<AdStudioBriefModel, 'scenes' | 'video_format' | 'language' | 'narrator_voice' | 'video_settings'> | null;
+  sceneIds?: ReadonlySet<string>;
+}): Promise<{ syncedSceneIds: string[] }> {
+  await ensureOrm();
+  const [brief, clips] = await Promise.all([
+    getAdStudioBrief(params.organizationId, params.projectId, params.briefId),
+    listAdStudioClips(params.organizationId, params.projectId, params.briefId),
+  ]);
+  const prev = params.previousBrief;
+  if (prev) {
+    if (
+      prev.video_format !== brief.video_format ||
+      JSON.stringify(normalizeVideoSettings(prev.video_settings)) !== JSON.stringify(normalizeVideoSettings(brief.video_settings))
+    ) {
+      return { syncedSceneIds: [] };
+    }
+  }
+  const prevSceneById = new Map((prev?.scenes ?? []).map((scene) => [scene.id, scene]));
+  const prevCtx = prev ? videoContext(prev) : null;
+  const ctx = videoContext(brief);
+  const syncedSceneIds: string[] = [];
+
+  for (const scene of brief.scenes) {
+    if (params.sceneIds && !params.sceneIds.has(scene.id)) continue;
+    if (!narrationIsSeparate(scene)) continue;
+    const oldScene = prev ? prevSceneById.get(scene.id) : undefined;
+    if (prev) {
+      if (!oldScene) continue;
+      if (
+        oldScene.durationSeconds !== scene.durationSeconds ||
+        oldScene.visualPrompt.trim() !== scene.visualPrompt.trim() ||
+        !narrationIsSeparate(oldScene) ||
+        JSON.stringify(oldScene.references ?? []) !== JSON.stringify(scene.references ?? [])
+      ) {
+        continue;
+      }
+    }
+    const readyForScene = clips.filter((clip) => clip.scene_id === scene.id && clip.status === 'ready' && Boolean(clip.gcs_path));
+    const activeClip = readyForScene.find((clip) => clip.chosen) ?? readyForScene.at(-1);
+    if (!activeClip) continue;
+    if (oldScene && prevCtx && activeClip.scene_fingerprint !== sceneFingerprint(oldScene, prevCtx)) {
+      // Never resurrect a clip that was already out of date before this voice/script/nikud change.
+      continue;
+    }
+    const nextFp = sceneFingerprint(scene, ctx);
+    if (activeClip.scene_fingerprint === nextFp) continue;
+    await updateAdStudioClipFingerprint(activeClip, nextFp);
+    syncedSceneIds.push(scene.id);
+  }
+
+  return { syncedSceneIds };
 }
 
 export async function listBriefVideo(ctx: Omit<BriefContext, 'actorId'>): Promise<{ clips: AdStudioClipView[]; videos: AdStudioVideoView[] }> {

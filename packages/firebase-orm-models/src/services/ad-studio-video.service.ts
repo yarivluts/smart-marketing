@@ -141,6 +141,7 @@ export class AdStudioClipNotChoosableError extends Error {
  * Makes one ready version of a scene the one the assembled video uses (over a newer one the person
  * liked less). The other versions of the scene are unmarked; a later render clears the choice.
  */
+/** Uses one ready version of a scene in the assembled video, over newer ones; removes any newer claim. */
 export async function chooseAdStudioClip(organizationId: string, projectId: string, briefId: string, clipId: string): Promise<AdStudioClipModel> {
   const clip = await getAdStudioClip(organizationId, projectId, briefId, clipId);
   if (clip.status !== 'ready') throw new AdStudioClipNotChoosableError();
@@ -154,6 +155,19 @@ export async function chooseAdStudioClip(organizationId: string, projectId: stri
   clip.chosen = true;
   await clip.save();
   return clip;
+}
+
+/** Updates a ready clip's `scene_fingerprint` (e.g. after editing separate voiceover narration without changing visuals). */
+export async function updateAdStudioClipFingerprint(
+  clip: Pick<AdStudioClipModel, 'id' | 'organization_id' | 'project_id' | 'brief_id'>,
+  sceneFingerprint: string,
+): Promise<AdStudioClipModel> {
+  const fresh = await reload(clip);
+  if (fresh.status !== 'ready') return fresh;
+  if (fresh.scene_fingerprint === sceneFingerprint) return fresh;
+  fresh.scene_fingerprint = sceneFingerprint;
+  await fresh.save();
+  return fresh;
 }
 
 async function reload(clip: Pick<AdStudioClipModel, 'id' | 'organization_id' | 'project_id' | 'brief_id'>): Promise<AdStudioClipModel> {

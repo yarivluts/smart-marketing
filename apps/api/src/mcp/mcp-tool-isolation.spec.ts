@@ -149,6 +149,8 @@ const EXPECTED_TOOLS: Record<string, ToolGate> = {
   upload_brand_logo: { kind: 'per-call-permission', permission: 'project.configure' },
   scan_ad_site_pages: { kind: 'per-call-permission', permission: 'ai.use' },
   update_ad_site_pages: { kind: 'per-call-permission', permission: 'ai.use' },
+  upload_ad_site_page_clip: { kind: 'per-call-permission', permission: 'ai.use' },
+  get_ad_site_page_screenshot: { kind: 'per-call-permission', permission: 'ai.use' },
   use_ad_scroll_clip: { kind: 'per-call-permission', permission: 'ai.use' },
   manage_ad_scene_media: { kind: 'per-call-permission', permission: 'ai.use' },
   suggest_ad_keywords: { kind: 'per-call-permission', permission: 'ai.use' },

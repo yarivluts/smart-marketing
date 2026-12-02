@@ -126,9 +126,9 @@ export function registerMcpPrompts(server: McpServer, auth: McpAuthContext): voi
           'Steps to execute:',
           '1. Call `update_brand_kit` with `fill_from_site_url` to ensure brand colors, slogan, and logo are populated.',
           '2. Call `create_ad_brief_from_site` (with `start_autopilot: true`) and then poll `advance_ad_autopilot` until creatives reach ready/review status.',
-          '3. If inside-product visuals help, call `scan_ad_site_pages` (respecting saved demo access if configured) and review via `update_ad_site_pages` / `assemble_ad_video`.',
-          '4. If `language` is Hebrew ("he"), run `vocalize_ad_script` so TTS pronunciation carries nikud.',
-          '5. Call `create_ad_share_link` (with `allow_feedback: true`) and return the share link + creative summary (never auto-publish without user sign-off).',
+          '3. If inside-product visuals help, call `scan_ad_site_pages` (respecting saved demo access if configured) and visually inspect captures with `get_ad_site_page_screenshot`, or upload real mobile/gameplay MP4 clips via `upload_ad_site_page_clip` and refine selection/narration with `update_ad_site_pages`.',
+          '4. If `language` is Hebrew ("he"), run `vocalize_ad_script` so TTS pronunciation carries nikud. When tweaking voiceover copy, nikud, or voice (`set_ad_voice`), pass `preserve_visual_clips: true` to keep ready silent scene clips valid, then call `assemble_ad_video` to synthesize whole-ad unified single-call TTS narration.',
+          '5. Call `create_ad_share_link` (with `allow_feedback: true`; `locale` auto-detects from the brief) and return the redesigned client review share URL + creative summary (never auto-publish without user sign-off).',
         ]
           .filter(Boolean)
           .join('\n'),

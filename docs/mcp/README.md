@@ -1,7 +1,7 @@
-# Connect to GrowthOS over MCP (v2.0.0 — Full Platform Control)
+# Connect to GrowthOS over MCP (v2.1.0 — Full Platform Control)
 
 GrowthOS ships a first-party, full-platform [MCP](https://modelcontextprotocol.io) (Model Context Protocol)
-server (`SERVER_VERSION = 2.0.0`) exposing **198 tools**, **11 live `growthos://project/*` Resources**, and
+server (`SERVER_VERSION = 2.1.0`) exposing **200 tools**, **11 live `growthos://project/*` Resources**, and
 **7 curated workflow Prompts** so any MCP client — Claude Desktop, claude.ai connectors, IDEs (Cursor,
 VS Code Copilot, Windsurf), Claude Code, or headless agents — can inspect, automate, operate, and administer an
 entire GrowthOS project under the exact same permissions, guardrails, quota caps, and tamper-evident audit log as
@@ -86,7 +86,7 @@ Clients supporting MCP Resources can attach live JSON context straight into conv
 | `growthos://project/boards` | `mcp.read` | All dashboard boards and tile configurations |
 | `growthos://project/setup-health` | `mcp.read` | Per-environment tracking requirement status and silent-schema alerts |
 | `growthos://project/pending-approvals` | `mcp.read` | Permission-filtered counts of pending approvals and triage queues |
-| `growthos://project/ad-studio/briefs` | `ai.use` | All Ad Studio briefs and creative readiness summary |
+| `growthos://project/ad-studio/briefs` | `ai.use` | All Ad Studio briefs, narrator voice preset, product clip count, and creative readiness summary |
 | `growthos://project/ad-studio/brand-kit` | `ai.use` | Brand Kit name, slogan, tone, avoided words, colors, logo metadata |
 | `growthos://project/growth-pilot/status` | `ai.use` | Autonomous Growth Pilot status, targets, pending proposals, activity |
 
@@ -98,7 +98,7 @@ Clients supporting MCP Resources can attach live JSON context straight into conv
 | --- | --- | --- |
 | `weekly_executive_brief` | `locale?`, `focus_area?` | Generates executive KPI pace, insights, campaign payback, and decisions brief |
 | `diagnose_metric_drop` | `metric_name`, `period?` | Investigates metric movement via period compare, decomposition, and tracking audit |
-| `create_ad_campaign_from_url` | `site_url`, `language?`, `goal?` | End-to-end site scan, Brand Kit fill, autopilot creatives, inside-product scroll, Hebrew nikud, and share link |
+| `create_ad_campaign_from_url` | `site_url`, `language?`, `goal?` | End-to-end site scan, Brand Kit fill, autopilot creatives, inside-product clips/inspections, unified single-call TTS assembly, Hebrew nikud, and locale-aware share link |
 | `review_pending_approvals` | `domain?` | Aggregates every pending action/proposal/request for human sign-off |
 | `audit_and_fix_tracking` | `environment?` | Runs end-to-end setup, webhook, mapping, quarantine, and pipeline diagnostics |
 | `optimize_live_campaigns` | `platform?`, `objective?` | Analyzes spend/payback/quality mix and drafts guardrail-checked campaign proposals |
@@ -106,7 +106,7 @@ Clients supporting MCP Resources can attach live JSON context straight into conv
 
 ---
 
-## Complete Tool Catalog (198 tools)
+## Complete Tool Catalog (200 tools)
 
 Every tool carries MCP `ToolAnnotations` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`), per-parameter `.describe()`, strict tenant isolation, and `auditedToolHandler` logging.
 
@@ -141,16 +141,16 @@ Every tool carries MCP `ToolAnnotations` (`readOnlyHint`, `destructiveHint`, `id
 - **Ingest, Webhooks, Mappings, Quarantine, Pipeline & Orchestration (`ingest.write`)**: `ingest_records`, `list_hook_endpoints` (`mcp.read`), `create_hook_endpoint`, `set_hook_signing_secret`, `manage_hook_endpoint`, `list_hook_deliveries`, `list_field_mappings`, `manage_field_mapping`, `list_quarantined_records`, `resolve_quarantined_record`, `get_pipeline_status`, `recover_pipeline_messages`, `list_orchestration_runs`, `trigger_orchestration_run`, `reexport_raw_records`, `purge_project_data`
 - **Backfills & Project Config (`project.configure`)**: `set_backfill_endpoint`, `request_backfill`, `get_backfill_status` (`mcp.read`), `list_backfills` (`mcp.read`), `update_project_settings`, `archive_project`, `set_funnel` (`dry_run` supported on `mcp.read`)
 
-### 5. AI Ad Studio (`mcp-ad-studio-tools.ts`, 72 tools)
+### 5. AI Ad Studio (`mcp-ad-studio-tools.ts`, 74 tools)
 
 Full creative studio from site URL to paused ads (`ai.use`, `project.configure` for Brand Kit / Share Links / limits, `automation.execute` OAuth-only for exports/publish):
 - **Briefs & Site Extraction**: `list_ad_briefs`, `get_ad_brief`, `create_ad_brief`, `create_ad_brief_from_site`, `enrich_ad_brief_from_site`, `quick_revise_ad_brief`, `update_ad_brief`, `delete_ad_brief`, `plan_ad_brief`
 - **Brand Kit & Logo**: `get_brand_kit`, `update_brand_kit`, `upload_brand_logo`
-- **Scripts, Nikud & Voice**: `generate_ad_script`, `save_ad_script`, `rewrite_ad_scene`, `vocalize_ad_script`, `set_ad_voice`, `set_ad_narration_mode`, `set_ad_video_settings`
+- **Scripts, Nikud & Voice**: `generate_ad_script`, `save_ad_script` (`preserve_visual_clips`), `rewrite_ad_scene`, `vocalize_ad_script` (`preserve_visual_clips`), `set_ad_voice` (`preserve_visual_clips`, refined `man_energetic` steady pace), `set_ad_narration_mode`, `set_ad_video_settings`
 - **Images, References & Reusable Gallery**: `generate_ad_image_ideas`, `save_ad_image_ideas`, `render_ad_image`, `edit_ad_image`, `select_ad_image`, `get_ad_image`, `list_ad_references`, `add_ad_reference`, `get_ad_reference`, `delete_ad_reference`, `list_ad_gallery`, `manage_ad_gallery_asset`
-- **Video, Scene Clips & In-Product Site Scroll**: `render_ad_video`, `render_ad_scene`, `edit_ad_scene_clip`, `edit_all_ad_scene_clips`, `get_ad_video_status`, `assemble_ad_video`, `scan_ad_site_pages`, `update_ad_site_pages`, `use_ad_scroll_clip`, `manage_ad_scene_media`, `record_product_walkthrough`, `list_product_walkthroughs`, `select_walkthrough_segments`
+- **Video, Unified TTS Assembly & In-Product Clips**: `render_ad_video`, `render_ad_scene`, `edit_ad_scene_clip`, `edit_all_ad_scene_clips`, `get_ad_video_status`, `assemble_ad_video` (synthesizes all voice-over segments in one unified single-call Gemini 3.8 TTS narration track), `scan_ad_site_pages`, `upload_ad_site_page_clip` (custom mobile/gameplay MP4 + thumbnail upload), `get_ad_site_page_screenshot`, `update_ad_site_pages` (metadata/narration edits while preserving uploaded videos + clip removal), `use_ad_scroll_clip`, `manage_ad_scene_media`, `record_product_walkthrough`, `list_product_walkthroughs`, `select_walkthrough_segments`
 - **Keywords, Copy & Audiences**: `research_ad_keywords`, `suggest_ad_keywords`, `save_ad_keywords`, `write_search_ad`, `save_search_ad`, `get_ad_audiences`, `search_ad_interests`, `estimate_ad_reach`, `get_ad_performance_breakdown`, `set_ad_targeting`, `write_ad_copy`, `save_ad_copy`
-- **Autopilot, Client Review Share Links & Feedback**: `start_ad_autopilot`, `advance_ad_autopilot`, `approve_ad_plan`, `get_ad_autopilot`, `cancel_ad_autopilot`, `list_ad_share_links`, `create_ad_share_link`, `revoke_ad_share_link`, `list_ad_client_feedback`, `manage_ad_client_feedback`
+- **Autopilot, Client Review Share Links & Feedback**: `start_ad_autopilot`, `advance_ad_autopilot`, `approve_ad_plan`, `get_ad_autopilot`, `cancel_ad_autopilot`, `list_ad_share_links`, `create_ad_share_link` (redesigned responsive review page + auto/explicit `locale`), `revoke_ad_share_link`, `list_ad_client_feedback`, `manage_ad_client_feedback`
 - **Export & Limits**: `list_ad_export_destinations`, `export_ad_video`, `export_ad_image`, `publish_ad`, `get_ad_studio_usage`, `set_ad_studio_limits`
 
 ### 6. Autonomous Growth Pilot (`mcp-growth-pilot-tools.ts`, 11 tools)

@@ -354,6 +354,8 @@ export function registerMcpResources(server: McpServer, auth: McpAuthContext): v
               product_description: b.product_description,
               language: b.language,
               landing_page_url: b.landing_page_url ?? null,
+              narrator_voice: b.narrator_voice?.preset ?? null,
+              site_page_count: b.site_pages?.length ?? 0,
               has_script: (b.scenes?.length ?? 0) > 0,
               has_images: (b.image_concepts?.length ?? 0) > 0,
               has_search_ad: Boolean(b.search_ad),

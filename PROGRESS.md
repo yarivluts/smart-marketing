@@ -17,6 +17,18 @@ Template for each entry:
 
 ---
 
+## 2026-12-02 — MCP v2.1.0: Ad Studio Unified Narration, Custom Product Clips & Locale-Aware Client Share Links
+- **Last completed:**
+  - **Shared & ORM Support (`packages/shared/src/ad-studio/site-scroll.ts`, `packages/firebase-orm-models/src/services/ad-studio-video.service.ts`):** Added optional `mediaKind?: 'scroll' | 'video'` on `AdStudioSiteScrollPage` / `AdStudioSiteScrollPageView`, and exported `updateAdStudioClipFingerprint` so ready silent scene clips can safely keep their validity across voice/narration/nikud edits.
+  - **Ad Studio Engine (`packages/ad-studio/src/site-scroll.ts`, `video-pipeline.ts`, `mcp-capabilities.test.ts`):** Added `syncVoiceoverClipFingerprints` (syncs only unmodified silent voiceover clips that matched their previous visual fingerprint; never resurrects stale clips or touches `on_screen` scenes), `upsertBriefSitePageClip` (uploads/normalizes custom mobile/gameplay MP4s + thumbnails with optional Hebrew vocalization onto `site_pages`), `removeBriefSitePage`, `readBriefSitePageScreenshot`, and updated `updateBriefSitePageNarration` to edit `title`, `voiceover`, `pronunciation`, and `durationSeconds` while preserving custom MP4 clips.
+  - **MCP Server v2.1.0 (`apps/api/src/mcp/`, `200` tools):** Bumped `SERVER_VERSION = '2.1.0'`; added `upload_ad_site_page_clip` and `get_ad_site_page_screenshot`; added `preserve_visual_clips` on `save_ad_script`, `set_ad_voice`, and `vocalize_ad_script`; updated `assemble_ad_video` docs + `unified_narration_segments` output for single-call Gemini 3.8 TTS narration; expanded `update_ad_site_pages` (`title`, `pronunciation`, `duration_seconds`, `keep_existing_video`, `remove_page_id`); added auto-detected & explicit `locale` on `create_ad_share_link` for the redesigned share UI; updated `mcp-prompts.ts` (`create_ad_campaign_from_url`) and `mcp-resources.ts` (`ad_studio_briefs`).
+  - **Docs & Web Portal (`docs/mcp/README.md`, `apps/web/messages/en.json`, `apps/web/messages/he.json`):** Updated developer portal & README to `v2.1.0` (`200` tools, `74` Ad Studio tools) with all new workflows, verified visually via headless Chromium on the live preview tunnel (`/he/developers/mcp`).
+  - **Verification:** `@growthos/shared build` & `test` (**94/94 files, 1,043 passed**); `@growthos/firebase-orm-models build`; `@growthos/ad-studio build` & `test` (**30 passed, 1 skipped, 281 passed**, including `mcp-capabilities.test.ts` 2/2); `apps/api` `tsc --noEmit` & targeted ESLint clean; `apps/api` Firestore-emulator MCP suite (**4/4 suites, 74/74 passed**: `mcp-tool-isolation.spec.ts`, `mcp-tool-description.spec.ts`, `mcp-ad-studio-tools.spec.ts`, `mcp.controller.e2e.spec.ts`); `apps/web` `hardcoded-strings.test.ts` & `mcp-docs-no-warehouse-copy.test.ts` (**4/4 passed**).
+- **In progress (exact stopping point):** Committed on `feat/unified-single-call-narration` (preview dev server + Cloudflare tunnel kept running for live inspection).
+- **Blocked + why:** none.
+- **Next step:** Review & merge PR #1560 to `main` / `master`; deploy only when explicitly requested.
+- **Waiting on human:** none.
+
 ## 2026-12-01 — Ad Studio: Unified Single-Call Video Narration
 - **Last completed:**
   - **Single-Call Unified TTS Narration (`packages/ad-studio/src/unified-narration.ts`, `tts.ts`, `video-pipeline.ts`, `site-scroll.ts`):** Eliminated cross-scene timbre/voice drift by removing per-clip/per-page TTS synthesis (`narrateClip`, `renderPageScrollWithOptionalNarration`) and instead generating the entire video's voice-over audio in **one single Gemini TTS API call** (`gemini-3.8-flash-tts`) during `assembleBriefVideo`.

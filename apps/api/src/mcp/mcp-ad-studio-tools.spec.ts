@@ -625,4 +625,147 @@ describe('Ad Studio MCP tools', () => {
     expect(feedbackReport.feedback.length).toBeGreaterThanOrEqual(1);
     expect(feedbackReport.report_markdown).toContain('interactive science games');
   });
+
+  it('uploads custom product clips, inspects screenshots, preserves visual clips on narration/voice edits, and auto-detects share link locale', async () => {
+    const mp4Bytes = Buffer.from([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x6d, 0x70, 0x34, 0x32, 0, 0, 0, 0]);
+    const validPng = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      'base64',
+    );
+    const prevStorage = createMemoryMediaStorage();
+    configureAdStudioRuntime({
+      mediaStorage: () => prevStorage,
+      normalizeVideo: async ({ bytes }) => bytes,
+    });
+
+    const prevAppUrl = process.env.GROWTHOS_WEB_APP_URL;
+    process.env.GROWTHOS_WEB_APP_URL = 'https://app.growthos.example';
+    try {
+      const agent = await setup(['mcp.read', 'ai.use', 'project.configure']);
+      const { ad } = await agent.json<{ ad: { id: string } }>('create_ad_brief', { ...BRIEF, language: 'he' });
+
+      // 1. Custom gameplay/product clip upload onto site_pages + Hebrew nikud vocalization
+      const uploaded = await agent.json<{
+        page: { id: string; title: string; mediaKind?: string; durationSeconds: number; voiceover: string; pronunciation?: string; selected: boolean };
+        site_pages?: unknown[];
+      }>('upload_ad_site_page_clip', {
+        brief_id: ad.id,
+        title: 'Space Fortress',
+        file_name: 'fortress-mobile.mp4',
+        video_base64: mp4Bytes.toString('base64'),
+        screenshot_base64: validPng.toString('base64'),
+        voiceover: PLAIN_WORD,
+        duration_seconds: 8,
+        selected: true,
+      });
+      expect(uploaded.page).toMatchObject({
+        title: 'Space Fortress',
+        mediaKind: 'video',
+        durationSeconds: 8,
+        voiceover: PLAIN_WORD,
+        pronunciation: VOCALIZED_WORD,
+        selected: true,
+      });
+
+      // 2. Visual inspection of site_pages screenshot
+      const inspected = await agent.call('get_ad_site_page_screenshot', { brief_id: ad.id, page_id: uploaded.page.id });
+      expect(inspected.isError).toBeUndefined();
+      expect(inspected.content[1]).toMatchObject({ type: 'image', mimeType: 'image/png' });
+
+      // 3. Updating metadata/narration preserves uploaded video and lets callers replace/remove entries
+      const updated = await agent.json<{
+        site_pages: { id: string; title: string; durationSeconds: number; mediaKind?: string; pronunciation?: string }[];
+      }>('update_ad_site_pages', {
+        brief_id: ad.id,
+        page_id: uploaded.page.id,
+        title: 'Space Fortress Gameplay',
+        voiceover: PLAIN_WORD,
+        pronunciation: `${VOCALIZED_WORD}!`,
+        duration_seconds: 6,
+      });
+      expect(updated.site_pages[0]).toMatchObject({
+        id: uploaded.page.id,
+        title: 'Space Fortress Gameplay',
+        durationSeconds: 6,
+        mediaKind: 'video',
+        pronunciation: `${VOCALIZED_WORD}!`,
+      });
+
+      const afterRemove = await agent.json<{ site_pages: unknown[] }>('update_ad_site_pages', {
+        brief_id: ad.id,
+        remove_page_id: uploaded.page.id,
+      });
+      expect(afterRemove.site_pages).toEqual([]);
+
+      // 4. preserve_visual_clips keeps ready silent voiceover clips valid on script, voice, and nikud changes,
+      // while still invalidating scenes whose visualPrompt changed or that use on_screen delivery.
+      await agent.json('set_ad_narration_mode', { brief_id: ad.id, mode: 'mixed' });
+      await agent.json('save_ad_script', {
+        brief_id: ad.id,
+        scenes: [
+          { id: 's1', duration_seconds: 5, visual_prompt: 'Classroom desk', voiceover: 'Line A', delivery: 'voiceover', on_screen_text: '' },
+          { id: 's2', duration_seconds: 5, visual_prompt: 'Math cards', voiceover: 'Line B', delivery: 'voiceover', on_screen_text: '' },
+          { id: 's3', duration_seconds: 5, visual_prompt: 'Presenter', voiceover: 'Line C', delivery: 'on_screen', on_screen_text: '' },
+        ],
+      });
+      for (const sceneId of ['s1', 's2', 's3']) {
+        await agent.json('manage_ad_scene_media', {
+          brief_id: ad.id,
+          action: 'upload_clip',
+          scene_id: sceneId,
+          file_name: `${sceneId}.mp4`,
+          media_base64: mp4Bytes.toString('base64'),
+        });
+      }
+
+      const preservedScenes = await agent.json<{ id: string; video_state: string }[]>('save_ad_script', {
+        brief_id: ad.id,
+        preserve_visual_clips: true,
+        scenes: [
+          { id: 's1', duration_seconds: 5, visual_prompt: 'Classroom desk', voiceover: PLAIN_WORD, delivery: 'voiceover', on_screen_text: '' },
+          { id: 's2', duration_seconds: 5, visual_prompt: 'Completely new visual', voiceover: 'Line B', delivery: 'voiceover', on_screen_text: '' },
+          { id: 's3', duration_seconds: 5, visual_prompt: 'Presenter', voiceover: 'Changed on camera line', delivery: 'on_screen', on_screen_text: '' },
+        ],
+      });
+      expect(preservedScenes.map((s) => ({ id: s.id, video_state: s.video_state }))).toEqual([
+        { id: 's1', video_state: 'ready' },
+        { id: 's2', video_state: 'out_of_date' },
+        { id: 's3', video_state: 'out_of_date' },
+      ]);
+
+      const voiceChanged = await agent.json<{ narrator_voice: unknown; synced_scene_ids?: string[] }>('set_ad_voice', {
+        brief_id: ad.id,
+        preset: 'man_energetic',
+        preserve_visual_clips: true,
+      });
+      expect(voiceChanged.narrator_voice).toEqual({ preset: 'man_energetic', description: null });
+      expect(voiceChanged.synced_scene_ids).toEqual(['s1']);
+
+      const vocalizedAfter = await agent.json<{ scenes: { id: string; video_state: string; pronunciation: string | null }[] }>('vocalize_ad_script', {
+        brief_id: ad.id,
+        scene_ids: ['s1'],
+        preserve_visual_clips: true,
+      });
+      expect(vocalizedAfter.scenes.find((s) => s.id === 's1')).toMatchObject({
+        video_state: 'ready',
+        pronunciation: VOCALIZED_WORD,
+      });
+
+      // 5. Share link auto-detects /he/ for Hebrew briefs and respects explicit locale override
+      const heShare = await agent.json<{ share_url: string | null }>('create_ad_share_link', { brief_ids: [ad.id] });
+      expect(heShare.share_url).toMatch(/^https:\/\/app\.growthos\.example\/he\/share\/ads\//);
+
+      const enShare = await agent.json<{ share_url: string | null }>('create_ad_share_link', { brief_ids: [ad.id], locale: 'en' });
+      expect(enShare.share_url).toMatch(/^https:\/\/app\.growthos\.example\/en\/share\/ads\//);
+
+      // 6. Permission enforcement for mcp.read-only caller on new tools
+      const readOnly = await setup(['mcp.read']);
+      expect((await readOnly.call('upload_ad_site_page_clip', { brief_id: ad.id, title: 'x', video_base64: mp4Bytes.toString('base64') })).isError).toBe(true);
+      expect((await readOnly.call('get_ad_site_page_screenshot', { brief_id: ad.id, page_id: 'missing' })).isError).toBe(true);
+    } finally {
+      if (prevAppUrl === undefined) delete process.env.GROWTHOS_WEB_APP_URL;
+      else process.env.GROWTHOS_WEB_APP_URL = prevAppUrl;
+      configureAdStudioRuntime({ mediaStorage: () => prevStorage });
+    }
+  });
 });
