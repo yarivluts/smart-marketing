@@ -43,6 +43,8 @@ export function RetryFailedPipelineMessagesButton({
       if (body.delivered > 0) {
         router.refresh();
       }
+    } catch {
+      setError(true);
     } finally {
       setSubmitting(false);
     }
