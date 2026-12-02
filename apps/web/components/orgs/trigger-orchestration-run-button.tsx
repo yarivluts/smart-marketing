@@ -15,20 +15,22 @@ export function TriggerOrchestrationRunButton({ orgId, projectId }: TriggerOrche
   const t = useTranslations('IngestHealth');
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'none' | 'failed' | 'offline'>('none');
 
   async function handleClick(): Promise<void> {
-    setError(false);
+    setError('none');
     setSubmitting(true);
     try {
       const response = await fetch(`/api/orgs/${orgId}/projects/${projectId}/ingest-health/trigger-orchestration-run`, {
         method: 'POST',
       });
       if (!response.ok) {
-        setError(true);
+        setError('failed');
         return;
       }
       router.refresh();
+    } catch {
+      setError('offline');
     } finally {
       setSubmitting(false);
     }
@@ -39,9 +41,9 @@ export function TriggerOrchestrationRunButton({ orgId, projectId }: TriggerOrche
       <Button type="button" variant="outline" size="sm" onClick={handleClick} disabled={submitting}>
         {t('orchestrationTriggerButton')}
       </Button>
-      {error ? (
+      {error !== 'none' ? (
         <p role="alert" className="text-xs text-destructive">
-          {t('orchestrationTriggerError')}
+          {error === 'offline' ? t('orchestrationTriggerOffline') : t('orchestrationTriggerError')}
         </p>
       ) : null}
     </div>

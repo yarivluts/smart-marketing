@@ -45,4 +45,17 @@ describe('TriggerOrchestrationRunButton', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't refresh your reports. Please try again.");
     expect(refresh).not.toHaveBeenCalled();
   });
+
+  it('says nothing was refreshed and to check the connection when the request cannot be sent', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderButton();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh now' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('were not refreshed');
+    expect(alert.textContent).toContain('internet connection');
+    expect(refresh).not.toHaveBeenCalled();
+    expect((screen.getByRole('button') as HTMLButtonElement).disabled).toBe(false);
+  });
 });
