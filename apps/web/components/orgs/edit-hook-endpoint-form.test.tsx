@@ -109,9 +109,23 @@ describe('EditHookEndpointForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save endpoint' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't save this endpoint. Please try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Nothing was changed: the data link was not saved. Check your internet connection and try again.',
+    );
     expect(refresh).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Name')).toBeInTheDocument();
+  });
+
+  it('says nothing was changed, and stays open, when the connection drops while saving', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderForm();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save endpoint' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was changed');
+    expect(refresh).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Save endpoint' })).toBeEnabled();
   });
 
   it('cancels back to the Edit button without submitting, discarding edits', () => {

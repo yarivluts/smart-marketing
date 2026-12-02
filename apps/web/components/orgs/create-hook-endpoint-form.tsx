@@ -28,7 +28,11 @@ export interface CreateHookEndpointFormProps {
 }
 
 /** Creates a new hook endpoint (KAN-53). Unlike an API key's raw secret, a `signature_mode: 'none'` endpoint's `hook_id` isn't one-way hashed — it stays visible in the list below any time an admin needs to re-copy the receive URL, so there is no "shown once" flow to build here. */
-export function CreateHookEndpointForm({ orgId, projectId, environments }: CreateHookEndpointFormProps): React.ReactElement {
+export function CreateHookEndpointForm({
+  orgId,
+  projectId,
+  environments,
+}: CreateHookEndpointFormProps): React.ReactElement {
   const t = useTranslations('Hooks');
   const tEnv = useTranslations('EnvBadge');
   const router = useRouter();
@@ -44,16 +48,22 @@ export function CreateHookEndpointForm({ orgId, projectId, environments }: Creat
     setError(false);
     setSubmitting(true);
     try {
-      const response = await fetch(`/api/orgs/${orgId}/projects/${projectId}/hook-endpoints`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name,
-          environmentId,
-          signatureMode,
-          signatureHeaderName: signatureMode === 'hmac_sha256' ? signatureHeaderName : undefined,
-        }),
-      });
+      let response: Response;
+      try {
+        response = await fetch(`/api/orgs/${orgId}/projects/${projectId}/hook-endpoints`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name,
+            environmentId,
+            signatureMode,
+            signatureHeaderName: signatureMode === 'hmac_sha256' ? signatureHeaderName : undefined,
+          }),
+        });
+      } catch {
+        setError(true);
+        return;
+      }
       if (!response.ok) {
         setError(true);
         return;
@@ -73,7 +83,12 @@ export function CreateHookEndpointForm({ orgId, projectId, environments }: Creat
         <label className="text-sm font-medium" htmlFor="hook-endpoint-name">
           {t('nameLabel')}
         </label>
-        <Input id="hook-endpoint-name" required value={name} onChange={(event) => setName(event.target.value)} />
+        <Input
+          id="hook-endpoint-name"
+          required
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
       </div>
 
       <div className="flex flex-col gap-1.5">

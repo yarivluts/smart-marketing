@@ -51,14 +51,24 @@ export function EditHookEndpointForm({
     setError(null);
     setSubmitting(true);
     try {
-      const response = await fetch(`/api/orgs/${orgId}/projects/${projectId}/hook-endpoints/${hookEndpointId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name,
-          signatureHeaderName: initialSignatureHeaderName !== undefined ? signatureHeaderName : undefined,
-        }),
-      });
+      let response: Response;
+      try {
+        response = await fetch(
+          `/api/orgs/${orgId}/projects/${projectId}/hook-endpoints/${hookEndpointId}`,
+          {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              name,
+              signatureHeaderName:
+                initialSignatureHeaderName !== undefined ? signatureHeaderName : undefined,
+            }),
+          },
+        );
+      } catch {
+        setError(t('editEndpointError'));
+        return;
+      }
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as { error?: string } | null;
         if (body?.error === 'missing_signature_header_name') {
@@ -86,7 +96,10 @@ export function EditHookEndpointForm({
   return (
     <form className="flex w-full flex-col gap-3" onSubmit={handleSubmit} noValidate>
       <div className="flex flex-col gap-1.5">
-        <label className="text-sm font-medium" htmlFor={`edit-hook-endpoint-name-${hookEndpointId}`}>
+        <label
+          className="text-sm font-medium"
+          htmlFor={`edit-hook-endpoint-name-${hookEndpointId}`}
+        >
           {t('nameLabel')}
         </label>
         <Input
@@ -98,7 +111,10 @@ export function EditHookEndpointForm({
       </div>
       {initialSignatureHeaderName !== undefined ? (
         <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium" htmlFor={`edit-hook-endpoint-signature-header-${hookEndpointId}`}>
+          <label
+            className="text-sm font-medium"
+            htmlFor={`edit-hook-endpoint-signature-header-${hookEndpointId}`}
+          >
             {t('signatureHeaderNameLabel')}
           </label>
           <Input
@@ -114,7 +130,12 @@ export function EditHookEndpointForm({
         <Button type="submit" disabled={submitting || name.trim().length === 0}>
           {t('saveEndpoint')}
         </Button>
-        <Button type="button" variant="outline" disabled={submitting} onClick={() => setEditing(false)}>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={submitting}
+          onClick={() => setEditing(false)}
+        >
           {t('cancelEditEndpoint')}
         </Button>
       </div>
