@@ -59,6 +59,9 @@ export function RepCollectionEntryControls({ orgId, projectId, entryId, orgPerso
       }
       router.refresh();
       return true;
+    } catch {
+      setError(t('actionOffline'));
+      return false;
     } finally {
       setPending(false);
     }
@@ -94,6 +97,8 @@ export function RepCollectionEntryControls({ orgId, projectId, entryId, orgPerso
         return;
       }
       router.refresh();
+    } catch {
+      setError(t('actionOffline'));
     } finally {
       setPending(false);
     }

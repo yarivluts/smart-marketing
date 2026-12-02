@@ -99,7 +99,7 @@ describe('RepCollectionEntryControls', () => {
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '0' } });
     fireEvent.blur(screen.getByLabelText('Amount'));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not update this entry. Please try again.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not update this entry. Nothing was changed, please try again.');
     expect(fetch).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Amount')).toHaveValue(500);
   });
@@ -145,7 +145,28 @@ describe('RepCollectionEntryControls', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete this entry. Please try again.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete this entry. Nothing was deleted, please try again.');
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('says nothing was changed when the connection drops during a delete', async () => {
+    vi.mocked(window.confirm).mockReturnValue(true);
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderControls();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('nothing was changed. Check your internet connection');
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('says nothing was changed when the connection drops while picking a rep', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderControls();
+
+    fireEvent.change(screen.getByLabelText('Rep'), { target: { value: 'person-1' } });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('nothing was changed. Check your internet connection');
     expect(refresh).not.toHaveBeenCalled();
   });
 });
