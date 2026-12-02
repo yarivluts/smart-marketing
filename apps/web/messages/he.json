@@ -1364,6 +1364,7 @@
     "orchestrationHeading": "רענון הדוחות",
     "orchestrationTriggerButton": "רענון עכשיו",
     "orchestrationTriggerError": "לא ניתן היה לרענן את הדוחות. נסו שוב.",
+    "orchestrationTriggerOffline": "לא הצלחנו להגיע ל-GrowthOS, ולכן הדוחות לא רועננו. בדקו את החיבור לאינטרנט ונסו שוב.",
     "orchestrationFreshnessHeading": "עדכניות מהרצות שהופעלו כאן",
     "orchestrationFreshnessRow": "{table}: {count} שורות · נחתו לאחרונה {freshness}",
     "orchestrationNeverLanded": "מעולם לא",

@@ -1364,6 +1364,7 @@
     "orchestrationHeading": "Refresh your reports",
     "orchestrationTriggerButton": "Refresh now",
     "orchestrationTriggerError": "Couldn't refresh your reports. Please try again.",
+    "orchestrationTriggerOffline": "We could not reach GrowthOS, so your reports were not refreshed. Check your internet connection and try again.",
     "orchestrationFreshnessHeading": "Freshness from runs started here",
     "orchestrationFreshnessRow": "{table}: {count} rows · last landed {freshness}",
     "orchestrationNeverLanded": "never",
