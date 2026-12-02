@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { AutomationActionModel, AutomationTargetStateModel } from '@growthos/firebase-orm-models';
-import { ACTION_LIFECYCLE_EDGES, countActionsByStatus, findCampaignDraftForTarget, toAutomationActionView, toAutomationTargetView } from './automation-view';
+import { createTranslator } from 'next-intl';
+import en from '../../messages/en.json';
+import he from '../../messages/he.json';
+import { ACTION_LIFECYCLE_EDGES, countActionsByStatus, diffValueText, findCampaignDraftForTarget, toAutomationActionView, toAutomationTargetView } from './automation-view';
 
 function action(overrides: Partial<AutomationActionModel> & Pick<AutomationActionModel, 'id'>): AutomationActionModel {
   return {
@@ -38,7 +41,7 @@ describe('toAutomationActionView / formatDiffValue (KAN-73)', () => {
     );
 
     const entry = view.diffEntries.find((candidate) => candidate.key === 'campaignDraft');
-    expect(entry?.after).toBe('"Winning Themes" ($25/day, 2 ad group(s))');
+    expect(entry?.after).toEqual({ kind: 'campaignDraftSummary', name: 'Winning Themes', dailyBudgetUsd: '25', platform: 'google_ads', groupCount: 2 });
   });
 
   it('summarizes a Meta campaignDraft with its ad set count, distinct from the Google Ads shape', () => {
@@ -58,7 +61,7 @@ describe('toAutomationActionView / formatDiffValue (KAN-73)', () => {
     );
 
     const entry = view.diffEntries.find((candidate) => candidate.key === 'campaignDraft');
-    expect(entry?.after).toBe('"Summer Sale" ($40/day, Meta, 1 ad set(s))');
+    expect(entry?.after).toEqual({ kind: 'campaignDraftSummary', name: 'Summer Sale', dailyBudgetUsd: '40', platform: 'meta', groupCount: 1 });
   });
 
   it('does not report 0 ad group(s) for a Meta draft (the pre-KAN-73 degradation this branch replaces)', () => {
@@ -78,8 +81,7 @@ describe('toAutomationActionView / formatDiffValue (KAN-73)', () => {
     );
 
     const entry = view.diffEntries.find((candidate) => candidate.key === 'campaignDraft');
-    expect(entry?.after).not.toContain('ad group');
-    expect(entry?.after).toBe('"Fall Sale" ($10/day, Meta, 3 ad set(s))');
+    expect(entry?.after).toMatchObject({ platform: 'meta', groupCount: 3 });
   });
 
   it('renders plain diff values (dailyBudgetUsd) unchanged', () => {
@@ -314,5 +316,34 @@ describe('action lifecycle graph', () => {
       reached.add(to);
     }
     expect(reached.size).toBe(9);
+  });
+});
+
+describe('diffValueText', () => {
+  const summary = (platform: 'meta' | 'google_ads', groupCount: number) =>
+    ({ kind: 'campaignDraftSummary', name: 'Summer Sale', dailyBudgetUsd: '40', platform, groupCount }) as const;
+  const translator = (locale: 'en' | 'he') => {
+    const t = createTranslator({ locale, messages: locale === 'en' ? en : he, namespace: 'Automation' });
+    return (key: string, values?: Record<string, string | number>) => t(key as never, values as never);
+  };
+
+  it('words a Google draft in plain English without "ad group(s)"', () => {
+    expect(diffValueText(summary('google_ads', 2), translator('en'))).toBe('"Summer Sale" ($40 a day, 2 groups of ads)');
+  });
+
+  it('words a Meta draft with Facebook and Instagram and a singular count', () => {
+    expect(diffValueText(summary('meta', 1), translator('en'))).toBe('"Summer Sale" ($40 a day, Facebook and Instagram, 1 audience group)');
+  });
+
+  it('words the draft in Hebrew for the Hebrew page', () => {
+    const text = diffValueText(summary('meta', 3), translator('he'));
+    expect(text).toBe(
+      createTranslator({ locale: 'he', messages: he, namespace: 'Automation' })('diffCampaignDraftMeta', { name: 'Summer Sale', budget: '40', count: 3 }),
+    );
+    expect(text).not.toMatch(/ad set|Facebook|group/);
+  });
+
+  it('shows every other value as it is', () => {
+    expect(diffValueText(150, translator('en'))).toBe('150');
   });
 });

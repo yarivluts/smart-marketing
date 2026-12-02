@@ -1,6 +1,6 @@
 'use client';
 
-import { actionStatusLabelKey, diffFieldLabelKey } from '@/lib/orgs/automation-view';
+import { actionStatusLabelKey, diffFieldLabelKey, diffValueText } from '@/lib/orgs/automation-view';
 import React, { useState, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
@@ -429,11 +429,11 @@ export function AutomationHubDashboard({
                             <span className="rounded bg-success/10 px-1 text-[10px] font-semibold uppercase text-success">{t('diffNewBadge')}</span>
                           ) : (
                             <>
-                              <span className="line-through text-muted-foreground" dir="ltr">{String(diff.before)}</span>
+                              <span className="line-through text-muted-foreground" dir="ltr">{diffValueText(diff.before, t)}</span>
                               <span aria-hidden="true" className="inline-block rtl:rotate-180">{'→'}</span>
                             </>
                           )}
-                          <span className="font-bold text-foreground" dir="ltr">{String(diff.after)}</span>
+                          <span className="font-bold text-foreground" dir="ltr">{diffValueText(diff.after, t)}</span>
                         </span>
                       ))}
                     </div>

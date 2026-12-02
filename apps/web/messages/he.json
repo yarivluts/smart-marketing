@@ -3238,6 +3238,8 @@
     "actionsEmptyNote": "עדיין לא הוצעו פעולות אוטומציה עבור פרויקט זה.",
     "diffFieldDailyBudgetUsd": "תקציב יומי",
     "diffFieldCampaignDraft": "טיוטת מודעה",
+    "diffCampaignDraftGoogle": "\"{name}\" (${budget} ליום, {count, plural, one {קבוצת מודעות אחת} other {# קבוצות מודעות}})",
+    "diffCampaignDraftMeta": "\"{name}\" (${budget} ליום, פייסבוק ואינסטגרם, {count, plural, one {קבוצת קהל אחת} other {# קבוצות קהל}})",
     "diffFieldCampaignStatus": "סטטוס מודעה",
     "diffFieldAdGroupResourceName": "קבוצת מודעות",
     "diffFieldAddKeywords": "מילות מפתח שנוספו",
