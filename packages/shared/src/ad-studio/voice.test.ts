@@ -71,6 +71,12 @@ describe('the narrator voice of an ad', () => {
     expect(manEnergeticStyle).toContain('steady, natural, well-paced tempo');
     expect(manEnergeticStyle).not.toContain('brisk');
     expect(ttsNarrationStyle(null, 'English')).toMatch(/^Warm, enthusiastic/);
+    expect(
+      ttsNarrationStyle({ preset: 'custom', description: 'a warm male course creator with varied conversational pacing' }, 'Hebrew'),
+    ).toBe('Natural, authentic narration in Hebrew: a warm male course creator with varied conversational pacing. Clear enunciation and natural phrasing.');
+    expect(ttsNarrationStyle({ preset: 'custom', description: '   ' }, 'Hebrew')).toBe(
+      'Warm, enthusiastic, lively and clear video ad narration in Hebrew, at a lively, natural, engaging pace with clear enunciation and crisp transitions.',
+    );
   });
 
   it('makes narrated clips out of date when the voice changes, and leaves silent scenes and earlier clips alone', () => {
