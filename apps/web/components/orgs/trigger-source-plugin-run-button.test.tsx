@@ -67,6 +67,19 @@ describe('TriggerSourcePluginRunButton', () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
+  it('says the sync did not start and to check the connection when the request cannot be sent', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderButton();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Run now' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'We could not reach GrowthOS, so the sync did not start. Check your internet connection and try again.',
+    );
+    expect(refresh).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Run now' })).toBeEnabled();
+  });
+
   it('shows a fallback message and no button when the project has no environments', () => {
     renderButton([]);
     expect(screen.getByText('This project has no data space yet. Open the project settings to add one.')).toBeInTheDocument();

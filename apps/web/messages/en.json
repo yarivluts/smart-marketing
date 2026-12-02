@@ -2423,6 +2423,7 @@
     "sourceRunEnvironmentLabel": "Environment",
     "sourceRunButton": "Run now",
     "sourceRunError": "Couldn't trigger a sync run. Please try again.",
+    "sourceRunOffline": "We could not reach GrowthOS, so the sync did not start. Check your internet connection and try again.",
     "sourceRunNoEnvironments": "This project has no data space yet. Open the project settings to add one.",
     "sourceRunHistoryHeading": "Run history",
     "sourceRunNoRuns": "No sync runs yet.",

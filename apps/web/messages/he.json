@@ -2423,6 +2423,7 @@
     "sourceRunEnvironmentLabel": "סביבה",
     "sourceRunButton": "הרץ עכשיו",
     "sourceRunError": "לא ניתן היה להפעיל ריצת סנכרון. נסו שוב.",
+    "sourceRunOffline": "לא הצלחנו להגיע ל-GrowthOS, ולכן הסנכרון לא התחיל. בדקו את החיבור לאינטרנט ונסו שוב.",
     "sourceRunNoEnvironments": "עדיין אין מרחב נתונים בפרויקט זה. פתחו את הגדרות הפרויקט כדי להוסיף.",
     "sourceRunHistoryHeading": "היסטוריית ריצות",
     "sourceRunNoRuns": "עדיין אין ריצות סנכרון.",
