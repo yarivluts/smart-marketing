@@ -56,6 +56,22 @@ describe('AdFromSite', () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it('answers an email or a plain word at once, and clears the message when the person types again', () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    renderWithIntl(<AdFromSite orgId="o" projectId="p" studioHref="/s" defaultSiteUrl={null} />, { locale: 'he' });
+    const box = screen.getByLabelText(he.label);
+    fireEvent.change(box, { target: { value: 'dana@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: he.submit }));
+    expect(screen.getByRole('alert')).toHaveTextContent(he.reasons.email);
+    fireEvent.change(box, { target: { value: 'my shop' } });
+    fireEvent.click(screen.getByRole('button', { name: he.submit }));
+    expect(screen.getByRole('alert')).toHaveTextContent(he.reasons.invalid_url);
+    expect(fetchMock).not.toHaveBeenCalled();
+    fireEvent.change(box, { target: { value: 'easysign.co.il' } });
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('turns every engine reason into one a person can act on', () => {
     expect(fromSiteReason('site_blocked_url')).toBe('blocked');
     expect(fromSiteReason('site_empty_page')).toBe('unreadable');
