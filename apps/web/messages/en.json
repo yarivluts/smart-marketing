@@ -3238,6 +3238,8 @@
     "actionsEmptyNote": "No automation actions proposed for this project yet.",
     "diffFieldDailyBudgetUsd": "Daily budget",
     "diffFieldCampaignDraft": "Ad draft",
+    "diffCampaignDraftGoogle": "\"{name}\" (${budget} a day, {count, plural, one {# group of ads} other {# groups of ads}})",
+    "diffCampaignDraftMeta": "\"{name}\" (${budget} a day, Facebook and Instagram, {count, plural, one {# audience group} other {# audience groups}})",
     "diffFieldCampaignStatus": "Ad status",
     "diffFieldAdGroupResourceName": "Group of ads",
     "diffFieldAddKeywords": "Keywords added",

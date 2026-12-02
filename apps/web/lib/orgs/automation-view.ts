@@ -232,13 +232,39 @@ function formatDiffValue(key: string, value: unknown): unknown {
     return value;
   }
   const draft = value as { campaignName?: unknown; dailyBudgetUsd?: unknown; platform?: unknown; adGroups?: unknown[]; adSets?: unknown[] };
-  const nameAndBudget = `"${String(draft.campaignName)}" ($${String(draft.dailyBudgetUsd)}/day`;
-  if (draft.platform === 'meta') {
-    const adSetCount = Array.isArray(draft.adSets) ? draft.adSets.length : 0;
-    return `${nameAndBudget}, Meta, ${adSetCount} ad set(s))`;
+  const groups = draft.platform === 'meta' ? draft.adSets : draft.adGroups;
+  const summary: CampaignDraftDiffSummary = {
+    kind: 'campaignDraftSummary',
+    name: String(draft.campaignName),
+    dailyBudgetUsd: String(draft.dailyBudgetUsd),
+    platform: draft.platform === 'meta' ? 'meta' : 'google_ads',
+    groupCount: Array.isArray(groups) ? groups.length : 0,
+  };
+  return summary;
+}
+
+/** A campaign draft's before/after value as data, not a sentence: the wording (and the plain names for ad groups and ad sets) belongs in the translation files so the page language is respected. */
+export interface CampaignDraftDiffSummary {
+  kind: 'campaignDraftSummary';
+  name: string;
+  dailyBudgetUsd: string;
+  platform: 'meta' | 'google_ads';
+  groupCount: number;
+}
+
+type DiffTranslator = (key: string, values?: Record<string, string | number>) => string;
+
+/** The text a person sees for one side of a diff row: a campaign draft summary is worded in the page language, everything else is shown as it is. */
+export function diffValueText(value: unknown, t: DiffTranslator): string {
+  if (typeof value === 'object' && value !== null && (value as { kind?: unknown }).kind === 'campaignDraftSummary') {
+    const draft = value as CampaignDraftDiffSummary;
+    return t(draft.platform === 'meta' ? 'diffCampaignDraftMeta' : 'diffCampaignDraftGoogle', {
+      name: draft.name,
+      budget: draft.dailyBudgetUsd,
+      count: draft.groupCount,
+    });
   }
-  const adGroupCount = Array.isArray(draft.adGroups) ? draft.adGroups.length : 0;
-  return `${nameAndBudget}, ${adGroupCount} ad group(s))`;
+  return String(value);
 }
 
 function toDiffEntries(before: Record<string, unknown>, after: Record<string, unknown>): AutomationActionDiffEntry[] {

@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { actionStatusLabelKey, diffFieldLabelKey, violationLabelKey, type AutomationActionView } from '@/lib/orgs/automation-view';
+import { actionStatusLabelKey, diffFieldLabelKey, diffValueText, violationLabelKey, type AutomationActionView } from '@/lib/orgs/automation-view';
 
 export interface AutomationActionListProps {
   orgId: string;
@@ -129,11 +129,11 @@ export function AutomationActionList({ orgId, projectId, actions, canApprove, ca
                 <li key={entry.key}>
                   {/* A field with no previous value (a new campaign draft) is new, not "undefined -> x". */}
                   {entry.before === undefined || entry.before === null
-                    ? t('diffRowLineNew', { label: labelKey ? t(labelKey) : entry.key, after: String(entry.after) })
+                    ? t('diffRowLineNew', { label: labelKey ? t(labelKey) : entry.key, after: diffValueText(entry.after, t) })
                     : t('diffRowLine', {
                         label: labelKey ? t(labelKey) : entry.key,
-                        before: String(entry.before),
-                        after: String(entry.after),
+                        before: diffValueText(entry.before, t),
+                        after: diffValueText(entry.after, t),
                       })}
                 </li>
               );
