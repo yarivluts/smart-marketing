@@ -1162,6 +1162,7 @@
     "touchpointSchemaSetupError": "Could not save this, and nothing was changed. Check your internet connection and try again.",
     "syncMartsButton": "Refresh report data",
     "syncMartsError": "Could not refresh the report data. Please try again.",
+    "syncMartsOffline": "We could not reach GrowthOS, so the report data was not refreshed. Check your internet connection and try again.",
     "syncMartsNotConfigured": "Report storage is not set up on our side yet. Please contact GrowthOS support.",
     "syncMartsDone": "{count, plural, one {# view synced.} other {# views synced.}}",
     "syncMartsSchemaError": "{schemaName}: {message}",
