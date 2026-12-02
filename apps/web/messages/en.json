@@ -5668,6 +5668,7 @@
       "or": "Or write the ad yourself",
       "reasons": {
         "invalid_url": "Enter your website address, for example easysign.co.il.",
+        "email": "That looks like an email address. Enter your website instead, for example easysign.co.il.",
         "nothing_found": "The site was read, but the AI could not tell what it sells. Try the page that describes your product, or write the ad yourself.",
         "blocked": "That address is not a public website page, so we could not read it. Enter your website address, for example easysign.co.il.",
         "unreachable": "The site did not answer. Check the address and try again.",

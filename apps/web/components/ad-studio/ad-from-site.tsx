@@ -3,8 +3,12 @@
 import * as React from 'react';
 import { useTranslations } from 'next-intl';
 import { Globe, Loader2, Sparkles } from 'lucide-react';
+import { normalizeSiteUrl } from '@growthos/shared';
 import { useRouter } from '@/i18n/navigation';
 import { useAdStudioErrorMessage, type AdStudioApiError } from './use-ad-studio-error';
+
+/** An email typed where the website goes (the same check Growth Pilot makes). */
+const EMAIL_PATTERN = /^(mailto:)?[^\s@/]+@[^\s@/]+\.[^\s@/]+$/i;
 
 export interface AdFromSiteProps {
   orgId: string;
@@ -39,6 +43,15 @@ export function AdFromSite({ orgId, projectId, studioHref, defaultSiteUrl }: AdF
   async function submit(event: React.FormEvent): Promise<void> {
     event.preventDefault();
     if (!siteUrl.trim()) {
+      setError(t('reasons.invalid_url'));
+      return;
+    }
+    // Answered at once, without waiting for the AI: an email or a plain word is not a website.
+    if (EMAIL_PATTERN.test(siteUrl.trim())) {
+      setError(t('reasons.email'));
+      return;
+    }
+    if (!normalizeSiteUrl(siteUrl)) {
       setError(t('reasons.invalid_url'));
       return;
     }
@@ -88,7 +101,10 @@ export function AdFromSite({ orgId, projectId, studioHref, defaultSiteUrl }: AdF
             spellCheck={false}
             dir="ltr"
             value={siteUrl}
-            onChange={(event) => setSiteUrl(event.target.value)}
+            onChange={(event) => {
+              setSiteUrl(event.target.value);
+              setError(null);
+            }}
             placeholder="example.com"
             disabled={pending}
             aria-invalid={error ? true : undefined}
