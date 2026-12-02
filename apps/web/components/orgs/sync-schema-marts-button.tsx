@@ -12,6 +12,7 @@ export interface SyncSchemaMartsButtonProps {
 type SyncState =
   | { kind: 'idle' }
   | { kind: 'error' }
+  | { kind: 'offline' }
   | { kind: 'not_configured' }
   | { kind: 'done'; syncedCount: number; errors: { schemaName: string; message: string }[] };
 
@@ -41,6 +42,8 @@ export function SyncSchemaMartsButton({ orgId, projectId }: SyncSchemaMartsButto
         return;
       }
       setState({ kind: 'done', syncedCount: body.synced.length, errors: body.errors });
+    } catch {
+      setState({ kind: 'offline' });
     } finally {
       setSubmitting(false);
     }
@@ -54,6 +57,11 @@ export function SyncSchemaMartsButton({ orgId, projectId }: SyncSchemaMartsButto
       {state.kind === 'error' ? (
         <p role="alert" className="text-xs text-destructive">
           {t('syncMartsError')}
+        </p>
+      ) : null}
+      {state.kind === 'offline' ? (
+        <p role="alert" className="text-xs text-destructive">
+          {t('syncMartsOffline')}
         </p>
       ) : null}
       {state.kind === 'not_configured' ? <p className="text-xs text-muted-foreground">{t('syncMartsNotConfigured')}</p> : null}

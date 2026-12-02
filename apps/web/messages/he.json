@@ -1162,6 +1162,7 @@
     "touchpointSchemaSetupError": "לא הצלחנו לשמור, ושום דבר לא השתנה. בדקו את החיבור לאינטרנט ונסו שוב.",
     "syncMartsButton": "רענון נתוני הדוחות",
     "syncMartsError": "לא ניתן היה לרענן את נתוני הדוחות. נסו שוב.",
+    "syncMartsOffline": "לא הצלחנו להגיע ל-GrowthOS, ולכן נתוני הדוחות לא רועננו. בדקו את החיבור לאינטרנט ונסו שוב.",
     "syncMartsNotConfigured": "אחסון הדוחות עדיין לא הוגדר אצלנו. אפשר לפנות לתמיכה של GrowthOS.",
     "syncMartsDone": "{count, plural, one {תצוגה אחת סונכרנה.} other {# תצוגות סונכרנו.}}",
     "syncMartsSchemaError": "{schemaName}: {message}",
