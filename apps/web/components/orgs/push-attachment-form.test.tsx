@@ -15,7 +15,7 @@ function renderForm(): void {
     <NextIntlClientProvider locale="en" messages={messages}>
       <PushAttachmentForm
         orgId="org-1"
-        resourceKind="connection"
+        resourceKind="template"
         resourceId="res-1"
         projects={[{ id: 'p1', name: 'Shop' }]}
       />
