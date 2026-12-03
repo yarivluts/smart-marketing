@@ -345,7 +345,7 @@
     "emptyHint": "An organization is the home for your business. Create one, then type your website and GrowthOS does the marketing work while you approve.",
     "cardProjects": "Projects",
     "cardMembers": "Active members",
-    "pendingInvitesDescription": "Organizations that asked you to join. Open one to accept or decline.",
+    "pendingInvitesDescription": "Organizations that asked you to join. Open one to join it. If you do not want to join, just leave it - nothing happens.",
     "cardMoreProjects": "+{count} more"
   },
   "NewOrgPage": {

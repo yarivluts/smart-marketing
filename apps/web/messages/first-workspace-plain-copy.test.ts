@@ -15,4 +15,11 @@ describe('first sign-in copy for a newcomer', () => {
     expect(he.Auth.genericError).not.toContain('אותך');
     expect(he.Auth.tokenSignInPending).toBe('מחברים אתכם...');
   });
+
+  it('does not promise a decline button that the invite page does not have', () => {
+    expect(en.OrgsPage.pendingInvitesDescription).not.toMatch(/decline/i);
+    expect(en.OrgsPage.pendingInvitesDescription).toMatch(/nothing happens/i);
+    expect(he.OrgsPage.pendingInvitesDescription).not.toContain('לדחות');
+    expect(he.OrgsPage.pendingInvitesDescription).toContain('לא יקרה כלום');
+  });
 });
