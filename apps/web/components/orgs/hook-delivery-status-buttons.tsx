@@ -32,6 +32,8 @@ export function HookDeliveryStatusButtons({ orgId, projectId, hookDeliveryId }: 
         return;
       }
       router.refresh();
+    } catch {
+      setError(true);
     } finally {
       setSubmitting(false);
     }
