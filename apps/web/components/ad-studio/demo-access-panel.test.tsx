@@ -146,3 +146,19 @@ describe('DemoAccessPanel save failure', () => {
     await waitFor(() => expect(screen.getByText(/nothing was changed\. Check your internet connection/)).toBeInTheDocument());
   });
 });
+
+describe('DemoAccessPanel recording failure', () => {
+  const access = { loginUrl: 'https://app.example.com/login', username: 'a@b.co', hasPassword: true, notes: '', lastChangedOn: null };
+  it('says the recording did not start and to check the connection when the request fails', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
+    renderWithIntl(<DemoAccessPanel orgId="o" projectId="p" access={access} canEdit recordings={[]} recordingAvailable />, { locale: 'en' });
+    fireEvent.click(screen.getByTestId('ad-studio-demo-record'));
+    await waitFor(() => expect(screen.getByText(/did not start, and nothing was changed\. Check your internet connection/)).toBeInTheDocument());
+  });
+  it('tells people to try again tomorrow when the daily limit is reached', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'quota_exceeded' }), { status: 429 })));
+    renderWithIntl(<DemoAccessPanel orgId="o" projectId="p" access={access} canEdit recordings={[]} recordingAvailable />, { locale: 'en' });
+    fireEvent.click(screen.getByTestId('ad-studio-demo-record'));
+    await waitFor(() => expect(screen.getByText(/nothing was recorded\. Try again tomorrow/)).toBeInTheDocument());
+  });
+});

@@ -5766,8 +5766,8 @@
         "no_demo_access": "Add the trial access first.",
         "already_recording": "A recording is already running.",
         "not_set_up": "Recording is not available yet. This is a problem on our side, not yours. Please contact GrowthOS support.",
-        "quota_exceeded": "Today's AI limit is reached.",
-        "generic": "Could not record. Try again."
+        "quota_exceeded": "Today's AI limit is reached, so nothing was recorded. Try again tomorrow.",
+        "generic": "The recording did not start, and nothing was changed. Check your internet connection and try again."
       },
       "publicSiteLabel": "Public site — scan without signing in",
       "publicSiteHint": "Leave login details out if visitors can browse your site or landing pages without a password.",
