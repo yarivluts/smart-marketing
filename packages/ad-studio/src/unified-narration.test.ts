@@ -136,5 +136,24 @@ describe('unified narration helpers', () => {
     expect(mixedFallback).toHaveLength(2);
     expect(mixedFallback[0]).toEqual({ audioStart: 0, audioEnd: 4, timelineStart: 0, slotSeconds: 4.75 });
     expect(mixedFallback[1]).toEqual({ audioStart: 4, audioEnd: 8, timelineStart: 8.5, slotSeconds: 6 });
+
+    const liveContinuous = buildUnifiedPlacements({
+      timeline,
+      voiceoverIndices: [0, 1, 2],
+      segmentation: {
+        mode: 'segmented',
+        totalAudioSeconds: 13.8,
+        slices: [
+          { startSeconds: 0.1, endSeconds: 4.5 },
+          { startSeconds: 4.6, endSeconds: 8.9 },
+          { startSeconds: 9.0, endSeconds: 13.6 },
+        ],
+      },
+      fallbackAudioSeconds: 13.8,
+      hasNonVoiceoverAudio: false,
+      spokenTexts: ['One', 'Two', 'Three'],
+      continuousOnly: true,
+    });
+    expect(liveContinuous).toEqual([{ audioStart: 0, audioEnd: 13.8, timelineStart: 0, slotSeconds: 14.5 }]);
   });
 });

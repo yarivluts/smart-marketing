@@ -338,11 +338,13 @@ export function buildUnifiedPlacements(params: {
   fallbackAudioSeconds: number;
   hasNonVoiceoverAudio: boolean;
   spokenTexts: readonly string[];
+  /** When true (e.g. Gemini Live continuous stream without `<long pause>` markers), keep whole-ad continuous playback when all segments are muted voice-over. */
+  continuousOnly?: boolean;
 }): UnifiedNarrationPlacement[] {
-  const { timeline, voiceoverIndices, segmentation, fallbackAudioSeconds, hasNonVoiceoverAudio, spokenTexts } = params;
+  const { timeline, voiceoverIndices, segmentation, fallbackAudioSeconds, hasNonVoiceoverAudio, spokenTexts, continuousOnly } = params;
   if (voiceoverIndices.length === 0 || timeline.length === 0) return [];
 
-  if (segmentation.mode === 'segmented' && segmentation.slices.length === voiceoverIndices.length) {
+  if (!(continuousOnly && !hasNonVoiceoverAudio) && segmentation.mode === 'segmented' && segmentation.slices.length === voiceoverIndices.length) {
     return voiceoverIndices.map((segIdx, k) => {
       const slot = timeline[segIdx]!;
       const slice = segmentation.slices[k]!;

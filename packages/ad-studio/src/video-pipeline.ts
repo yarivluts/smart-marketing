@@ -103,7 +103,7 @@ import {
   detectUnifiedNarrationSegments,
   estimateScrollClipSeconds,
 } from './unified-narration';
-import { resolveAdStudioTts, type AdStudioTts } from './tts';
+import { isGeminiLiveSpeechModel, resolveAdStudioTts, type AdStudioTts } from './tts';
 import { brandStripLayer } from './ad-typography';
 import { resolveAdBrandMark } from './brand';
 
@@ -1119,6 +1119,7 @@ export async function assembleBriefVideo(
         fallbackAudioSeconds,
         hasNonVoiceoverAudio,
         spokenTexts,
+        continuousOnly: Boolean(deps.tts && isGeminiLiveSpeechModel(deps.tts.model)),
       });
       const runtime = adStudioRuntime();
       if (runtime.mixUnifiedNarration) {
