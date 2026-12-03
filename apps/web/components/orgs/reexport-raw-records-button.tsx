@@ -41,6 +41,8 @@ export function ReexportRawRecordsButton({ orgId, projectId }: ReexportRawRecord
         return;
       }
       setResult((await response.json()) as ReexportResponse);
+    } catch {
+      setError(t('reexportOffline'));
     } finally {
       setSubmitting(false);
     }
