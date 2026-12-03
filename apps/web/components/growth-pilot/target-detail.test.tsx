@@ -107,6 +107,10 @@ describe('GrowthTargetDetail', () => {
     expect(en.GrowthPilot.detail.states.declinedLive).toMatch(/your Facebook and Instagram ad account/);
     expect(en.GrowthPilot.detail.states.declinedLive).not.toMatch(/ad tool/);
     expect(en.GrowthPilot.detail.states.declinedPublished).toMatch(/Nothing was sent/);
+    expect(en.GrowthPilot.detail.states.declinedPublished).toMatch(/Changed your mind\? Open the ads in the Ad Studio/);
+    const rejectedTail = heMessages.GrowthPilot.publish.status.rejected.split('? ')[1];
+    expect(rejectedTail).toBeTruthy();
+    expect(heMessages.GrowthPilot.detail.states.declinedPublished).toContain(rejectedTail);
     expect(heMessages.GrowthPilot.detail.states.declinedLive).not.toBe(en.GrowthPilot.detail.states.declinedLive);
     expect(heMessages.GrowthPilot.detail.states.declinedPublished).not.toBe(en.GrowthPilot.detail.states.declinedPublished);
   });

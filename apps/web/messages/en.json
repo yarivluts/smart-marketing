@@ -6747,7 +6747,7 @@
         "failedWhy": "Did not work: {reason}",
         "declined": "You said no",
         "declinedOther": "You said no. Nothing was changed and no money is spent.",
-        "declinedPublished": "You said no. Nothing was sent to Facebook or Instagram.",
+        "declinedPublished": "You said no. Nothing was sent to Facebook or Instagram. Changed your mind? Open the ads in the Ad Studio and publish them from there.",
         "declinedLive": "You said no. The ads stay off, so no money is spent. When you want them on, you can turn them on yourself in your Facebook and Instagram ad account.",
         "not_started": "Not started yet",
         "skipped": "Not needed for this item"
