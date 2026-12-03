@@ -118,7 +118,7 @@ describe('CampaignStatusToggle', () => {
     });
   });
 
-  it('undo that fails keeps the real state and says the campaign stays as it was', async () => {
+  it('undo that fails keeps the real state and says the ad stays as it was, in plain words', async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce({
@@ -144,7 +144,8 @@ describe('CampaignStatusToggle', () => {
     fireEvent.click(undo);
 
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent(/stays as it was/i);
+      expect(screen.getByRole('alert')).toHaveTextContent(/The ad stays as it was/);
+      expect(screen.getByRole('alert')).not.toHaveTextContent(/campaign/i);
     });
     expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'false');
     expect(mockRefresh).toHaveBeenCalledTimes(1);
