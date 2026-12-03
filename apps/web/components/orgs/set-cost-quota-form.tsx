@@ -45,6 +45,8 @@ export function SetCostQuotaForm({ orgId, projectId, dailyQueryLimit, labels }: 
         return;
       }
       router.refresh();
+    } catch {
+      setError(t('setQuotaErrorNetwork'));
     } finally {
       setSubmitting(false);
     }

@@ -56,7 +56,20 @@ describe('SetCostQuotaForm', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Save limit' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't save the limit. Please try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't save the limit. Nothing was changed - please try again.");
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('says nothing was changed when the connection drops', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderForm();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save limit' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Couldn't reach GrowthOS, so nothing was changed. Check your internet connection and try again.",
+    );
+    expect(refresh).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Save limit' })).toBeEnabled();
   });
 });
