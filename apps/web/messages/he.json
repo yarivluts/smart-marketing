@@ -2836,7 +2836,7 @@
     "memberCountQuotaExceeded": "לא ניתן לספור את האנשים כרגע - המכסה היומית לבדיקת הנתונים נוצלה במלואה. נסו שוב מחר.",
     "memberCountError": "ספירת חברים אינה זמינה",
     "viewMembers": "הציגו חברים",
-    "hideMembers": "הסתר חברים",
+    "hideMembers": "הסתירו חברים",
     "membersEmpty": "אין עדיין חברים התואמים לקבוצה זו.",
     "membersNotConfigured": "החברים אינם זמינים (הנתונים שלכם עדיין לא מחוברים)",
     "membersQuotaExceeded": "לא ניתן להציג את האנשים כרגע - המכסה היומית לבדיקת הנתונים נוצלה במלואה. נסו שוב מחר.",
@@ -2864,7 +2864,7 @@
     "suggestSegmentsError": "לא הצלחנו לקבל הצעות. בדקו את חיבור האינטרנט ונסו שוב.",
     "noSegmentSuggestions": "אין הצעות מהימנות לסוג רשומה זה כרגע.",
     "segmentSuggestionSummary": "{name} (התאמה של {confidence}%)",
-    "useSuggestionButton": "השתמש בזה",
+    "useSuggestionButton": "השתמשו בזה",
     "crmSyncNoInstalls": "התקינו בעמוד התוספים תוסף שמעביר את הרשימה הזו לכלי ניהול הלקוחות שלכם (CRM).",
     "crmSyncInstallLabel": "יעד סנכרון CRM",
     "crmSyncButton": "סנכרן ל-CRM",
@@ -4381,7 +4381,7 @@
       "editing": "מתחיל...",
       "instructionsLabel": "הנחיות כלליות לסרטון",
       "instructionsPlaceholder": "לדוגמה: שהדמויות ייראו ישראליות, תאורה טבעית חמה, בית ישראלי מודרני",
-      "instructionsSavedBadge": "שמור בסרטון",
+      "instructionsSavedBadge": "נשמר בסרטון",
       "instructionsUnsavedBadge": "שינויים שלא נשמרו",
       "instructionsConfirmRun": "אישור שמירה ויצירה ({seconds} שנ׳)",
       "instructionsConfirmSave": "שמירת ההנחיות",
@@ -5645,7 +5645,7 @@
       "limitReached": "מכסה מלאה",
       "toggleUsage": "מכסות AI",
       "showGoal": "הציגו מטרה",
-      "hideGoal": "הסתר מטרה"
+      "hideGoal": "הסתירו מטרה"
     },
     "stepWorkspace": {
       "stepCounter": "שלב {current} מתוך {total}",
