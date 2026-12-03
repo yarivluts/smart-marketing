@@ -31,3 +31,15 @@ describe('undoing an AI change is described in plain words', () => {
     }
   });
 });
+
+describe('failed saves and undos say nothing was changed', () => {
+  it('English says what state things are in', () => {
+    expect(en.Automation.policySetError).toMatch(/nothing was saved/i);
+    expect(en.Automation.rollbackError).toMatch(/still as it was/i);
+  });
+
+  it('Hebrew says it too', () => {
+    expect(he.Automation.policySetError).toContain('שום דבר לא נשמר');
+    expect(he.Automation.rollbackError).toContain('נשאר כפי שהיה');
+  });
+});
