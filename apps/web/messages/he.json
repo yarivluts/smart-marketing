@@ -1353,6 +1353,7 @@
     "retryFailedDeliveriesResult": "{delivered} נמסרו, {failed} עדיין נכשלות",
     "reexportRawRecords": "שליחה חוזרת של רשומות קודמות לדוחות",
     "reexportError": "לא ניתן היה לשלוח את הרשומות הקודמות לדוחות. נסו שוב.",
+    "reexportOffline": "לא הצלחנו להגיע ל-GrowthOS, ולכן הרשומות הקודמות לא נשלחו לדוחות. בדקו את החיבור לאינטרנט ונסו שוב.",
     "reexportNotConfigured": "אחסון הדוחות עדיין לא הוגדר אצלנו, ולכן אין לאן לשלוח. אפשר לפנות לתמיכה של GrowthOS.",
     "reexportResult": "{exported} מתוך {attempted, plural, one {רשומה אחת} other {# רשומות}} יוצאו, {failed} נכשלו",
     "queuedMessagesHeading": "נתונים שממתינים להמשך",
