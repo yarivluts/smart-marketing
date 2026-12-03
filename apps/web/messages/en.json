@@ -956,7 +956,7 @@
     "rotateSigningSecretLabel": "New signing secret",
     "setSigningSecret": "Set secret",
     "rotateSigningSecret": "Rotate secret",
-    "setSigningSecretError": "Couldn't set the signing secret. Please try again.",
+    "setSigningSecretError": "Nothing was changed; the signing secret is as it was. Check your internet connection and try again.",
     "setSigningSecretSuccess": "Secret saved.",
     "previousSecretGraceNotice": "The previous secret is still accepted until {expiresAt}, so the sending service keeps working until it's updated.",
     "createEndpointHeading": "Create an incoming data link",
