@@ -56,7 +56,19 @@ describe('SetHookSigningSecretForm', () => {
     fireEvent.change(screen.getByLabelText('Signing secret'), { target: { value: 'shh' } });
     fireEvent.click(screen.getByRole('button', { name: 'Set secret' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't set the signing secret. Please try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was changed; the signing secret is as it was. Check your internet connection and try again.');
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('shows the same message, and re-enables the button, when the connection drops', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderForm(false);
+
+    fireEvent.change(screen.getByLabelText('Signing secret'), { target: { value: 'shh' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Set secret' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was changed; the signing secret is as it was.');
+    expect(screen.getByRole('button', { name: 'Set secret' })).toBeEnabled();
     expect(refresh).not.toHaveBeenCalled();
   });
 });

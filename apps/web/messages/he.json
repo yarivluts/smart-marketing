@@ -956,7 +956,7 @@
     "rotateSigningSecretLabel": "סוד חתימה חדש",
     "setSigningSecret": "שמירת סוד",
     "rotateSigningSecret": "החלפת סוד",
-    "setSigningSecretError": "לא ניתן היה לשמור את סוד החתימה. נסו שוב.",
+    "setSigningSecretError": "דבר לא השתנה; סוד החתימה נשאר כפי שהיה. בדקו את חיבור האינטרנט ונסו שוב.",
     "setSigningSecretSuccess": "הסוד נשמר.",
     "previousSecretGraceNotice": "הסוד הקודם עדיין מתקבל עד {expiresAt}, כך שהשירות השולח ימשיך לעבוד עד לעדכונו.",
     "createEndpointHeading": "יצירת קישור נתונים נכנס",

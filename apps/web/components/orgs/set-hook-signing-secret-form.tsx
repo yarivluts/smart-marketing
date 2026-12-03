@@ -40,6 +40,8 @@ export function SetHookSigningSecretForm({ orgId, projectId, hookEndpointId, has
       setSigningSecret('');
       setSuccess(true);
       router.refresh();
+    } catch {
+      setError(true);
     } finally {
       setSubmitting(false);
     }
