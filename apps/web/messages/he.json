@@ -3255,6 +3255,7 @@
     "diffFieldNewCreativeResourceName": "קוד הפניה של התמונה והטקסט החדשים",
     "diffRowLine": "{label}: {before} ← {after}",
     "failureReasonLine": "השינוי הזה לא הוחל. הסיבה שהתקבלה: {reason}",
+    "failureNoReasonLine": "השינוי הזה לא הוחל. לא התקבל הסבר מפורט על הסיבה.",
     "failureNextStep": "שום דבר לא נוסה שוב אוטומטית. אחרי שהבעיה נפתרת, אפשר להציע את השינוי מחדש.",
     "rollbackManual": "השינוי בוטל על ידכם.",
     "rollbackGuardrail": "השינוי בוטל אוטומטית כי התוצאות שלכם הידרדרו.",

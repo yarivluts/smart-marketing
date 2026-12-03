@@ -3255,6 +3255,7 @@
     "diffFieldNewCreativeResourceName": "Reference code of the new image and text",
     "diffRowLine": "{label}: {before} → {after}",
     "failureReasonLine": "This change was not applied. The reason given: {reason}",
+    "failureNoReasonLine": "This change was not applied. No reason was given.",
     "failureNextStep": "Nothing was retried for you. Once that is sorted out, propose the change again.",
     "rollbackManual": "Undone by you.",
     "rollbackGuardrail": "Undone automatically because your results got worse.",

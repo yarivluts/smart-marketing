@@ -148,7 +148,12 @@ export function AutomationActionList({ orgId, projectId, actions, canApprove, ca
           ) : null}
           {action.failureReason ? (
             <div className="flex flex-col gap-0.5 text-destructive" data-testid={`automation-failure-${action.id}`}>
-              <p>{t('failureReasonLine', { reason: action.failureReason })}</p>
+              <p>
+                {/* A bare code such as quota_exceeded means nothing to a person: say the change failed without it. */}
+                {/^[a-z0-9]+(_[a-z0-9]+)+$/.test(action.failureReason.trim())
+                  ? t('failureNoReasonLine')
+                  : t('failureReasonLine', { reason: action.failureReason })}
+              </p>
               <p className="text-muted-foreground">{t('failureNextStep')}</p>
             </div>
           ) : null}

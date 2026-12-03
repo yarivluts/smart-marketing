@@ -35,6 +35,20 @@ describe('AutomationActionList failure', () => {
     expect(heMessages.Automation.failureReasonLine).not.toContain('פלטפורמ');
   });
 
+  it('never pastes a raw code such as quota_exceeded into the sentence', () => {
+    renderWithIntl(<AutomationActionList orgId="o" projectId="p" actions={[{ ...failed, failureReason: 'quota_exceeded' }]} canApprove />);
+    const box = screen.getByTestId('automation-failure-a1');
+    expect(box).toHaveTextContent(enMessages.Automation.failureNoReasonLine);
+    expect(box).not.toHaveTextContent('quota_exceeded');
+    expect(box).toHaveTextContent('propose the change again');
+  });
+
+  it('shows the no-reason line in Hebrew too', () => {
+    renderWithIntl(<AutomationActionList orgId="o" projectId="p" actions={[{ ...failed, failureReason: 'rate_limited' }]} canApprove />, { locale: 'he' });
+    expect(screen.getByTestId('automation-failure-a1')).toHaveTextContent(heMessages.Automation.failureNoReasonLine);
+    expect(screen.getByTestId('automation-failure-a1')).not.toHaveTextContent('rate_limited');
+  });
+
   it('shows nothing extra when nothing failed', () => {
     renderWithIntl(<AutomationActionList orgId="o" projectId="p" actions={[{ ...failed, status: 'executed', failureReason: undefined }]} canApprove />);
     expect(screen.queryByTestId('automation-failure-a1')).toBeNull();
