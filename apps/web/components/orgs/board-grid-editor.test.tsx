@@ -166,6 +166,16 @@ describe('BoardGridEditor', () => {
     expect(screen.getAllByLabelText('Tile title')).toHaveLength(2);
   });
 
+  it('says the layout was not saved, and stays in edit mode, when the connection is down', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderEditor();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit layout' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save layout' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The layout was not saved');
+    expect(screen.getAllByLabelText('Tile title')).toHaveLength(2);
+  });
+
   it('swaps two tiles’ positions on drag-and-drop, without swapping their (different) sizes', () => {
     renderEditor();
     fireEvent.click(screen.getByRole('button', { name: 'Edit layout' }));

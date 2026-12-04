@@ -75,7 +75,7 @@ describe('GoalTargetInput — maximize/minimize (single target value)', () => {
     fireEvent.change(screen.getByLabelText('Target value for Q3 signups'), { target: { value: '' } });
     fireEvent.blur(screen.getByLabelText('Target value for Q3 signups'));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't update the target. Please try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent('The target was not changed.');
     expect(fetch).not.toHaveBeenCalled();
     expect(refresh).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Target value for Q3 signups')).toHaveValue(1000);
@@ -88,7 +88,7 @@ describe('GoalTargetInput — maximize/minimize (single target value)', () => {
     fireEvent.change(screen.getByLabelText('Target value for Q3 signups'), { target: { value: '2000' } });
     fireEvent.blur(screen.getByLabelText('Target value for Q3 signups'));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't update the target. Please try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent('The target was not changed.');
     expect(refresh).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Target value for Q3 signups')).toHaveValue(1000);
   });
@@ -100,7 +100,7 @@ describe('GoalTargetInput — maximize/minimize (single target value)', () => {
     fireEvent.change(screen.getByLabelText('Target value for Q3 signups'), { target: { value: '2000' } });
     fireEvent.blur(screen.getByLabelText('Target value for Q3 signups'));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't update the target. Please try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent('The target was not changed.');
     expect(refresh).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Target value for Q3 signups')).toHaveValue(1000);
   });
@@ -138,7 +138,7 @@ describe('GoalTargetInput — range (rangeMin/rangeMax)', () => {
     fireEvent.change(screen.getByLabelText('Range minimum for Healthy CAC band'), { target: { value: '50' } });
     fireEvent.blur(screen.getByLabelText('Range minimum for Healthy CAC band'));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't update the target. Please try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent('The target was not changed.');
     expect(fetch).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Range minimum for Healthy CAC band')).toHaveValue(20);
     expect(screen.getByLabelText('Range maximum for Healthy CAC band')).toHaveValue(40);
