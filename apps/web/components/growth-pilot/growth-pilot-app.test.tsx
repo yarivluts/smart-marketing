@@ -574,7 +574,7 @@ describe('GrowthPilotApp', () => {
       const target = { ...ACTIVE_TARGET, publishStatus: 'failed' as const, publishFailure: 'meta_error_190', videoStatus: 'none' as const, videoFailure: null, liveAds: 0, changeRequests: [], createdOn: '', updatedOn: '', adsStatus: 'failed' as const, adsFailure: 'no_images' };
       const view = renderWithIntl(<GrowthPilotApp orgId="o" projectId="p" initial={page({ proposals: [], targets: [target] })} />, { locale: 'en' });
       expect(screen.getByText('Publishing failed (something went wrong, try again in a minute). No ad was switched on, so nothing was spent.')).toBeInTheDocument();
-      expect(screen.getByText('The ads could not be made (no image passed the quality check, ask for a change to try again)')).toBeInTheDocument();
+      expect(screen.getByText('The ads could not be made (no image passed the quality check, ask for a change to try again). Open the details to try again.')).toBeInTheDocument();
       expect(view.container).not.toHaveTextContent('meta_error_190');
       view.unmount();
       const he = renderWithIntl(<GrowthPilotApp orgId="o" projectId="p" initial={page({ proposals: [], targets: [target] })} />, { locale: 'he' });
@@ -684,7 +684,7 @@ describe('GrowthPilotApp', () => {
       const fetchMock = stubFetch({ body: page({ proposals: [], targets: [{ ...ACTIVE_TARGET, adsStatus: 'failed', adsFailure: 'quota_exceeded' }] }) });
       renderWithIntl(<GrowthPilotApp orgId="o" projectId="p" initial={waiting} />, { locale: 'en' });
       await waitFor(() => expect(sent(fetchMock).url).toBe(BASE + '/advance'));
-      expect(await screen.findByText('The ads could not be made (today\'s AI limit is used up, it resets tomorrow)')).toBeInTheDocument();
+      expect(await screen.findByText('The ads could not be made (today\'s AI limit is used up, it resets tomorrow). Open the details to try again.')).toBeInTheDocument();
     });
   });
 
@@ -726,7 +726,7 @@ describe('GrowthPilotApp', () => {
       const [live, failed] = screen.getAllByTestId('growth-pilot-target-landing');
       expect(live).toHaveTextContent('Web page live');
       expect(within(live).getByTestId('growth-pilot-landing-link')).toHaveAttribute('href', '/lp/abcDEF123456');
-      expect(failed).toHaveTextContent('The web page could not be written (today\'s AI limit is used up, it resets tomorrow)');
+      expect(failed).toHaveTextContent('The web page could not be written (today\'s AI limit is used up, it resets tomorrow). Open the details to try again.');
     });
   });
 
@@ -766,7 +766,7 @@ describe('GrowthPilotApp', () => {
       expect(screen.getByTestId('growth-pilot-audience')).toHaveTextContent('Women');
       expect(screen.queryByTestId('growth-pilot-audience-reach')).toBeNull();
       expect(screen.getByTestId('growth-pilot-audience-meta').textContent ?? '').not.toMatch(/^Meta /);
-      expect(screen.getByTestId('growth-pilot-target-audience')).toHaveTextContent('We could not work out who to reach (today\'s AI limit is used up, it resets tomorrow)');
+      expect(screen.getByTestId('growth-pilot-target-audience')).toHaveTextContent('We could not work out who to reach (today\'s AI limit is used up, it resets tomorrow). Open the details to try again.');
     });
 
     it('puts the connect link right under the "connect your ad account" note, only when that is what is missing', () => {
