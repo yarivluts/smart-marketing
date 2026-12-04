@@ -126,6 +126,16 @@ describe('AdStudioAdsHub', () => {
     expect(screen.getAllByTestId('ad-studio-brief-card')).toHaveLength(3);
   });
 
+  it('labels finished-script ads in plain words, not as "Scripted"', () => {
+    renderWithIntl(
+      <AdStudioAdsHub orgId="org-1" projectId="proj-1" studioHref="/orgs/org-1/projects/proj-1/ad-studio" knownSite={null} briefs={SAMPLE_BRIEFS} canShare />,
+    );
+
+    expect(enMessages.AdStudio.status.scripted).toBe('Script ready');
+    expect(screen.getByTestId('ad-studio-filter-scripted')).toHaveTextContent('Script ready');
+    expect(screen.queryByText(/Scripted/)).not.toBeInTheDocument();
+  });
+
   it('renders localized Hebrew copy cleanly when locale is he', () => {
     renderWithIntl(
       <AdStudioAdsHub orgId="org-1" projectId="proj-1" studioHref="/orgs/org-1/projects/proj-1/ad-studio" knownSite={null} briefs={SAMPLE_BRIEFS} canShare />,
