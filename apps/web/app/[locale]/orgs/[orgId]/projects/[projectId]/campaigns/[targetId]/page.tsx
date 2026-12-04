@@ -22,7 +22,7 @@ import {
   toAutomationConnectionOptions,
   toAutomationTargetView,
 } from '@/lib/orgs/automation-view';
-import { buildCampaignLifecycle, countActionsByStatus, summariseSpendDays } from '@/lib/orgs/campaign-detail-view';
+import { buildCampaignLifecycle, countActionsByStatus, objectiveLabelKey, summariseSpendDays } from '@/lib/orgs/campaign-detail-view';
 import { CampaignCreativesPanel, type CampaignDraftView, type ImportedAdView } from '@/components/orgs/campaign-creatives-panel';
 import { CampaignSpendPanel } from '@/components/orgs/campaign-spend-panel';
 import { AutomationActivateCampaignButton } from '@/components/orgs/automation-activate-campaign-button';
@@ -211,12 +211,12 @@ export default async function CampaignDetailPage({ params }: PageProps): Promise
           />
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
-          {target.importedObjective ? (
+          {objectiveLabelKey(target.importedObjective) ? (
             <span>
               {t('objectiveLabel')}
               {': '}
-              <span className="font-medium text-foreground" dir="ltr">
-                {target.importedObjective}
+              <span className="font-medium text-foreground">
+                {tAutomation(objectiveLabelKey(target.importedObjective) ?? '')}
               </span>
             </span>
           ) : null}

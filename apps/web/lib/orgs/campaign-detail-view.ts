@@ -100,3 +100,20 @@ export function countActionsByStatus(actions: readonly { status: AutomationActio
   for (const action of actions) counts.set(action.status, (counts.get(action.status) ?? 0) + 1);
   return [...counts.entries()].map(([status, count]) => ({ status, count })).sort((a, b) => b.count - a.count || a.status.localeCompare(b.status));
 }
+
+const OBJECTIVE_LABEL_KEYS: Readonly<Record<string, string>> = {
+  OUTCOME_TRAFFIC: 'proposeDraftObjectiveTrafficOption',
+  OUTCOME_LEADS: 'proposeDraftObjectiveLeadsOption',
+  OUTCOME_SALES: 'proposeDraftObjectiveSalesOption',
+  OUTCOME_AWARENESS: 'proposeDraftObjectiveAwarenessOption',
+  OUTCOME_ENGAGEMENT: 'proposeDraftObjectiveEngagementOption',
+};
+
+/**
+ * The `Automation` translation key that words an imported ad objective in plain language, or
+ * `undefined` when the code is one we have no wording for (the page then shows nothing rather than
+ * a raw code like `OUTCOME_SALES`).
+ */
+export function objectiveLabelKey(objective: string | undefined): string | undefined {
+  return objective === undefined ? undefined : OBJECTIVE_LABEL_KEYS[objective];
+}
