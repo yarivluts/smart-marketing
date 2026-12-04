@@ -6453,7 +6453,7 @@
       "cancel": "Cancel",
       "revising": "The AI is updating this proposal...",
       "asked": "You asked: {text}",
-      "changeFailed": "The AI could not make that change ({reason}). The proposal is unchanged.",
+      "changeFailed": "The AI could not make that change ({reason}). The proposal is unchanged. You can ask again, in different words if you like.",
       "for": "For",
       "readOnly": "You can see this, but you do not have access to decide on it. Ask the project owner to give you access.",
       "rejectHintAudienceLive": "Not right? Reject it - the live ads keep the people they reach now."
