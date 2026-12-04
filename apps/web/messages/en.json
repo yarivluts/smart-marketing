@@ -6750,7 +6750,7 @@
         "failed": "Did not work",
         "failedWhy": "Did not work: {reason}",
         "declined": "You said no",
-        "declinedOther": "You said no. Nothing was changed and no money is spent.",
+        "declinedOther": "You said no. Nothing was changed and no money is spent. Want something different? Go back to Growth Pilot and press \"Something else to grow\".",
         "declinedPublished": "You said no. Nothing was sent to Facebook or Instagram. Changed your mind? Open the ads in the Ad Studio and publish them from there.",
         "declinedLive": "You said no. The ads stay off, so no money is spent. When you want them on, you can turn them on yourself in your Facebook and Instagram ad account.",
         "not_started": "Not started yet",

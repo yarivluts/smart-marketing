@@ -95,6 +95,8 @@ describe('GrowthTargetDetail', () => {
     expect(idea).toHaveAttribute('data-state', 'declined');
     expect(idea).toHaveTextContent(en.GrowthPilot.detail.states.declinedOther);
     expect(en.GrowthPilot.detail.states.declinedOther).toMatch(/Nothing was changed and no money is spent/);
+    expect(en.GrowthPilot.detail.states.declinedOther).toContain("\"Something else to grow\"");
+    expect(heMessages.GrowthPilot.detail.states.declinedOther).toMatch(/"[^"]+"\.$/);
     expect(heMessages.GrowthPilot.detail.states.declinedOther).not.toBe(en.GrowthPilot.detail.states.declinedOther);
   });
 
