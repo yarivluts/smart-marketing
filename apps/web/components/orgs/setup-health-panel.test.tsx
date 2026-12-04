@@ -41,7 +41,7 @@ describe('SetupHealthPanel (KAN-197)', () => {
     expect(signups.getByText('Accepted records for "signup", latest at 2026-09-25T16:12:04.000Z.')).toBeInTheDocument();
 
     const billing = within(screen.getByTestId('setup-requirement-billing'));
-    expect(billing.getByText('Rejected records only')).toBeInTheDocument();
+    expect(billing.getByText('Data arrived but was set aside')).toBeInTheDocument();
     expect(billing.getByText(/2 records were set aside because something was wrong with them \("subscription_state_change"\)/)).toBeInTheDocument();
     expect(billing.getByText(/from your payment system, such as Stripe/)).toBeInTheDocument();
 

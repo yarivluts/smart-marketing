@@ -1426,7 +1426,7 @@
     "summaryLine": "{connected} מתוך {total} סוגי נתונים מחוברים בסביבת {environment}.",
     "status": {
       "connected": "מחובר",
-      "error": "רק רשומות שנדחו",
+      "error": "נתונים הגיעו אך הושארו בצד",
       "gap": "לא מחובר"
     },
     "acceptedLine": "התקבלו רשומות עבור {schemas}, האחרונה ב-{lastAcceptedAt}.",

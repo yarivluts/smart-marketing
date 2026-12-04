@@ -1426,7 +1426,7 @@
     "summaryLine": "{connected} of {total} kinds of data are connected in the {environment} environment.",
     "status": {
       "connected": "Connected",
-      "error": "Rejected records only",
+      "error": "Data arrived but was set aside",
       "gap": "Not connected"
     },
     "acceptedLine": "Accepted records for {schemas}, latest at {lastAcceptedAt}.",
