@@ -109,7 +109,8 @@ describe('AdsPerformanceDashboard', () => {
     expect(screen.getByTestId('campaign-list-table')).toBeInTheDocument();
 
     // Tab navigation
-    expect(screen.getByText('Ads & results')).toBeInTheDocument();
+    // The page heading and the first tab share the menu's name.
+    expect(screen.getAllByText('Ads & results')).toHaveLength(2);
     expect(screen.getByText('Ad gallery')).toBeInTheDocument();
     expect(screen.getByText('Spend and results')).toBeInTheDocument();
   });
