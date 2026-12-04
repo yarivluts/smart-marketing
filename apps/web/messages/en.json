@@ -6013,7 +6013,7 @@
     "connectionsDescription": "The organization's Facebook and Instagram ad accounts, and when each connection needs renewing.",
     "noConnections": "Facebook and Instagram are not connected yet.",
     "statusNoSecret": "no access saved",
-    "statusManual": "access key pasted by hand - expiry unknown",
+    "statusManual": "added by hand - we cannot tell when it stops working, so connect with Facebook again to be safe",
     "statusExpires": "expires {date}",
     "statusExpired": "expired {date} - renew it",
     "statusNoExpiry": "does not expire",

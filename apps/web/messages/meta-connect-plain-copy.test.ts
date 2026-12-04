@@ -26,4 +26,10 @@ describe('Facebook/Instagram connection page speaks plainly', () => {
     // "פייסבוק ואינסטגרם" = Facebook and Instagram
     expect(he.MetaConnect.noConnections).toMatch(/פייסבוק ואינסטגרם/);
   });
+
+  it('a hand-added connection says what to do, without "access key" jargon', () => {
+    expect(en.MetaConnect.statusManual).not.toMatch(/access key|pasted/i);
+    expect(en.MetaConnect.statusManual).toMatch(/connect with Facebook again/);
+    expect(he.MetaConnect.statusManual).not.toMatch(/מפתח גישה|הודבק/);
+  });
 });
