@@ -349,6 +349,9 @@ export function BoardGridEditor({
       }
       setMode('view');
       router.refresh();
+    } catch {
+      // Network failure: say so instead of leaving the button to do nothing.
+      setError(t('saveLayoutError'));
     } finally {
       setSaving(false);
     }
