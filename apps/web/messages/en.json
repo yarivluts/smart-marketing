@@ -4187,7 +4187,7 @@
     "status": {
       "draft": "Draft",
       "planned": "Planned",
-      "scripted": "Scripted"
+      "scripted": "Script ready"
     },
     "noScenesYetShort": "No script yet.",
     "totalOfMax": "{total}s of 60s",
