@@ -93,6 +93,8 @@ export function EditPluginInstallConfigForm({
       }
       setEditing(false);
       router.refresh();
+    } catch {
+      setError(t('editConfigNetworkError'));
     } finally {
       setSubmitting(false);
     }

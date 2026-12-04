@@ -131,9 +131,23 @@ describe('EditPluginInstallConfigForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit config' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save config' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't save the config. Please try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was saved - the config is as it was. Please try again.');
     expect(refresh).not.toHaveBeenCalled();
     expect(screen.getByLabelText(/shop_domain/)).toBeInTheDocument();
+  });
+
+  it('explains a lost connection instead of failing silently, and lets you try again', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderForm();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit config' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save config' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'We cannot reach GrowthOS, so nothing was saved. Check your internet connection and try again.',
+    );
+    expect(refresh).not.toHaveBeenCalled();
+    expect(await screen.findByRole('button', { name: 'Save config' })).toBeEnabled();
   });
 
   it('cancels back to the "Edit config" button without submitting, discarding edits', () => {

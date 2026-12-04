@@ -170,6 +170,20 @@ describe('InstallPluginForm', () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
+  it('explains a lost connection and says the plugin was not installed', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderForm();
+
+    fireEvent.click(screen.getByLabelText("I allow this"));
+    fireEvent.change(screen.getByLabelText(/shop_domain/), { target: { value: 'my-shop' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Install plugin' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'We cannot reach GrowthOS, so the plugin was not installed. Check your internet connection and try again.',
+    );
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
   it('leads server validation reasons with a plain sentence saying nothing was saved', async () => {
     vi.mocked(fetch).mockResolvedValue({
       ok: false,
