@@ -476,7 +476,7 @@ describe('GrowthPilotApp', () => {
     const failedChange = { ...PROPOSAL, changes: [{ text: 'x', on: 'x', outcome: 'failed' as const, failureCode: 'quota_exceeded' }] };
     const fetchMock = stubFetch({ status: 201, body: page() });
     renderWithIntl(<GrowthPilotApp orgId="o" projectId="p" initial={page({ proposals: [failedChange] })} />, { locale: 'en' });
-    expect(screen.getByTestId('growth-pilot-proposal')).toHaveTextContent('The AI could not make that change (today\'s AI limit is used up, it resets tomorrow). The proposal is unchanged.');
+    expect(screen.getByTestId('growth-pilot-proposal')).toHaveTextContent('The AI could not make that change (today\'s AI limit is used up, it resets tomorrow). The proposal is unchanged. You can ask again, in different words if you like.');
     fireEvent.click(screen.getByTestId('growth-pilot-new-target'));
     const form = screen.getByTestId('growth-pilot-new-target-form');
     fireEvent.change(within(form).getByRole('textbox'), { target: { value: 'Accountants in the north' } });
