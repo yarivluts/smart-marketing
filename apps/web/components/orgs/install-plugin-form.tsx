@@ -125,6 +125,8 @@ export function InstallPluginForm({ orgId, projectId, manifests }: InstallPlugin
       }
       resetSelection();
       router.refresh();
+    } catch {
+      setError(t('installNetworkError'));
     } finally {
       setSubmitting(false);
     }
