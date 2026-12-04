@@ -1423,7 +1423,7 @@
   },
   "SetupHealth": {
     "heading": "מצב ההטמעה",
-    "summaryLine": "{connected} מתוך {total} דרישות ההטמעה מחוברות בסביבת {environment}.",
+    "summaryLine": "{connected} מתוך {total} סוגי נתונים מחוברים בסביבת {environment}.",
     "status": {
       "connected": "מחובר",
       "error": "רק רשומות שנדחו",
@@ -1462,9 +1462,9 @@
       }
     },
     "panelDescription": "אילו נתונים הדוחות צריכים, והאם כל סוג כבר התחיל להגיע.",
-    "ringLabel": "{connected} מתוך {total} דרישות ההגדרה מחוברות",
-    "ringCenter": "דרישות",
-    "coreLabel": "דרישות ליבה",
+    "ringLabel": "{connected} מתוך {total} סוגי נתונים מחוברים",
+    "ringCenter": "סוגי נתונים",
+    "coreLabel": "נתוני חובה",
     "breakdownLine": "{error, plural, =0 {} one {אחת עם רשומות שנדחו בלבד} other {# עם רשומות שנדחו בלבד}}{error, plural, =0 {} other {{gap, plural, =0 {} other { · }}}}{gap, plural, =0 {} one {אחת לא מחוברת} other {# לא מחוברות}}",
     "importance": {
       "core": "ליבה",

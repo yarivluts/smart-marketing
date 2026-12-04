@@ -34,7 +34,7 @@ function renderPanel(locale: 'en' | 'he', environmentLabel: string) {
 describe('SetupHealthPanel (KAN-197)', () => {
   it('shows each requirement with the status its records give it, and why', () => {
     renderPanel('en', 'Development');
-    expect(screen.getByText('4 of 6 setup requirements connected in the Development environment.')).toBeInTheDocument();
+    expect(screen.getByText('4 of 6 kinds of data are connected in the Development environment.')).toBeInTheDocument();
 
     const signups = within(screen.getByTestId('setup-requirement-signups'));
     expect(signups.getByText('Connected')).toBeInTheDocument();
@@ -77,7 +77,7 @@ describe('SetupHealthPanel (KAN-197)', () => {
 
   it('shows completion as a ring and the core requirements as their own count', () => {
     renderPanel('en', 'Development');
-    const ring = screen.getByRole('img', { name: '4 of 6 setup requirements connected' });
+    const ring = screen.getByRole('img', { name: '4 of 6 kinds of data connected' });
     expect(ring).toHaveAttribute('data-percent', String(DEV_HEALTH.score));
     expect(ring).toHaveTextContent('4/6');
     expect(screen.getByText(`${DEV_HEALTH.coreConnectedCount}/${DEV_HEALTH.coreTotalCount}`)).toBeInTheDocument();

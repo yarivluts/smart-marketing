@@ -1423,7 +1423,7 @@
   },
   "SetupHealth": {
     "heading": "Setup health",
-    "summaryLine": "{connected} of {total} setup requirements connected in the {environment} environment.",
+    "summaryLine": "{connected} of {total} kinds of data are connected in the {environment} environment.",
     "status": {
       "connected": "Connected",
       "error": "Rejected records only",
@@ -1462,9 +1462,9 @@
       }
     },
     "panelDescription": "Which data your reports need, and whether each kind has started arriving.",
-    "ringLabel": "{connected} of {total} setup requirements connected",
-    "ringCenter": "requirements",
-    "coreLabel": "Core requirements",
+    "ringLabel": "{connected} of {total} kinds of data connected",
+    "ringCenter": "kinds of data",
+    "coreLabel": "Must-have data",
     "breakdownLine": "{error, plural, =0 {} other {# with rejected records only}}{error, plural, =0 {} other {{gap, plural, =0 {} other { · }}}}{gap, plural, =0 {} other {# not connected}}",
     "importance": {
       "core": "Core",
