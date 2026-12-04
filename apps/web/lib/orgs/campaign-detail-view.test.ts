@@ -70,3 +70,23 @@ describe('countActionsByStatus', () => {
     ]);
   });
 });
+
+describe('objectiveLabelKey', () => {
+  it('words every Meta objective in plain language, never the raw code', async () => {
+    const { objectiveLabelKey } = await import('./campaign-detail-view');
+    const en = (await import('../../messages/en.json')).default as { Automation: Record<string, string> };
+    const he = (await import('../../messages/he.json')).default as { Automation: Record<string, string> };
+    for (const code of ['OUTCOME_TRAFFIC', 'OUTCOME_LEADS', 'OUTCOME_SALES', 'OUTCOME_AWARENESS', 'OUTCOME_ENGAGEMENT']) {
+      const key = objectiveLabelKey(code);
+      expect(key).toBeDefined();
+      expect(en.Automation[key as string]).toBeTruthy();
+      expect(en.Automation[key as string]).not.toMatch(/OUTCOME_/);
+      expect(he.Automation[key as string]).toBeTruthy();
+    }
+  });
+  it('returns nothing for a code it has no wording for, or no objective', async () => {
+    const { objectiveLabelKey } = await import('./campaign-detail-view');
+    expect(objectiveLabelKey('LINK_CLICKS')).toBeUndefined();
+    expect(objectiveLabelKey(undefined)).toBeUndefined();
+  });
+});
