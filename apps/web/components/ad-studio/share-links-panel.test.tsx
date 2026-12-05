@@ -97,8 +97,17 @@ describe('ShareLinksPanel', () => {
     vi.stubGlobal('fetch', vi.fn(async () => json({ error: 'forbidden' }, 403)));
     renderWithIntl(<ShareLinksPanel orgId="o" projectId="p" briefs={BRIEFS} initialLinks={[]} />);
     fireEvent.click(screen.getByRole('button', { name: 'Create link' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
+    expect(await screen.findByRole('alert')).toHaveTextContent('No link was made');
     expect(screen.queryByTestId('ad-share-created')).toBeNull();
+  });
+
+  it('says the link is still active when turning it off fails', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
+    renderWithIntl(<ShareLinksPanel orgId="o" projectId="p" briefs={BRIEFS} initialLinks={[row()]} />);
+    const [active] = screen.getAllByTestId('ad-share-link-row');
+    fireEvent.click(within(active).getByRole('button', { name: 'Turn off' }));
+    fireEvent.click(within(active).getByRole('button', { name: 'Turn off' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('still active');
   });
 
   it('reads in Hebrew and builds a Hebrew address', async () => {
