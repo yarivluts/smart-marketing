@@ -4963,6 +4963,7 @@
       "kindImage": "Image",
       "video": "The video",
       "connectMeta": "Connect with Facebook",
+      "connectionLost": "The connection dropped, so we cannot tell whether the ad was made. Look at the list of ads below before trying again, so you do not make it twice.",
       "platformSaid": "The platform said: {detail}",
       "previewTitle": "How the ad will look",
       "searchAd": "Search ad (Google)",

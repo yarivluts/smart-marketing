@@ -204,6 +204,18 @@ describe('PublishPanel', () => {
     );
   });
 
+  it('says the ad may already exist when the connection drops, in English and Hebrew', async () => {
+    for (const locale of ['en', 'he'] as const) {
+      vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('network down')));
+      const { unmount, container } = renderPanel({}, locale);
+      fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+      const expected = (locale === 'en' ? 'whether the ad was made' : heMessages.AdStudio.publish.connectionLost);
+      await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(expected));
+      expect(screen.getByRole('status')).not.toHaveTextContent('Try again in a minute');
+      unmount();
+    }
+  });
+
   it('shows the validation reasons the server gave', async () => {
     vi.stubGlobal(
       'fetch',
