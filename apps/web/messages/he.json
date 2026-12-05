@@ -1056,7 +1056,7 @@
     "applyToDelivery": "החלה על המשלוח",
     "applyToDeliveryError": "לא ניתן היה להחיל את המיפוי. נסו שוב.",
     "applyToDeliverySuccess": "הוחל: {accepted} התקבלו, {quarantined} הועברו הצידה, {duplicates} כפולים.",
-    "applyToDeliveryValidationChanged": "המשלוח כבר לא ממופה כראוי (ראה שגיאות למעלה) — לא הוחל דבר.",
+    "applyToDeliveryValidationChanged": "המשלוח כבר לא ממופה כראוי (ראו שגיאות למעלה) — לא הוחל דבר.",
     "suggestMappings": "הצעת מיפויים",
     "suggestSamplePayloadLabel": "נתוני דוגמה להצעת מיפויים (JSON)",
     "runSuggest": "הצע",
