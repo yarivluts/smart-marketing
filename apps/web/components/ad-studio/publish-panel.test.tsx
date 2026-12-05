@@ -301,7 +301,7 @@ describe('PublishPanel', () => {
     renderPanel({ creatives: [...CREATIVES, second] });
     fireEvent.click(within(screen.getByTestId('ad-studio-publish-variants')).getByRole('checkbox', { name: 'Idea 2 · Square' }));
     fireEvent.click(screen.getByRole('button', { name: 'Create paused ad on Facebook & Instagram' }));
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Created 1 switched-off ads together on Facebook & Instagram. 1 extra ad could not be created.'));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Created 1 switched-off ad on Facebook & Instagram. 1 extra ad could not be created.'));
     expect(screen.getByRole('status')).not.toHaveTextContent('whether the ad was made');
   });
 

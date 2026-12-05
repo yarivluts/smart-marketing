@@ -4978,7 +4978,7 @@
       "removeCountry": "הסרת {country}",
       "variantsTitle": "לנסות עוד גרסאות של המודעה",
       "variantsHint": "כל אחת תהיה מודעה כבויה נוספת לצד הראשונה, עם הטקסט שנשמר לה, כדי שפייסבוק ואינסטגרם יציגו את שתיהן ותראו איזו עובדת טוב יותר.",
-      "doneVariants": "נוצרו {count} מודעות כבויות יחד ב-{destination}.{failed, plural, =0 {} one { גרסה אחת לא נוצרה.} other { # גרסאות לא נוצרו.}}"
+      "doneVariants": "{count, plural, one {נוצרה מודעה כבויה אחת ב-{destination}.} other {נוצרו # מודעות כבויות יחד ב-{destination}.}}{failed, plural, =0 {} one { גרסה אחת לא נוצרה.} other { # גרסאות לא נוצרו.}}"
     },
     "imageFailure": {
       "not_configured": "יצירת תמונות עדיין לא הופעלה",
