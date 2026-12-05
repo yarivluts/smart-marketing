@@ -288,7 +288,8 @@ export function PublishPanel(props: PublishPanelProps): React.ReactElement {
         setMessage({ tone: 'error', text: errorMessage(body) });
       }
     } catch {
-      setMessage({ tone: 'error', text: errorMessage({}) });
+      // The request may have reached the platform before the connection dropped: say so, so the ad is not made twice.
+      setMessage({ tone: 'error', text: t('publish.connectionLost') });
     } finally {
       setPending(false);
     }
