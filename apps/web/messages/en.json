@@ -3049,7 +3049,7 @@
     "pairingHeading": "Pair this TV",
     "pairingCodeAriaLabel": "Pairing code {code}",
     "pairingInstructions": "In GrowthOS, open this project's \"Results on a TV screen\" page and enter this code.",
-    "pairingError": "Something went wrong. Please reload this page.",
+    "pairingError": "We could not get a pairing code, so this screen is not connected yet. Check the internet connection, then reload this page.",
     "noFrames": "This TV has no boards or goals to show yet.",
     "loadingBoard": "Loading board…",
     "goalsFrameHeading": "Goals",
