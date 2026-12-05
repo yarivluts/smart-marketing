@@ -928,7 +928,7 @@
     "scopeReadDescription": "Read your numbers, customers and insights",
     "approve": "Approve",
     "deny": "Cancel",
-    "invalidRequest": "This authorization request is invalid, expired, or was already used.",
+    "invalidRequest": "This connection link is not valid any more - it may have expired or already been used. Nothing was connected. Go back to the AI app and start the connection again.",
     "consentError": "Something went wrong approving this connection. Please try again."
   },
   "Hooks": {
