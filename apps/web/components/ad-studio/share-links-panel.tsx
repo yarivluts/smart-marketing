@@ -69,7 +69,7 @@ export function ShareLinksPanel({
   const [allowFeedback, setAllowFeedback] = React.useState(true);
   const [includeDrafts, setIncludeDrafts] = React.useState(defaultIncludeDrafts);
   const [pending, setPending] = React.useState(false);
-  const [failed, setFailed] = React.useState(false);
+  const [failed, setFailed] = React.useState<'create' | 'revoke' | null>(null);
   const [created, setCreated] = React.useState<string | null>(null);
   const [copied, setCopied] = React.useState(false);
   const [confirming, setConfirming] = React.useState<string | null>(null);
@@ -90,7 +90,7 @@ export function ShareLinksPanel({
   async function create(event: React.FormEvent): Promise<void> {
     event.preventDefault();
     setPending(true);
-    setFailed(false);
+    setFailed(null);
     setCopied(false);
     try {
       const response = await fetch(api, {
@@ -111,7 +111,7 @@ export function ShareLinksPanel({
       setCreated(shareUrl(window.location.origin, locale, body.token));
       setLabel('');
     } catch {
-      setFailed(true);
+      setFailed('create');
     } finally {
       setPending(false);
     }
@@ -128,14 +128,14 @@ export function ShareLinksPanel({
   }
 
   async function revoke(id: string): Promise<void> {
-    setFailed(false);
+    setFailed(null);
     try {
       const response = await fetch(`${api}/${encodeURIComponent(id)}`, { method: 'DELETE' });
       if (!response.ok) throw new Error(String(response.status));
       const body = (await response.json()) as { link: ShareLinkRow };
       setLinks((current) => current.map((link) => (link.id === id ? body.link : link)));
     } catch {
-      setFailed(true);
+      setFailed('revoke');
     } finally {
       setConfirming(null);
     }
@@ -276,7 +276,7 @@ export function ShareLinksPanel({
 
       {failed ? (
         <p role="alert" className="text-xs text-destructive">
-          {t('error')}
+          {t(failed === 'create' ? 'createError' : 'revokeError')}
         </p>
       ) : null}
 
