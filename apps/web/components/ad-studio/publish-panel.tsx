@@ -257,7 +257,8 @@ export function PublishPanel(props: PublishPanelProps): React.ReactElement {
         // Each further variant joins the first ad's campaign and ad set, with its own saved copy.
         if (body.ad.status === 'done' && variantChoices.length) {
           for (const entry of variantChoices.filter((choice) => variants.includes(choice.key))) {
-            const variant = await postAd(entry, entry.copy ?? { headline, primaryText, description }, body.ad.id);
+            // A dropped connection on one extra ad must not hide that the first ad was already made.
+            const variant = await postAd(entry, entry.copy ?? { headline, primaryText, description }, body.ad.id).catch((): PublishBody => ({}));
             if (variant.ad) setPublished((current) => [variant.ad as PublishedAdRow, ...current]);
             if (variant.ad?.status === 'done') added += 1;
             else failedVariants += 1;

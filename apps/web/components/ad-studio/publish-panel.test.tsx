@@ -294,6 +294,17 @@ describe('PublishPanel', () => {
     expect(JSON.parse((fetchMock.mock.calls[0] as [string, RequestInit])[1].body as string).addToAdSetOf).toBeUndefined();
   });
 
+  it('still says the first ad was made when the connection drops while adding an extra version', async () => {
+    const second: PublishCreative = { key: 'img2', kind: 'image', id: 'img2', label: 'Idea 2 · Square', previewSrc: '/i2', copy: { headline: 'No more paper', primaryText: 'Contracts signed online.', description: '' } };
+    const ad = { id: 'e1', destination: 'meta', mediaKind: 'image', title: 'Sign fast', status: 'done', externalUrl: 'https://adsmanager.facebook.com/x', failureCode: null, failureDetail: null, resultKind: 'ad' };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ ad }), { status: 201 })).mockRejectedValueOnce(new TypeError('network down')));
+    renderPanel({ creatives: [...CREATIVES, second] });
+    fireEvent.click(within(screen.getByTestId('ad-studio-publish-variants')).getByRole('checkbox', { name: 'Idea 2 · Square' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create paused ad on Facebook & Instagram' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Created 1 switched-off ads together on Facebook & Instagram. 1 extra ad could not be created.'));
+    expect(screen.getByRole('status')).not.toHaveTextContent('whether the ad was made');
+  });
+
   it('starts on the first creative a connected platform takes, so nothing has to be picked', () => {
     const search: PublishCreative = { key: 'search', kind: 'search', id: 'search', label: 'Search', previewSrc: '' };
     expect(defaultPublishStart(CREATIVES, { meta: true, google_ads: true })).toMatchObject({ creative: { key: 'c1-square' }, destination: 'meta' });
