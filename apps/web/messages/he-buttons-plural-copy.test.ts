@@ -65,3 +65,9 @@ describe('Hebrew remove / cancel / edit / send / close buttons', () => {
     }
   });
 });
+
+describe('Hebrew customer search button', () => {
+  it('speaks to everyone', () => {
+    expect(he.Customers.searchButton).toBe('חפשו לקוחות');
+  });
+});

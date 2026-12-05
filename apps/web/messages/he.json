@@ -1616,7 +1616,7 @@
     "noEntitySchemasRegistered": "עדיין לא הוגדרו נתוני לקוחות. חברו קודם מקור נתונים, ואז אפשר יהיה לחפש כאן לקוחות.",
     "searchLabel": "חיפוש",
     "searchPlaceholder": "חיפוש לפי מזהה או ערך שדה כלשהו",
-    "searchButton": "חפש לקוחות",
+    "searchButton": "חפשו לקוחות",
     "schemaFilterLabel": "סוג רשומה",
     "schemaFilterAll": "כל הסוגים",
     "clearSearch": "נקו חיפוש",
