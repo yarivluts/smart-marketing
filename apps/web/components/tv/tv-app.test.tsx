@@ -70,6 +70,24 @@ describe('TvApp', () => {
     expect(window.localStorage.getItem('growthos-tv-device-token')).toBeNull();
   });
 
+  it('says the screen is not connected, and what to do, when no pairing code can be made', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('offline');
+      }),
+    );
+
+    renderApp();
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText(/this screen is not connected yet/)).toBeInTheDocument();
+    expect(screen.getByText(/Check the internet connection/)).toBeInTheDocument();
+  });
+
   it('transitions to the rotation screen once an admin claims the pairing', async () => {
     let claimed = false;
     vi.stubGlobal(
