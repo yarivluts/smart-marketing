@@ -372,8 +372,8 @@ export function VideoVersionsPanel({
                       : 'border-border bg-background/60',
                 )}
               >
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="flex min-w-0 w-full flex-col gap-1 sm:w-auto sm:flex-1">
                     <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                       <span className="rounded-full bg-foreground/10 px-2.5 py-0.5 text-xs font-bold tabular-nums text-foreground">
                         {t('versionBadge', { version: displayVersion })}
