@@ -15,6 +15,7 @@ import {
 } from '@growthos/firebase-orm-models';
 import { ensureFirestoreOrm } from '@/lib/firebase/firestore';
 import {
+  listAdShareAudioSuggestionsForLink,
   listAdShareFeedbackForLink,
   listAdShareFeedbackForProject,
   listAdShareProposals,
@@ -32,6 +33,7 @@ import { resolveSelectedEnvironment } from '@/lib/orgs/selected-environment';
 import { listAdStudioBriefs, listAdStudioClips, listAdStudioVideos, toAdStudioBriefView } from './store';
 import { toAdStudioClipView, toAdStudioImageView, toAdStudioVideoView } from './engine';
 import {
+  sharedAudioSuggestionMediaSrc,
   sharedBriefAds,
   sharedMediaBase,
   type SharedAdsPage,
@@ -93,10 +95,11 @@ export const loadSharedAds = cache(async (token: string): Promise<SharedAdsPage 
   const link = await resolveShareLink(token);
   if (!link) return null;
   const { organizationId, projectId } = link;
-  const [briefModels, brandKit, feedback] = await Promise.all([
+  const [briefModels, brandKit, feedback, rawAudioSuggestions] = await Promise.all([
     listAdStudioBriefs(organizationId, projectId),
     getAdStudioBrandKit(organizationId, projectId),
     link.allowFeedback ? listAdShareFeedbackForLink(organizationId, projectId, link.id) : Promise.resolve([]),
+    link.allowAudioSuggestions ? listAdShareAudioSuggestionsForLink(organizationId, projectId, link.id) : Promise.resolve([]),
   ]);
   const briefs = briefModels.map(toAdStudioBriefView).filter((brief) => shareLinkCoversBrief(link, brief.id));
   const shown = await Promise.all(
@@ -113,6 +116,7 @@ export const loadSharedAds = cache(async (token: string): Promise<SharedAdsPage 
       return sharedBriefAds({
         token,
         ...(link.includeDrafts ? { includeDrafts: true } : {}),
+        ...(link.allowAudioSuggestions ? { includeScriptLines: true } : {}),
         brief,
         images: images.map(toAdStudioImageView),
         clips: clips.map(toAdStudioClipView),
@@ -228,6 +232,13 @@ export const loadSharedAds = cache(async (token: string): Promise<SharedAdsPage 
     }
   }
 
+  const audioSuggestions = link.allowAudioSuggestions
+    ? rawAudioSuggestions.map((item) => ({
+        ...item,
+        audioSrc: sharedAudioSuggestionMediaSrc(token, item.id),
+      }))
+    : undefined;
+
   return {
     brandName: brandKit.brandName,
     logoSrc: brandKit.logo ? `${sharedMediaBase(token)}/logo${brandKit.lastChangedOn ? `?v=${encodeURIComponent(brandKit.lastChangedOn)}` : ''}` : null,
@@ -237,11 +248,13 @@ export const loadSharedAds = cache(async (token: string): Promise<SharedAdsPage 
     label: link.label,
     includeResults: link.includeResults,
     allowFeedback: link.allowFeedback,
+    allowAudioSuggestions: link.allowAudioSuggestions,
     ...(link.includeDrafts ? { includeDrafts: true } : {}),
     revisionNumber: link.revisionNumber,
     revisionNote: link.revisionNote,
     results,
     feedback,
+    ...(audioSuggestions ? { audioSuggestions } : {}),
     ...(campaignDrafts.length > 0 ? { campaignDrafts } : {}),
   };
 });

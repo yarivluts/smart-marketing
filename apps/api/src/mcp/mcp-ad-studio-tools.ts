@@ -116,18 +116,22 @@ import {
   listProjectGallery,
   proposeChangesFromClientFeedback,
   readBriefReference,
+  readBriefSitePageScreenshot,
   readGrowthSite,
   removeAdStudioBrandLogo,
   removeBriefReference,
+  removeBriefSitePage,
   removeGalleryAsset,
   saveAdStudioBrandLogo,
   scanBriefSitePages,
   setBriefSitePageSelection,
   suggestAdStudioKeywords,
+  syncVoiceoverClipFingerprints,
   toAdStudioGalleryItemView,
   toAdStudioSiteScrollPageView,
   updateBriefSitePageNarration,
   updateProjectGalleryAsset,
+  upsertBriefSitePageClip,
   useCustomClipForScene,
   useCustomImageForBrief,
   useScrollClipForScene,
@@ -191,8 +195,10 @@ import {
   isAdStudioImageFormat,
   isAdStudioNarrationMode,
   isAdStudioReferenceUse,
+  narrationIsSeparate,
   parseAdStudioBrandKit,
   parseGallerySourceRef,
+  planSiteScrollInserts,
   sceneVideoStates,
   summarizeVideoProgress,
   voiceDescription,
@@ -751,16 +757,32 @@ export function registerMcpAdStudioTools(server: McpServer, auth: McpAuthContext
 
   server.registerTool(
     'save_ad_script',
-    { title: 'Save the video script', description: 'Saves an edited script. Scenes whose text changed show their clips as out of date until rendered again. Hebrew narration without a pronunciation is vocalized first (one AI text call, best effort); a pronunciation sent back unchanged for narration that changed is redone. Requires "ai.use".', inputSchema: toolInputSchema({ brief_id: briefId, scenes: sceneShape }) },
+    {
+      title: 'Save the video script',
+      description:
+        'Saves an edited script. By default, scenes whose text changed show their clips as out of date until rendered again; pass preserve_visual_clips: true to keep existing ready silent voiceover clips valid when only narration or voiceover text changed (so assemble_ad_video can synthesize unified single-call TTS immediately). Hebrew narration without a pronunciation is vocalized first (one AI text call, best effort). Requires "ai.use".',
+      inputSchema: toolInputSchema({
+        brief_id: briefId,
+        scenes: sceneShape,
+        preserve_visual_clips: z
+          .boolean()
+          .optional()
+          .describe('Keep ready silent visual clips valid for voiceover scenes whose visual_prompt, duration_seconds, and references did not change (default false).'),
+      }),
+    },
     auditedToolHandler(auth, 'save_ad_script', async (args: any) =>
-      runAdStudioTool(auth, 'ai.use', args, async (a: { brief_id: string; scenes: unknown }) => {
+      runAdStudioTool(auth, 'ai.use', args, async (a: { brief_id: string; scenes: unknown; preserve_visual_clips?: boolean }) => {
         const scenes = parseScenes(
           Array.isArray(a.scenes)
             ? a.scenes.map((scene: Record<string, unknown>) => ({ id: scene.id, durationSeconds: scene.duration_seconds, visualPrompt: scene.visual_prompt, voiceover: scene.voiceover, pronunciation: scene.pronunciation, delivery: scene.delivery, speaker: scene.speaker, references: Array.isArray(scene.references) ? scene.references.map((reference: Record<string, unknown>) => ({ imageId: reference.image_id, use: reference.use })) : undefined, onScreenText: scene.on_screen_text }))
             : null,
         );
         if (!scenes) return errorResult('Invalid: scenes must be an array.');
+        const previousBrief = a.preserve_visual_clips === true ? await getAdStudioBrief(auth.organizationId, auth.projectId, a.brief_id) : null;
         await saveAdStudioScriptWithPronunciation({ ...ctx(a.brief_id), scenes, actorId: actorId(auth), llm: resolveAdStudioLlm() });
+        if (a.preserve_visual_clips === true) {
+          await syncVoiceoverClipFingerprints({ ...ctx(a.brief_id), previousBrief });
+        }
         return textResult((await describeBrief(auth, a.brief_id)).scenes);
       }),
     ),
@@ -831,18 +853,28 @@ export function registerMcpAdStudioTools(server: McpServer, auth: McpAuthContext
     {
       title: 'Set the narrator voice',
       description:
-        'Sets the one narrator voice of every scene of the ad, so separately rendered scenes sound alike: preset woman_warm, woman_energetic, man_warm, man_deep or man_energetic, or "custom" with a description in English. preset "none" clears it. Scenes with narration render again with the new voice. Requires "ai.use".',
+        'Sets the one narrator voice synthesized across the whole video in unified single-call TTS assembly: preset woman_warm, woman_energetic, man_warm, man_deep or man_energetic (steady enthusiastic natural pace), or "custom" with a description in English. preset "none" clears it. Pass preserve_visual_clips: true to keep ready silent voiceover clips valid for immediate re-assembly. Requires "ai.use".',
       inputSchema: toolInputSchema({
         brief_id: briefId,
         preset: z.string().describe('woman_warm, woman_energetic, man_warm, man_deep, man_energetic, custom, or none.'),
         description: z.string().optional().describe('For "custom": the voice in words, e.g. "an older man with a slow, warm voice".'),
+        preserve_visual_clips: z
+          .boolean()
+          .optional()
+          .describe('When true, keeps ready silent voiceover scene clips valid so you can re-assemble with the new voice without re-rendering visuals (default false).'),
       }),
     },
     auditedToolHandler(auth, 'set_ad_voice', async (args: any) =>
-      runAdStudioTool(auth, 'ai.use', args, async (a: { brief_id: string; preset: string; description?: string }) => {
+      runAdStudioTool(auth, 'ai.use', args, async (a: { brief_id: string; preset: string; description?: string; preserve_visual_clips?: boolean }) => {
+        const previousBrief = a.preserve_visual_clips === true ? await getAdStudioBrief(auth.organizationId, auth.projectId, a.brief_id) : null;
         const voice = a.preset === 'none' ? null : ({ preset: a.preset, description: a.description } as AdStudioVoice);
         await saveAdStudioVoice({ ...ctx(a.brief_id), voice });
-        return textResult({ narrator_voice: (await describeBrief(auth, a.brief_id)).video.narrator_voice });
+        const synced = a.preserve_visual_clips === true ? await syncVoiceoverClipFingerprints({ ...ctx(a.brief_id), previousBrief }) : null;
+        const narratorVoice = (await describeBrief(auth, a.brief_id)).video.narrator_voice;
+        return textResult({
+          narrator_voice: narratorVoice,
+          ...(synced ? { synced_scene_ids: synced.syncedSceneIds } : {}),
+        });
       }),
     ),
   );
@@ -1428,13 +1460,28 @@ export function registerMcpAdStudioTools(server: McpServer, auth: McpAuthContext
     'assemble_ad_video',
     {
       title: 'Assemble the video',
-      description: 'Joins the current clip of every scene into the finished video (ffmpeg). Every scene must have a current clip. Takes up to a minute. Requires "ai.use".',
+      description:
+        'Joins every current scene clip plus any selected walkthrough moments or product/site clips into the finished MP4 (ffmpeg), synthesizing all voice-over lines in ONE unified single-call Gemini 3.8 TTS narration track for consistent voice, tight silence trimming, and brand banner overlay. Every scene must have a current clip. Takes up to a minute. Requires "ai.use".',
       inputSchema: toolInputSchema({ brief_id: briefId }),
     },
     auditedToolHandler(auth, 'assemble_ad_video', async (args: any) =>
       runAdStudioTool(auth, 'ai.use', args, async (a: { brief_id: string }) => {
         const video = await assembleBriefVideo({ ...ctx(a.brief_id), actorId: actorId(auth) }, resolveAdStudioVideoDeps());
-        return textResult({ video_id: video.id, status: video.status, duration_seconds: video.duration_seconds ?? null, web_url: webUrl(auth, a.brief_id) });
+        const brief = await getAdStudioBrief(auth.organizationId, auth.projectId, a.brief_id);
+        const sceneSeconds = brief.scenes.reduce((sum, scene) => sum + scene.durationSeconds, 0);
+        const siteInserts = video.demo_segments?.length ? [] : planSiteScrollInserts({ pages: brief.site_pages ?? [], sceneSeconds });
+        const pageById = new Map((brief.site_pages ?? []).map((page) => [page.id, page]));
+        const unifiedNarrationSegments =
+          brief.scenes.filter((scene) => narrationIsSeparate(scene) && scene.voiceover.trim().length > 0).length +
+          (video.demo_segments?.length ?? 0) +
+          siteInserts.filter((insert) => Boolean(pageById.get(insert.pageId)?.voiceover?.trim())).length;
+        return textResult({
+          video_id: video.id,
+          status: video.status,
+          duration_seconds: video.duration_seconds ?? null,
+          unified_narration_segments: unifiedNarrationSegments,
+          web_url: webUrl(auth, a.brief_id),
+        });
       }),
     ),
   );
@@ -2099,7 +2146,7 @@ export function registerMcpAdStudioTools(server: McpServer, auth: McpAuthContext
     {
       title: 'Capture inside-product or website scrolling clips',
       description:
-        'Launches headless browser exploration (signing in with saved product demo access when available), captures interactive product screens, generates synchronized voice-over narration + TTS, and stores smooth scrolling clips on the brief. Takes 1-2 minutes. Requires "ai.use".',
+        'Launches headless browser exploration (signing in with saved product demo access when available), captures inside-product screens as silent scrolling clips, generates synchronized voice-over lines (synthesized via unified single-call TTS when assemble_ad_video runs), and stores them on the brief. Inspect captures visually with get_ad_site_page_screenshot, or upload recorded gameplay/product MP4 videos directly via upload_ad_site_page_clip. Takes 1-2 minutes. Requires "ai.use".',
       inputSchema: toolInputSchema({
         brief_id: briefId,
         site_url: z.string().optional().describe('Optional explicit starting http/https URL; omit to use saved demo access login URL or brief landing page.'),
@@ -2132,42 +2179,182 @@ export function registerMcpAdStudioTools(server: McpServer, auth: McpAuthContext
   server.registerTool(
     'update_ad_site_pages',
     {
-      title: 'Select scrolled site pages or edit their narration',
+      title: 'Select product/site clips, update metadata/narration, or remove a clip',
       description:
-        'Selects which scanned site/product scrolling pages are woven into the assembled video (selected_page_ids) and/or updates one scanned page\'s voice-over narration (page_id + voiceover) and re-renders its mixed audio clip. Requires "ai.use".',
+        'Manages a brief\'s site_pages product/gameplay clips: selects which clips weave into the assembled video (selected_page_ids), updates one clip\'s title, voiceover, pronunciation (pass "" to clear and re-vocalize), or duration_seconds (preserving custom MP4 clips with keep_existing_video or automatically for mediaKind "video"), and/or removes remove_page_id. Requires "ai.use".',
       inputSchema: toolInputSchema({
         brief_id: briefId,
-        selected_page_ids: z.array(z.string()).optional().describe('Ordered list of scanned page ids to weave into the video (from get_ad_brief.site_pages). Pass [] to weave none.'),
-        page_id: z.string().optional().describe('A single scanned page id whose narration you want to update (must also pass voiceover).'),
-        voiceover: z.string().optional().describe('Updated voice-over sentence for page_id (empty string keeps a silent scroll clip).'),
+        selected_page_ids: z.array(z.string()).optional().describe('Ordered list of scanned or uploaded page ids to weave into the video (from get_ad_brief.site_pages). Pass [] to weave none.'),
+        page_id: z.string().optional().describe('A single site_pages entry id to update (voiceover, pronunciation, title, and/or duration_seconds).'),
+        voiceover: z.string().optional().describe('Updated voice-over sentence for page_id (empty string keeps a silent clip).'),
+        pronunciation: z.string().optional().describe('Optional explicit TTS pronunciation for page_id (e.g. Hebrew with nikud); pass "" to clear stale pronunciation and re-vocalize.'),
+        title: z.string().optional().describe('Optional updated display title for page_id.'),
+        duration_seconds: z.number().optional().describe('Optional clip duration in seconds (3 to 12) for page_id.'),
+        keep_existing_video: z
+          .boolean()
+          .optional()
+          .describe('When true (or automatically for uploaded video clips), updates metadata/narration without overwriting the stored MP4 clip from its screenshot.'),
+        remove_page_id: z.string().optional().describe('Optional site_pages id to remove from the brief.'),
       }),
       annotations: IDEMPOTENT_WRITE_ANNOTATIONS,
     },
     auditedToolHandler(auth, 'update_ad_site_pages', async (args: any) =>
-      runAdStudioTool(auth, 'ai.use', args, async (a: { brief_id: string; selected_page_ids?: string[]; page_id?: string; voiceover?: string }) => {
-        if (!a.selected_page_ids && !a.page_id) {
-          return errorResult('Provide selected_page_ids and/or page_id with voiceover.');
-        }
-        let sitePages;
-        if (a.page_id !== undefined) {
-          if (typeof a.voiceover !== 'string') {
-            return errorResult('voiceover string is required when updating page_id narration.');
+      runAdStudioTool(
+        auth,
+        'ai.use',
+        args,
+        async (a: {
+          brief_id: string;
+          selected_page_ids?: string[];
+          page_id?: string;
+          voiceover?: string;
+          pronunciation?: string;
+          title?: string;
+          duration_seconds?: number;
+          keep_existing_video?: boolean;
+          remove_page_id?: string;
+        }) => {
+          const hasPageEdit =
+            a.page_id !== undefined &&
+            (a.voiceover !== undefined || a.pronunciation !== undefined || a.title !== undefined || a.duration_seconds !== undefined);
+          if (!a.selected_page_ids && !hasPageEdit && !a.remove_page_id) {
+            return errorResult('Provide selected_page_ids, remove_page_id, and/or page_id with fields to update.');
           }
-          const { llm, tts, storage, runner } = resolveAdStudioVideoDeps();
-          sitePages = await updateBriefSitePageNarration(
-            { organizationId: auth.organizationId, projectId: auth.projectId, briefId: a.brief_id, actorId: actorId(auth), pageId: a.page_id, voiceover: a.voiceover },
-            { llm, tts, storage, runner },
+          let sitePages;
+          if (a.remove_page_id?.trim()) {
+            sitePages = await removeBriefSitePage({
+              organizationId: auth.organizationId,
+              projectId: auth.projectId,
+              briefId: a.brief_id,
+              pageId: a.remove_page_id.trim(),
+            });
+          }
+          if (a.page_id !== undefined && hasPageEdit) {
+            const { llm, tts, storage, runner } = resolveAdStudioVideoDeps();
+            sitePages = await updateBriefSitePageNarration(
+              {
+                organizationId: auth.organizationId,
+                projectId: auth.projectId,
+                briefId: a.brief_id,
+                actorId: actorId(auth),
+                pageId: a.page_id,
+                ...(a.voiceover !== undefined ? { voiceover: a.voiceover } : {}),
+                ...(a.pronunciation !== undefined ? { pronunciation: a.pronunciation } : {}),
+                ...(a.title !== undefined ? { title: a.title } : {}),
+                ...(a.duration_seconds !== undefined ? { durationSeconds: a.duration_seconds } : {}),
+                ...(a.keep_existing_video !== undefined ? { keepExistingVideo: a.keep_existing_video } : {}),
+              },
+              { llm, tts, storage, runner },
+            );
+          }
+          if (a.selected_page_ids !== undefined) {
+            sitePages = await setBriefSitePageSelection({
+              organizationId: auth.organizationId,
+              projectId: auth.projectId,
+              briefId: a.brief_id,
+              selectedPageIds: a.selected_page_ids,
+            });
+          }
+          return textResult({ site_pages: sitePages });
+        },
+      ),
+    ),
+  );
+
+  server.registerTool(
+    'upload_ad_site_page_clip',
+    {
+      title: 'Upload a product or gameplay video clip for the ad',
+      description:
+        'Uploads a real recorded mobile, app, or gameplay MP4/MOV/WebM video (video_base64 or gallery source) directly onto site_pages (adding a new clip or replacing page_id) with an optional PNG/JPEG thumbnail (screenshot_base64), title, url, voiceover, Hebrew pronunciation, duration_seconds (3-12), and selected flag (default true). Normalized to the brief aspect ratio and voiced in one unified TTS call during assemble_ad_video. Requires "ai.use".',
+      inputSchema: toolInputSchema({
+        brief_id: briefId,
+        title: z.string().min(1).describe('Short display title for this product or gameplay clip.'),
+        page_id: z.string().optional().describe('Optional existing site_pages id to replace in place; omit to add a new clip.'),
+        video_base64: z.string().optional().describe('Base64 MP4/MOV/WebM clip bytes (provide this or source).'),
+        source: z.unknown().optional().describe('Gallery or project media source ref: { type: "gallery", assetId } | { type: "brief_clip", briefId, clipId } | { type: "walkthrough_segment", recordingId, segmentId }.'),
+        file_name: z.string().optional().describe('Optional original filename hint (e.g. "fortress-mobile.mp4").'),
+        screenshot_base64: z.string().optional().describe('Optional base64 PNG/JPEG thumbnail shown in Ad Studio; omit to extract a frame automatically.'),
+        url: z.string().optional().describe('Optional public product URL associated with this clip.'),
+        voiceover: z.string().optional().describe('Optional voice-over narration line spoken over this clip during assemble_ad_video.'),
+        pronunciation: z.string().optional().describe('Optional explicit TTS pronunciation (e.g. Hebrew with nikud); omit to auto-vocalize.'),
+        duration_seconds: z.number().optional().describe('Optional clip duration in seconds (3 to 12); omit to keep source duration.'),
+        selected: z.boolean().optional().describe('Whether the clip is selected for the assembled video (default true).'),
+        also_save_to_gallery: z.boolean().optional().describe('When true and video_base64 is passed, also save the raw clip in the project gallery.'),
+      }),
+      annotations: WRITE_ANNOTATIONS,
+    },
+    auditedToolHandler(auth, 'upload_ad_site_page_clip', async (args: any) =>
+      runAdStudioTool(
+        auth,
+        'ai.use',
+        args,
+        async (a: {
+          brief_id: string;
+          title: string;
+          page_id?: string;
+          video_base64?: string;
+          source?: unknown;
+          file_name?: string;
+          screenshot_base64?: string;
+          url?: string;
+          voiceover?: string;
+          pronunciation?: string;
+          duration_seconds?: number;
+          selected?: boolean;
+          also_save_to_gallery?: boolean;
+        }) => {
+          const source = a.source !== undefined ? (parseGallerySourceRef(a.source) ?? undefined) : undefined;
+          if (a.source !== undefined && !source) return errorResult('Invalid source reference.');
+          const upload = a.video_base64?.trim() ? { bytes: Buffer.from(a.video_base64, 'base64'), fileName: a.file_name ?? null } : undefined;
+          if (!upload && !source) return errorResult('Provide video_base64 or source.');
+          const { llm, storage, runner } = resolveAdStudioVideoDeps();
+          const result = await upsertBriefSitePageClip(
+            { organizationId: auth.organizationId, projectId: auth.projectId, briefId: a.brief_id, actorId: actorId(auth) },
+            {
+              ...(a.page_id?.trim() ? { pageId: a.page_id.trim() } : {}),
+              upload,
+              source,
+              ...(a.screenshot_base64?.trim() ? { screenshotBytes: Buffer.from(a.screenshot_base64, 'base64') } : {}),
+              title: a.title,
+              url: a.url,
+              voiceover: a.voiceover,
+              pronunciation: a.pronunciation,
+              durationSeconds: a.duration_seconds,
+              selected: a.selected,
+              alsoSaveToGallery: a.also_save_to_gallery === true,
+            },
+            { llm, storage, runner },
           );
-        }
-        if (a.selected_page_ids !== undefined) {
-          sitePages = await setBriefSitePageSelection({
-            organizationId: auth.organizationId,
-            projectId: auth.projectId,
-            briefId: a.brief_id,
-            selectedPageIds: a.selected_page_ids,
-          });
-        }
-        return textResult({ site_pages: sitePages });
+          return textResult(result);
+        },
+      ),
+    ),
+  );
+
+  server.registerTool(
+    'get_ad_site_page_screenshot',
+    {
+      title: 'Inspect a site page or product clip screenshot',
+      description: 'Returns the PNG screenshot/thumbnail of a site_pages capture (as MCP image content) along with its metadata so you can visually verify captured product screens. Requires "ai.use".',
+      inputSchema: toolInputSchema({
+        brief_id: briefId,
+        page_id: z.string().min(1).describe('The site_pages id from get_ad_brief.site_pages.'),
+      }),
+      annotations: READ_ONLY_ANNOTATIONS,
+    },
+    auditedToolHandler(auth, 'get_ad_site_page_screenshot', async (args: any) =>
+      runAdStudioTool(auth, 'ai.use', args, async (a: { brief_id: string; page_id: string }) => {
+        const { bytes, mimeType, page } = await readBriefSitePageScreenshot(
+          { organizationId: auth.organizationId, projectId: auth.projectId, briefId: a.brief_id, pageId: a.page_id },
+          resolveAdStudioMediaStorage(),
+        );
+        return {
+          content: [
+            { type: 'text', text: JSON.stringify(page, null, 2) },
+            { type: 'image', data: bytes.toString('base64'), mimeType },
+          ],
+        };
       }),
     ),
   );
@@ -2325,15 +2512,19 @@ export function registerMcpAdStudioTools(server: McpServer, auth: McpAuthContext
     {
       title: 'Add Hebrew nikud pronunciation to the ad script',
       description:
-        'Runs the vocalizer + pronunciation verification on the brief\'s scenes so Hebrew voice-over lines carry accurate nikud pronunciation without changing the visual script. Requires "ai.use".',
+        'Runs the vocalizer + pronunciation verification on the brief\'s scenes so Hebrew voice-over lines carry accurate nikud pronunciation without changing the visual script. Pass preserve_visual_clips: true to keep ready silent voiceover clips valid for immediate unified TTS assembly. Requires "ai.use".',
       inputSchema: toolInputSchema({
         brief_id: briefId,
         scene_ids: z.array(z.string()).optional().describe('Optional subset of scene ids to vocalize; omit to vocalize every scene with narration.'),
+        preserve_visual_clips: z
+          .boolean()
+          .optional()
+          .describe('When true, keeps ready silent voiceover scene clips valid after updating nikud pronunciation (default false).'),
       }),
       annotations: IDEMPOTENT_WRITE_ANNOTATIONS,
     },
     auditedToolHandler(auth, 'vocalize_ad_script', async (args: any) =>
-      runAdStudioTool(auth, 'ai.use', args, async (a: { brief_id: string; scene_ids?: string[] }) => {
+      runAdStudioTool(auth, 'ai.use', args, async (a: { brief_id: string; scene_ids?: string[]; preserve_visual_clips?: boolean }) => {
         const llm = resolveAdStudioLlm();
         if (!llm) return errorResult('No AI text model is configured for this deployment.');
         const brief = await getAdStudioBrief(auth.organizationId, auth.projectId, a.brief_id);
@@ -2359,6 +2550,9 @@ export function registerMcpAdStudioTools(server: McpServer, auth: McpAuthContext
           llm,
           onlySceneIds,
         });
+        if (a.preserve_visual_clips === true) {
+          await syncVoiceoverClipFingerprints({ ...ctx(a.brief_id), previousBrief: brief, sceneIds: onlySceneIds });
+        }
         return textResult({ vocalized, scenes: (await describeBrief(auth, a.brief_id)).scenes });
       }),
     ),
@@ -2476,7 +2670,7 @@ export function registerMcpAdStudioTools(server: McpServer, auth: McpAuthContext
     {
       title: 'Create a client review share link',
       description:
-        'Creates a public read-only client review link for selected briefs (or all ready briefs when brief_ids is omitted/null) with optional live results and client feedback collection. The raw token and full share_url are returned once on creation. Requires "project.configure".',
+        'Creates a public read-only client review link for selected briefs (or all ready briefs when brief_ids is omitted/null) with optional live results and client feedback collection on the responsive client share page (spotlight layout for single creatives, balanced grid for multi-creative reviews). The raw token and locale-aware share_url are returned once on creation. Requires "project.configure".',
       inputSchema: toolInputSchema({
         brief_ids: z.array(z.string()).nullable().optional().describe('Specific brief ids to share, or omit/null to include every brief in the project.'),
         label: z.string().optional().describe('Human-readable label for the share link, e.g. "Round 2 review".'),
@@ -2488,6 +2682,7 @@ export function registerMcpAdStudioTools(server: McpServer, auth: McpAuthContext
         revision_note: z.string().optional().describe('Optional summary of changes made in this revision round.'),
         supersedes_link_id: z.string().optional().describe('Previous share link id that this round supersedes.'),
         mark_feedback_sent_ids: z.array(z.string()).optional().describe('Feedback item ids to mark as "sent_to_client" when generating this link.'),
+        locale: z.enum(['en', 'he']).optional().describe('Share page UI language ("en" or "he"). Omit to auto-detect from the shared brief(s) language.'),
       }),
       annotations: WRITE_ANNOTATIONS,
     },
@@ -2515,10 +2710,19 @@ export function registerMcpAdStudioTools(server: McpServer, auth: McpAuthContext
             status: 'sent_to_client',
           });
         }
+        let shareLocale: 'en' | 'he' = a.locale === 'he' ? 'he' : 'en';
+        if (a.locale === undefined) {
+          const allBriefs = await listAdStudioBriefs(auth.organizationId, auth.projectId);
+          const sharedIds = Array.isArray(a.brief_ids) ? new Set(a.brief_ids as string[]) : null;
+          const targetBriefs = sharedIds ? allBriefs.filter((b) => sharedIds.has(b.id)) : allBriefs;
+          if (targetBriefs.length > 0 && targetBriefs.every((b) => /^he\b/i.test(b.language ?? ''))) {
+            shareLocale = 'he';
+          }
+        }
         const base = process.env.GROWTHOS_WEB_APP_URL?.trim().replace(/\/+$/, '');
         return textResult({
           token: created.token,
-          share_url: base ? `${base}/en/share/ads/${created.token}` : null,
+          share_url: base ? `${base}/${shareLocale}/share/ads/${created.token}` : null,
           link: created.link,
         });
       }),

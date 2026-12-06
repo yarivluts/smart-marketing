@@ -31,6 +31,7 @@ describe('push categories', () => {
     expect(pushCategoryForEvent('ad_studio', 'search_failed')).toBe('failures');
     expect(pushCategoryForEvent('ad_studio', 'images_done')).toBe('ready');
     expect(pushCategoryForEvent('ad_studio', 'images_failed')).toBe('failures');
+    expect(pushCategoryForEvent('ad_studio', 'audio_suggestion_received')).toBe('approvals');
   });
 
   it('sends nothing for feed-only events', () => {

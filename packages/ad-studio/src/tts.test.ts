@@ -1,7 +1,17 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { AdStudioProviderError } from './llm';
-import { AD_STUDIO_TTS_MODEL, buildTtsRequestBody, createGeminiTtsClient, parseTtsAudio, pcmToWav, resolveAdStudioTts } from './tts';
+import {
+  AD_STUDIO_GEMINI_4_LIVE_MODEL,
+  AD_STUDIO_TTS_MODEL,
+  buildTtsRequestBody,
+  createGeminiLiveTtsClient,
+  createGeminiTtsClient,
+  isGeminiLiveSpeechModel,
+  parseTtsAudio,
+  pcmToWav,
+  resolveAdStudioTts,
+} from './tts';
 
 const BASE = 'https://generativelanguage.googleapis.com/v1beta';
 /** "shalom" with nikud, as escapes: no Hebrew characters in code files. */
@@ -20,6 +30,12 @@ describe('Gemini text-to-speech narrator', () => {
       generation_config: { speech_config: [{ voice: 'Sulafat' }] },
     });
     expect(buildTtsRequestBody({ text: 'Hi', voice: 'Puck', style: ' ' }).input).toEqual([{ type: 'user_input', content: [{ type: 'text', text: 'Hi' }] }]);
+    expect(buildTtsRequestBody({ text: 'First <long pause> Second', voice: 'Puck', style: 'Warm' }).input).toEqual([
+      {
+        type: 'user_input',
+        content: [{ type: 'text', text: 'First <long pause> Second', annotations: [{ type: 'speech_metadata', style: 'Warm' }] }],
+      },
+    ]);
   });
 
   it('wraps 24 kHz 16-bit mono PCM in a WAV header', () => {
@@ -90,8 +106,105 @@ describe('Gemini text-to-speech narrator', () => {
     expect(refusals).toBe(1);
   });
 
-  it('is configured only with GEMINI_API_KEY', () => {
+  it('is configured only with GEMINI_API_KEY and routes gemini-*-live models to the Live WebSocket client', () => {
     expect(resolveAdStudioTts({} as NodeJS.ProcessEnv)).toBeNull();
     expect(resolveAdStudioTts({ GEMINI_API_KEY: 'k' } as unknown as NodeJS.ProcessEnv)?.model).toBe(AD_STUDIO_TTS_MODEL);
+    expect(isGeminiLiveSpeechModel('gemini-4-live')).toBe(true);
+    expect(isGeminiLiveSpeechModel('gemini-3.8-flash-tts')).toBe(false);
+    expect(resolveAdStudioTts({ GEMINI_API_KEY: 'k', AD_STUDIO_TTS_MODEL: 'gemini-4-live' } as unknown as NodeJS.ProcessEnv)?.model).toBe(
+      AD_STUDIO_GEMINI_4_LIVE_MODEL,
+    );
+  });
+
+  it('streams audio over WebSocket for Gemini 4 Live, strips pause tags, and wraps PCM as 24 kHz mono WAV', async () => {
+    const sentPayloads: unknown[] = [];
+    const chunkA = Buffer.alloc(2400, 1);
+    const chunkB = Buffer.alloc(2400, 2);
+
+    class MockWebSocket {
+      onopen: (() => void) | null = null;
+      onmessage: ((event: { data: string }) => void) | null = null;
+      onerror: ((event: { message?: string }) => void) | null = null;
+      onclose: ((event: { code: number; reason: string }) => void) | null = null;
+      constructor(public readonly url: string) {
+        queueMicrotask(() => this.onopen?.());
+      }
+      send(raw: string) {
+        const parsed = JSON.parse(raw);
+        sentPayloads.push(parsed);
+        if (parsed.setup) {
+          queueMicrotask(() => this.onmessage?.({ data: JSON.stringify({ setupComplete: {} }) }));
+        } else if (parsed.clientContent) {
+          queueMicrotask(() => {
+            this.onmessage?.({
+              data: JSON.stringify({
+                serverContent: { modelTurn: { parts: [{ inlineData: { data: chunkA.toString('base64') } }] } },
+              }),
+            });
+            this.onmessage?.({
+              data: JSON.stringify({
+                serverContent: {
+                  modelTurn: { parts: [{ inlineData: { data: chunkB.toString('base64') } }] },
+                  turnComplete: true,
+                },
+              }),
+            });
+          });
+        }
+      }
+      close() {
+        // Closed cleanly.
+      }
+    }
+
+    const client = createGeminiLiveTtsClient('live-secret', {
+      WebSocketImpl: MockWebSocket as unknown as typeof WebSocket,
+    });
+    const wav = await client.synthesize({
+      text: 'First sentence <long pause> Second sentence',
+      voice: 'Achird',
+      style: 'Warm conversational tone',
+    });
+
+    expect(sentPayloads).toHaveLength(2);
+    expect(sentPayloads[0]).toMatchObject({
+      setup: {
+        model: `models/${AD_STUDIO_GEMINI_4_LIVE_MODEL}`,
+        generationConfig: {
+          responseModalities: ['AUDIO'],
+          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Achird' } } },
+        },
+      },
+    });
+    expect(sentPayloads[1]).toEqual({
+      clientContent: {
+        turns: [{ role: 'user', parts: [{ text: 'First sentence Second sentence' }] }],
+        turnComplete: true,
+      },
+    });
+    expect(wav.toString('ascii', 0, 4)).toBe('RIFF');
+    expect(wav.readUInt32LE(24)).toBe(24_000);
+    expect(wav.subarray(44)).toEqual(Buffer.concat([chunkA, chunkB]));
+
+    await expect(client.synthesize({ text: ' <long pause> ', voice: 'Achird', style: '' })).rejects.toMatchObject({
+      code: 'invalid_output',
+    });
+
+    class EmptyAudioWs extends MockWebSocket {
+      override send(raw: string) {
+        const parsed = JSON.parse(raw);
+        if (parsed.setup) {
+          queueMicrotask(() => this.onmessage?.({ data: JSON.stringify({ setupComplete: {} }) }));
+        } else {
+          queueMicrotask(() => this.onmessage?.({ data: JSON.stringify({ serverContent: { turnComplete: true } }) }));
+        }
+      }
+    }
+    const emptyClient = createGeminiLiveTtsClient('live-secret', {
+      WebSocketImpl: EmptyAudioWs as unknown as typeof WebSocket,
+    });
+    await expect(emptyClient.synthesize({ text: 'Hello', voice: 'Achird', style: '' })).rejects.toMatchObject({
+      code: 'invalid_output',
+    });
   });
 });

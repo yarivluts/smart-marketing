@@ -1,6 +1,8 @@
 import 'server-only';
 import { NextResponse } from 'next/server';
 import {
+  AdShareAudioSuggestionInvalidError,
+  AdShareAudioSuggestionNotFoundError,
   AdStudioBriefInvalidError,
   AdStudioBriefNotFoundError,
   AdStudioClipNotFoundError,
@@ -11,6 +13,8 @@ import {
   AdStudioTargetingInvalidError,
   AdStudioQuotaExceededError,
   AdStudioScriptInvalidError,
+  AdStudioVideoInvalidError,
+  AdStudioVideoNotChoosableError,
   AdStudioVideoNotFoundError,
   AdStudioImageConceptsInvalidError,
   AdStudioImageNotFoundError,
@@ -111,9 +115,19 @@ export function adStudioErrorResponse(error: unknown): NextResponse {
     error instanceof AdStudioRunNotFoundError ||
     error instanceof AdStudioReferenceNotFoundError ||
     error instanceof AdStudioDemoRecordingNotFoundError ||
-    error instanceof AdStudioGalleryAssetNotFoundError
+    error instanceof AdStudioGalleryAssetNotFoundError ||
+    error instanceof AdShareAudioSuggestionNotFoundError
   ) {
     return NextResponse.json({ error: 'not_found' }, { status: 404 });
+  }
+  if (error instanceof AdShareAudioSuggestionInvalidError) {
+    return NextResponse.json({ error: 'invalid_audio_suggestion', reasons: error.reasons }, { status: 400 });
+  }
+  if (error instanceof AdStudioVideoInvalidError) {
+    return NextResponse.json({ error: 'invalid_video', reasons: error.reasons }, { status: 400 });
+  }
+  if (error instanceof AdStudioVideoNotChoosableError) {
+    return NextResponse.json({ error: 'video_request', code: 'not_ready' }, { status: 409 });
   }
   if (error instanceof AdStudioQuotaExceededError) {
     return NextResponse.json({ error: 'quota_exceeded', limitKind: error.limitKind, used: error.used, limit: error.limit }, { status: 429 });

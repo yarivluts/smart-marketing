@@ -43,6 +43,7 @@ export async function POST(request: NextRequest, { params }: RouteParams): Promi
     includeResults?: unknown;
     allowFeedback?: unknown;
     includeDrafts?: unknown;
+    allowAudioSuggestions?: unknown;
     revisionNumber?: unknown;
     revisionNote?: unknown;
     supersedesLinkId?: unknown;
@@ -54,6 +55,9 @@ export async function POST(request: NextRequest, { params }: RouteParams): Promi
   if (briefIds !== null && !(Array.isArray(briefIds) && briefIds.every((id) => typeof id === 'string'))) return NextResponse.json({ error: 'invalid_request' }, { status: 400 });
   if (body.label !== undefined && typeof body.label !== 'string') return NextResponse.json({ error: 'invalid_request' }, { status: 400 });
   if (body.expiresInDays !== undefined && typeof body.expiresInDays !== 'number') return NextResponse.json({ error: 'invalid_request' }, { status: 400 });
+  if (body.allowAudioSuggestions !== undefined && typeof body.allowAudioSuggestions !== 'boolean') {
+    return NextResponse.json({ error: 'invalid_request' }, { status: 400 });
+  }
   const markFeedbackSentIds = Array.isArray(body.markFeedbackSentIds)
     ? body.markFeedbackSentIds.filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
     : [];
@@ -68,6 +72,7 @@ export async function POST(request: NextRequest, { params }: RouteParams): Promi
       ...(typeof body.includeResults === 'boolean' ? { includeResults: body.includeResults } : {}),
       ...(typeof body.allowFeedback === 'boolean' ? { allowFeedback: body.allowFeedback } : {}),
       ...(typeof body.includeDrafts === 'boolean' ? { includeDrafts: body.includeDrafts } : {}),
+      ...(typeof body.allowAudioSuggestions === 'boolean' ? { allowAudioSuggestions: body.allowAudioSuggestions } : {}),
       ...(typeof body.revisionNumber === 'number' ? { revisionNumber: body.revisionNumber } : {}),
       ...(body.revisionNote !== undefined ? { revisionNote: body.revisionNote as string | null } : {}),
       ...(body.supersedesLinkId !== undefined ? { supersedesLinkId: body.supersedesLinkId as string | null } : {}),

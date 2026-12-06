@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import React from 'react';
 import { renderWithIntl } from '@/tests/e2e/helpers/test-harness';
+import enMessages from '@/messages/en.json';
 import heMessages from '@/messages/he.json';
+import { AdPrepublishShareBar } from './ad-prepublish-share-bar';
 import { ShareLinksPanel, shareUrl, type ShareLinkRow } from './share-links-panel';
 
 const TOKEN = 'A'.repeat(43);
@@ -152,5 +154,90 @@ describe('ShareLinksPanel', () => {
       includeResults: false,
       includeDrafts: true,
     });
+  });
+
+  it('supports allowAudioSuggestions checkbox on create and live PATCH toggle on active rows', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === API && init?.method === 'POST') {
+        return json(
+          { token: TOKEN, link: row({ id: 'h-no-audio', allowAudioSuggestions: false }) },
+          201,
+        );
+      }
+      if (url === `${API}/h-no-audio` && init?.method === 'PATCH') {
+        return json({ link: row({ id: 'h-no-audio', allowAudioSuggestions: true }) });
+      }
+      return json({}, 404);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderWithIntl(<ShareLinksPanel orgId="o" projectId="p" briefs={BRIEFS} initialLinks={[]} />);
+
+    const checkbox = screen.getByTestId('share-allow-audio-checkbox') as HTMLInputElement;
+    expect(checkbox.checked).toBe(true);
+    fireEvent.click(checkbox);
+    expect(checkbox.checked).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create link' }));
+    await screen.findByTestId('ad-share-created');
+    expect(JSON.parse(String((fetchMock.mock.calls[0][1] as RequestInit).body))).toMatchObject({
+      allowAudioSuggestions: false,
+    });
+
+    const statusBadge = screen.getByTestId('share-audio-status-h-no-audio');
+    expect(statusBadge).toHaveTextContent(enMessages.AdStudio.share.audioSuggestionsDisabled);
+
+    const toggleBtn = screen.getByTestId('share-toggle-audio-h-no-audio');
+    expect(toggleBtn).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(toggleBtn);
+
+    await waitFor(() =>
+      expect(screen.getByTestId('share-audio-status-h-no-audio')).toHaveTextContent(
+        enMessages.AdStudio.share.audioSuggestionsEnabled,
+      ),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API}/h-no-audio`,
+      expect.objectContaining({
+        method: 'PATCH',
+        body: JSON.stringify({ allowAudioSuggestions: true }),
+      }),
+    );
+  });
+
+  it('exposes quick allowAudioSuggestions toggle in AdPrepublishShareBar', async () => {
+    const fetchMock = vi.fn(async () =>
+      json({ link: row({ id: 'h1', briefIds: ['b1'], allowAudioSuggestions: false }) }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderWithIntl(
+      <AdPrepublishShareBar
+        orgId="o"
+        projectId="p"
+        briefId="b1"
+        briefName="Spring sale"
+        initialLinks={[row({ id: 'h1', briefIds: ['b1'], allowAudioSuggestions: true })]}
+      />,
+    );
+
+    const toggle = screen.getByTestId('ad-prepublish-audio-toggle');
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(toggle).toHaveTextContent(enMessages.AdStudio.share.audioSuggestionsEnabled);
+
+    fireEvent.click(toggle);
+    await waitFor(() =>
+      expect(screen.getByTestId('ad-prepublish-audio-toggle')).toHaveTextContent(
+        enMessages.AdStudio.share.audioSuggestionsDisabled,
+      ),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API}/h1`,
+      expect.objectContaining({
+        method: 'PATCH',
+        body: JSON.stringify({ allowAudioSuggestions: false }),
+      }),
+    );
   });
 });

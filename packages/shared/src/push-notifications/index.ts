@@ -53,6 +53,7 @@ const CATEGORY_BY_EVENT: Record<PushEventSource, Readonly<Record<string, PushCat
     search_failed: 'failures',
     images_done: 'ready',
     images_failed: 'failures',
+    audio_suggestion_received: 'approvals',
   },
 };
 

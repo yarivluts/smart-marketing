@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { imageConceptFingerprint, sceneFingerprint, type AdStudioImageConcept, type AdStudioScene } from '@growthos/shared';
 import type { AdStudioClipView, AdStudioImageView, AdStudioVideoView } from './view';
-import { sharedBriefAds, sharedClipSrc, sharedImageSrc, sharedVideoSrc } from './share-view';
+import {
+  sharedAudioSuggestionMediaSrc,
+  sharedBriefAds,
+  sharedClipSrc,
+  sharedImageSrc,
+  sharedVideoSrc,
+} from './share-view';
 
 const TOKEN = 'T'.repeat(43);
 const concept = (id: string, extra: Partial<AdStudioImageConcept> = {}): AdStudioImageConcept => ({ id, visualPrompt: `Picture ${id}`, headline: 'Sign fast', formats: ['square', 'story'], ...extra });
@@ -59,10 +65,40 @@ describe('sharedBriefAds', () => {
   it('shows the assembled video only while it is made of the current clips', () => {
     const fingerprint = sceneFingerprint(SCENES[0], { format: 'vertical', language: 'en', voice: null, settings: null });
     const clip = { id: 'k1', sceneId: 's1', version: 1, status: 'ready', sceneFingerprint: fingerprint, durationSeconds: 5, chosen: false } as AdStudioClipView;
-    const video = { id: 'v1', status: 'ready', failureReason: null, clipIds: ['k1'], durationSeconds: 5.2, requestedOn: '', assembledOn: '' } as AdStudioVideoView;
+    const video = { id: 'v1', status: 'ready', failureReason: null, clipIds: ['k1'], durationSeconds: 5.2, requestedOn: '', assembledOn: '', version: 2 } as AdStudioVideoView;
     const copy = { headline: 'Watch', primaryText: '', description: '' };
     const shared = sharedBriefAds({ token: TOKEN, brief: brief({ scenes: SCENES, videoCopy: copy }), images: [], clips: [clip], videos: [video] });
-    expect(shared?.video).toEqual({ src: sharedVideoSrc(TOKEN, 'b1', 'v1'), vertical: true, copy, durationSeconds: 5.2 });
+    expect(shared?.video).toEqual({
+      src: sharedVideoSrc(TOKEN, 'b1', 'v1'),
+      videoId: 'v1',
+      version: 2,
+      vertical: true,
+      copy,
+      durationSeconds: 5.2,
+    });
+
+    const narratedScene: AdStudioScene = {
+      id: 's1',
+      durationSeconds: 5,
+      visualPrompt: 'A desk',
+      voiceover: 'Sign anywhere today',
+      onScreenText: 'Fast',
+    };
+    const narratedFp = sceneFingerprint(narratedScene, { format: 'vertical', language: 'en', voice: null, settings: null });
+    const withLines = sharedBriefAds({
+      token: TOKEN,
+      includeScriptLines: true,
+      brief: brief({
+        scenes: [narratedScene],
+        videoCopy: copy,
+      }),
+      images: [],
+      clips: [{ ...clip, sceneFingerprint: narratedFp }],
+      videos: [video],
+    });
+    expect(withLines?.video?.scriptLines).toEqual([
+      { sceneId: 's1', index: 1, durationSeconds: 5, text: 'Sign anywhere today' },
+    ]);
 
     const stale = { ...clip, sceneFingerprint: 'old' };
     expect(sharedBriefAds({ token: TOKEN, brief: brief({ scenes: SCENES }), images: [], clips: [stale], videos: [video] })).toBeNull();
@@ -73,6 +109,7 @@ describe('sharedBriefAds', () => {
     expect(sharedImageSrc(TOKEN, 'b1', 'i1')).toBe(`/api/share/ads/${TOKEN}/briefs/b1/images/i1`);
     expect(sharedVideoSrc(TOKEN, 'b1', 'v1')).toBe(`/api/share/ads/${TOKEN}/briefs/b1/videos/v1`);
     expect(sharedClipSrc(TOKEN, 'b1', 'k1')).toBe(`/api/share/ads/${TOKEN}/briefs/b1/clips/k1`);
+    expect(sharedAudioSuggestionMediaSrc(TOKEN, 'sug1')).toBe(`/api/share/ads/${TOKEN}/audio-suggestions/sug1/media`);
   });
 
   it('includes draft concepts, storyboard scenes with ready clips, and brief meta when includeDrafts is true', () => {

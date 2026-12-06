@@ -8,13 +8,18 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import {
   AD_STUDIO_TRANSITION_SECONDS,
   buildConcatArgs,
+  buildCustomAudioMixArgs,
   buildNarrationMixArgs,
   buildScrollVideoArgs,
+  buildUnifiedNarrationMixArgs,
   concatClips,
   fitNarration,
+  mixCustomAudioTrack,
   mixNarration,
+  mixUnifiedNarration,
   NARRATION_MAX_TEMPO,
   plannedConcatSeconds,
+  plannedSegmentTimeline,
   renderScrollingPageVideo,
   transitionSecondsBetween,
   defaultFfmpegRunner,
@@ -71,7 +76,7 @@ describe('buildConcatArgs', () => {
     expect(args).toContain('anullsrc=channel_layout=stereo:sample_rate=48000');
     const filter = args[args.indexOf('-filter_complex') + 1];
     // Cover, never letterbox: a clip of another shape fills the frame and is cropped from the centre.
-    expect(filter).toContain('[0:v:0]trim=duration=5,setpts=PTS-STARTPTS,scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,setsar=1,fps=30,tpad=stop_mode=clone:stop_duration=0.25,trim=duration=5,setpts=PTS-STARTPTS,format=yuv420p,settb=1/30[v0]');
+    expect(filter).toContain('[0:v:0]trim=duration=5,setpts=PTS-STARTPTS,scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,setsar=1,tpad=stop_mode=clone:stop_duration=0.25,trim=duration=5,setpts=PTS-STARTPTS,fps=30,format=yuv420p,settb=1/30[v0]');
     expect(filter).not.toContain('color=black');
     expect(filter).toContain('[0:a:0]atrim=duration=5');
     // The mute clip's audio comes from the silent source, input 2.
@@ -440,7 +445,7 @@ describe('screen recordings in an ad', () => {
     expect(graph).toContain('[1:v:0]trim=start=12.5:duration=5,setpts=PTS-STARTPTS,fps=30,split=2[bgsrc1][fgsrc1]');
     expect(graph).toContain('[bgsrc1]scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,boxblur=24:2,eq=brightness=-0.22[bg1]');
     expect(graph).toContain('[fgsrc1]scale=662:1178:force_original_aspect_ratio=decrease:force_divisible_by=2[fg1]');
-    expect(graph).toContain('[bg1][fg1]overlay=(W-w)/2:(H-h)/2,setsar=1,tpad=stop_mode=clone:stop_duration=0.25,trim=duration=5,setpts=PTS-STARTPTS,format=yuv420p,settb=1/30[v1]');
+    expect(graph).toContain('[bg1][fg1]overlay=(W-w)/2:(H-h)/2,setsar=1,tpad=stop_mode=clone:stop_duration=0.25,trim=duration=5,setpts=PTS-STARTPTS,fps=30,format=yuv420p,settb=1/30[v1]');
     // The silent moment gets a silent track of its own length, from the start.
     expect(args.join(' ')).toContain('-f lavfi -t 5 -i anullsrc=channel_layout=stereo:sample_rate=48000');
     expect(graph).toContain('[2:a:0]atrim=duration=5,');
@@ -552,4 +557,267 @@ describe('scrolling website capture video', () => {
     expect(rendered.durationSeconds).toBe(1);
     expect((await probeMedia(output, realRunner)).hasVideo).toBe(true);
   }, 60_000);
+});
+
+describe('unified single-call narration mix', () => {
+  it('computes crossfade segment timelines and supports muting voice-over slots during concat', async () => {
+    expect(plannedSegmentTimeline([{ seconds: 5 }, { seconds: 4 }, { seconds: 6 }])).toEqual([
+      { index: 0, startSeconds: 0, durationSeconds: 5, endSeconds: 5, slotSeconds: 4.75 },
+      { index: 1, startSeconds: 4.75, durationSeconds: 4, endSeconds: 8.75, slotSeconds: 3.75 },
+      { index: 2, startSeconds: 8.5, durationSeconds: 6, endSeconds: 14.5, slotSeconds: 6 },
+    ]);
+
+    const spawnImpl = fakeSpawn((args) => {
+      if (!args.includes('-filter_complex')) {
+        return { code: 1, stderr: 'Duration: 00:00:05.00,\n Stream #0:0: Video: h264\n Stream #0:1: Audio: aac' };
+      }
+      return { code: 0, stderr: 'time=00:00:04.00 bitrate' };
+    });
+    await concatClips({
+      clips: [{ file: 'a.mp4', seconds: 4, mute: true }],
+      output: 'out.mp4',
+      format: 'vertical',
+      runner: runnerWith(spawnImpl),
+    });
+    const concatCmd = spawnImpl.calls[1]!;
+    expect(concatCmd).toContain('anullsrc=channel_layout=stereo:sample_rate=48000');
+  });
+
+  it('builds single-placement and multi-placement asplit filter graphs copying video losslessly', () => {
+    const single = buildUnifiedNarrationMixArgs({
+      video: 'joined.mp4',
+      narration: 'full.wav',
+      output: 'final.mp4',
+      totalSeconds: 10,
+      hasVideoAudio: true,
+      placements: [{ audioStart: 0, audioEnd: 6, timelineStart: 0, slotSeconds: 10 }],
+    });
+    expect(single).toContain('copy');
+    const singleFilter = single[single.indexOf('-filter_complex') + 1]!;
+    expect(singleFilter).not.toContain('asplit=');
+    expect(singleFilter).toContain('[1:a:0]atrim=start=0:duration=6');
+    expect(singleFilter).toContain('adelay=200:all=1[nseg0]');
+    expect(singleFilter).toContain('[bed][nseg0]amix=inputs=2:duration=first');
+
+    const multi = buildUnifiedNarrationMixArgs({
+      video: 'joined.mp4',
+      narration: 'full.wav',
+      output: 'final.mp4',
+      totalSeconds: 14.5,
+      hasVideoAudio: false,
+      placements: [
+        { audioStart: 0, audioEnd: 2.5, timelineStart: 0, slotSeconds: 4.75 },
+        { audioStart: 2.8, audioEnd: 5.5, timelineStart: 4.75, slotSeconds: 3.75 },
+        { audioStart: 5.9, audioEnd: 9.2, timelineStart: 8.5, slotSeconds: 6 },
+      ],
+    });
+    expect(multi).toContain('anullsrc=channel_layout=stereo:sample_rate=48000');
+    const multiFilter = multi[multi.indexOf('-filter_complex') + 1]!;
+    expect(multiFilter).toContain('[1:a:0]asplit=3[nsrc0][nsrc1][nsrc2]');
+    expect(multiFilter).toContain('[nsrc1]atrim=start=2.8:duration=2.7');
+    expect(multiFilter).toContain('adelay=4950:all=1[nseg1]');
+    expect(multiFilter).toContain('adelay=8700:all=1[nseg2]');
+    expect(multiFilter).toContain('[bed][nseg0][nseg1][nseg2]amix=inputs=4:duration=first');
+  });
+
+  it.skipIf(!hasFfmpeg)('mixes a multi-segment WAV onto a real joined MP4 without video re-encoding', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'ad-studio-unified-mix-'));
+    workDirs.push(dir);
+    const clipA = path.join(dir, 'a.mp4');
+    const clipB = path.join(dir, 'b.mp4');
+    const joined = path.join(dir, 'joined.mp4');
+    const wav = path.join(dir, 'narration.wav');
+    const finalOut = path.join(dir, 'final.mp4');
+    const make = (args: string[]) =>
+      expect(spawnSync(realRunner.ffmpegPath, ['-hide_banner', '-loglevel', 'error', '-y', ...args], { windowsHide: true }).status).toBe(0);
+
+    make(['-f', 'lavfi', '-i', 'testsrc=size=360x640:rate=24:duration=3', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', clipA]);
+    make(['-f', 'lavfi', '-i', 'testsrc=size=360x640:rate=24:duration=3', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', clipB]);
+    make(['-f', 'lavfi', '-i', 'sine=frequency=520:duration=4', '-ar', '24000', '-ac', '1', wav]);
+
+    await concatClips({
+      clips: [
+        { file: clipA, seconds: 3, mute: true },
+        { file: clipB, seconds: 3, mute: true },
+      ],
+      output: joined,
+      format: 'vertical',
+      runner: realRunner,
+    });
+    const timeline = plannedSegmentTimeline([{ seconds: 3 }, { seconds: 3 }]);
+    const res = await mixUnifiedNarration({
+      video: joined,
+      narration: wav,
+      output: finalOut,
+      placements: [
+        { audioStart: 0, audioEnd: 1.5, timelineStart: timeline[0]!.startSeconds, slotSeconds: timeline[0]!.slotSeconds },
+        { audioStart: 2, audioEnd: 3.5, timelineStart: timeline[1]!.startSeconds, slotSeconds: timeline[1]!.slotSeconds },
+      ],
+      runner: realRunner,
+    });
+    expect(res.durationSeconds).toBeGreaterThan(5.4);
+    expect(await probeMedia(finalOut, realRunner)).toMatchObject({ hasVideo: true, hasAudio: true });
+    expect((await stat(finalOut)).size).toBeGreaterThan(1000);
+  }, 60_000);
+});
+
+describe('custom audio suggestion mix', () => {
+  it('builds args for replace mode discarding original audio, trimming, delaying, and copying video losslessly', () => {
+    const args = buildCustomAudioMixArgs({
+      video: 'base.mp4',
+      audio: 'client.webm',
+      output: 'mixed.mp4',
+      videoDurationSeconds: 12,
+      hasVideoAudio: true,
+      audioDurationSeconds: 10,
+      edits: {
+        trimStartSec: -2,
+        trimEndSec: 8.5,
+        offsetSec: 1.25,
+        volume: 1.4,
+        mixMode: 'replace',
+        originalVolume: 0.2,
+        fitToVideo: false,
+        playbackRate: 1,
+      },
+    });
+    expect(args).toContain('-c:v');
+    expect(args[args.indexOf('-c:v') + 1]).toBe('copy');
+    expect(args).toContain('anullsrc=channel_layout=stereo:sample_rate=48000');
+    expect(args.slice(-3)).toEqual(['-t', '12', 'mixed.mp4']);
+    expect(args).toEqual(expect.arrayContaining(['-c:a', 'aac', '-b:a', '128k', '-ar', '48000', '-ac', '2', '-movflags', '+faststart']));
+
+    const filter = args[args.indexOf('-filter_complex') + 1]!;
+    expect(filter).not.toContain('[0:a:0]');
+    expect(filter).toContain('[2:a:0]aresample=48000');
+    expect(filter).toContain('[1:a:0]atrim=start=0:end=8.5');
+    expect(filter).toContain('volume=1.4');
+    expect(filter).toContain('adelay=1250:all=1');
+    expect(filter).toContain('[bed][custom]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.95[aout]');
+  });
+
+  it('builds args for mix mode scaling original audio and falling back to silence when video has no audio', () => {
+    const withAudio = buildCustomAudioMixArgs({
+      video: 'base.mp4',
+      audio: 'voice.mp3',
+      output: 'mixed.mp4',
+      videoDurationSeconds: 10,
+      hasVideoAudio: true,
+      audioDurationSeconds: 6,
+      edits: {
+        trimStartSec: 0.5,
+        trimEndSec: null,
+        offsetSec: 0,
+        volume: 1,
+        mixMode: 'mix',
+        originalVolume: 0.3,
+        fitToVideo: false,
+        playbackRate: 1.15,
+      },
+    });
+    expect(withAudio).not.toContain('anullsrc=channel_layout=stereo:sample_rate=48000');
+    const withAudioFilter = withAudio[withAudio.indexOf('-filter_complex') + 1]!;
+    expect(withAudioFilter).toContain('[0:a:0]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=0.3');
+    expect(withAudioFilter).toContain('atrim=start=0.5');
+    expect(withAudioFilter).toContain('atempo=1.1500');
+    expect(withAudioFilter).not.toContain('adelay=');
+
+    const silentVideo = buildCustomAudioMixArgs({
+      video: 'mute.mp4',
+      audio: 'voice.mp3',
+      output: 'mixed.mp4',
+      videoDurationSeconds: 10,
+      hasVideoAudio: false,
+      audioDurationSeconds: 6,
+      edits: {
+        trimStartSec: 0,
+        trimEndSec: null,
+        offsetSec: 0,
+        volume: 1,
+        mixMode: 'mix',
+        originalVolume: 0.3,
+        fitToVideo: false,
+      },
+    });
+    expect(silentVideo).toContain('anullsrc=channel_layout=stereo:sample_rate=48000');
+    expect(silentVideo[silentVideo.indexOf('-filter_complex') + 1]).toContain('[2:a:0]aresample=48000');
+  });
+
+  it('clamps fitToVideo tempo between 0.5 and 1.25 against remaining video room', () => {
+    // 14s trimmed audio into 10s - 2s = 8s room -> 14/8 = 1.75 clamped to 1.25.
+    const fast = buildCustomAudioMixArgs({
+      video: 'base.mp4',
+      audio: 'long.wav',
+      output: 'out.mp4',
+      videoDurationSeconds: 10,
+      hasVideoAudio: true,
+      audioDurationSeconds: 15,
+      edits: {
+        trimStartSec: 1,
+        trimEndSec: null,
+        offsetSec: 2,
+        volume: 1,
+        mixMode: 'replace',
+        originalVolume: 0.25,
+        fitToVideo: true,
+        playbackRate: 1,
+      },
+    });
+    expect(fast[fast.indexOf('-filter_complex') + 1]).toContain('atempo=1.2500');
+
+    // 3s trimmed audio into 10s room -> 3/10 = 0.3 clamped to 0.5.
+    const slow = buildCustomAudioMixArgs({
+      video: 'base.mp4',
+      audio: 'short.wav',
+      output: 'out.mp4',
+      videoDurationSeconds: 10,
+      hasVideoAudio: true,
+      audioDurationSeconds: 3,
+      edits: {
+        trimStartSec: 0,
+        trimEndSec: null,
+        offsetSec: 0,
+        volume: 1,
+        mixMode: 'replace',
+        originalVolume: 0.25,
+        fitToVideo: true,
+      },
+    });
+    expect(slow[slow.indexOf('-filter_complex') + 1]).toContain('atempo=0.5000');
+  });
+
+  it('probes both inputs and runs ffmpeg in mixCustomAudioTrack (mocked spawn)', async () => {
+    const spawnImpl = fakeSpawn((args) => {
+      if (!args.includes('-filter_complex')) {
+        const file = args[args.indexOf('-i') + 1];
+        if (file === 'base.mp4') {
+          return { code: 1, stderr: 'Duration: 00:00:08.50,\n Stream #0:0: Video: h264\n Stream #0:1: Audio: aac' };
+        }
+        return { code: 1, stderr: 'Duration: 00:00:06.00,\n Stream #0:0: Audio: opus' };
+      }
+      return { code: 0, stderr: 'time=00:00:08.50 bitrate' };
+    });
+
+    const result = await mixCustomAudioTrack({
+      video: 'base.mp4',
+      audio: 'voice.webm',
+      output: 'mixed.mp4',
+      edits: {
+        trimStartSec: 0,
+        trimEndSec: null,
+        offsetSec: 0.5,
+        volume: 1.2,
+        mixMode: 'mix',
+        originalVolume: 0.2,
+        fitToVideo: false,
+      },
+      runner: runnerWith(spawnImpl),
+    });
+
+    expect(result).toEqual({ durationSeconds: 8.5 });
+    expect(spawnImpl.calls).toHaveLength(3);
+    const mixFilter = spawnImpl.calls[2]![spawnImpl.calls[2]!.indexOf('-filter_complex') + 1]!;
+    expect(mixFilter).toContain('adelay=500:all=1');
+    expect(mixFilter).toContain('volume=0.2');
+  });
 });

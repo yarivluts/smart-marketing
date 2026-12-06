@@ -38,6 +38,7 @@ import {
 } from '@growthos/shared';
 import {
   acquireAdStudioClipLease,
+  AdStudioQuotaExceededError,
   assertAdStudioQuota,
   createAdStudioClip,
   createAdStudioVideo,
@@ -56,6 +57,7 @@ import {
   recordAdStudioUsage,
   releaseAdStudioClipLease,
   saveAdStudioScript,
+  updateAdStudioClipFingerprint,
   type AdStudioBriefModel,
   type AdStudioClipModel,
   type AdStudioDemoRecordingModel,
@@ -79,14 +81,29 @@ import {
   normalizeVideoClipForScene,
   resolveGallerySource,
 } from './gallery';
-import { assemblyFrame, concatClips, defaultFfmpegRunner, FfmpegUnavailableError, mixNarration, plannedConcatSeconds, type FfmpegRunner } from './ffmpeg';
+import {
+  assemblyFrame,
+  concatClips,
+  defaultFfmpegRunner,
+  FfmpegUnavailableError,
+  mixUnifiedNarration,
+  plannedConcatSeconds,
+  plannedSegmentTimeline,
+  probeMedia,
+  type FfmpegRunner,
+} from './ffmpeg';
 import {
   generateScrollPageNarrations,
-  mixVoiceoverIntoVideoFile,
   scanBriefSitePages,
   vocalizeLinesBestEffort,
 } from './site-scroll';
-import { resolveAdStudioTts, type AdStudioTts } from './tts';
+import {
+  buildUnifiedNarrationScript,
+  buildUnifiedPlacements,
+  detectUnifiedNarrationSegments,
+  estimateScrollClipSeconds,
+} from './unified-narration';
+import { isGeminiLiveSpeechModel, resolveAdStudioTts, type AdStudioTts } from './tts';
 import { brandStripLayer } from './ad-typography';
 import { resolveAdBrandMark } from './brand';
 
@@ -214,6 +231,12 @@ export function toAdStudioVideoView(video: AdStudioVideoModel): AdStudioVideoVie
     durationSeconds: video.duration_seconds,
     requestedOn: video.requested_on,
     assembledOn: video.assembled_on ?? null,
+    version: video.version ?? null,
+    label: video.label ?? null,
+    chosen: video.chosen ?? null,
+    source: video.source ?? null,
+    parentVideoId: video.parent_video_id ?? null,
+    audioSuggestionId: video.audio_suggestion_id ?? null,
   };
 }
 
@@ -221,8 +244,18 @@ function summary(clip: AdStudioClipModel): AdStudioClipSummary & { model: AdStud
   return { id: clip.id, sceneId: clip.scene_id, version: clip.version, status: clip.status, sceneFingerprint: clip.scene_fingerprint, durationSeconds: clip.duration_seconds, chosen: clip.chosen === true, model: clip };
 }
 
-function videoContext(brief: AdStudioBriefModel): AdStudioVideoContext {
-  return { format: brief.video_format, language: brief.language, productDescription: brief.product_description, voice: voiceDescription(brief.narrator_voice), settings: brief.video_settings ?? null };
+function videoContext(
+  brief: Pick<AdStudioBriefModel, 'video_format' | 'language' | 'narrator_voice' | 'video_settings'> & {
+    product_description?: string;
+  },
+): AdStudioVideoContext {
+  return {
+    format: brief.video_format,
+    language: brief.language,
+    productDescription: brief.product_description ?? '',
+    voice: voiceDescription(brief.narrator_voice),
+    settings: brief.video_settings ?? null,
+  };
 }
 
 function clock(deps: Pick<AdStudioVideoDeps, 'now'>): Date {
@@ -234,67 +267,13 @@ const FINAL_PROVIDER_CODES: ReadonlySet<AdStudioProviderErrorCode> = new Set(['p
 const FAILED_INTERACTION = new Set(['failed', 'cancelled', 'incomplete']);
 
 /**
- * Speaks a voice-over clip's narration with the speech model (metered as `narration_tts`, 1 unit) and
- * lays it onto the speechless clip; returns the narrated MP4. Throws the provider's error, or an
- * ffmpeg error when the mix fails.
+ * Stores a clip the video model finished and marks it ready. Voice-over clips stay silent until
+ * `assembleBriefVideo` synthesizes one unified whole-ad narration recording and mixes it across the
+ * assembled timeline so every screen shares a single voice. Storage errors are thrown for retry.
  */
-async function narrateClip(ctx: Omit<BriefContext, 'actorId'>, clip: AdStudioClipModel, video: Buffer, deps: AdStudioVideoDeps): Promise<Buffer> {
-  const tts = deps.tts;
-  if (!tts) throw new AdStudioProviderError('not_configured', 'No speech model is configured for the narration.');
-  const usage = {
-    organizationId: ctx.organizationId,
-    projectId: ctx.projectId,
-    kind: 'narration_tts' as const,
-    provider: 'gemini',
-    model: tts.model,
-    units: 1,
-    briefId: ctx.briefId,
-    actorId: clip.requested_by,
-    now: clock(deps),
-  };
-  let narration: Buffer;
-  try {
-    narration = await tts.synthesize({ text: clip.narration_text ?? '', voice: clip.narration_voice ?? AD_STUDIO_DEFAULT_TTS_VOICE, style: clip.narration_style ?? '' });
-  } catch (error) {
-    await recordAdStudioUsage({ ...usage, outcome: 'failed', failureReason: error instanceof AdStudioProviderError ? error.code : 'provider_error' });
-    throw error;
-  }
-  await recordAdStudioUsage({ ...usage, outcome: 'succeeded', failureReason: null });
-  const workDir = await mkdtemp(path.join(tmpdir(), 'ad-studio-narration-'));
-  try {
-    const videoFile = path.join(workDir, 'clip.mp4');
-    const narrationFile = path.join(workDir, 'narration.wav');
-    const output = path.join(workDir, 'narrated.mp4');
-    await writeFile(videoFile, video);
-    await writeFile(narrationFile, narration);
-    await (adStudioRuntime().mixNarration ?? mixNarration)({ video: videoFile, narration: narrationFile, output, runner: deps.runner });
-    return await readFile(output);
-  } finally {
-    await rm(workDir, { recursive: true, force: true }).catch(() => undefined);
-  }
-}
-
-/**
- * Stores a clip the video model finished and marks it ready - after laying on its narration, for a
- * voice-over clip, so the stored clip (the scene preview and the assembly both read it) carries the
- * narrator. A narration that cannot be made fails the clip with a reason the person can act on
- * (try again, or the provider's code); a clip is never stored silently without its narration.
- * Storage errors are thrown, for the next status poll to retry.
- */
-async function finishClip(ctx: Omit<BriefContext, 'actorId'>, clip: AdStudioClipModel, video: Buffer, deps: AdStudioVideoDeps): Promise<void> {
-  let media = video;
-  if (clip.narration_text?.trim()) {
-    try {
-      media = await narrateClip(ctx, clip, video, deps);
-    } catch (error) {
-      const code = error instanceof AdStudioProviderError ? error.code : 'narration_failed';
-      console.error('[ad-studio] narrating a clip failed', { clipId: clip.id, code, error: error instanceof Error ? error.message : String(error) });
-      await markAdStudioClipFailed(clip, code, clock(deps));
-      return;
-    }
-  }
+async function finishClip(ctx: Omit<BriefContext, 'actorId'>, clip: AdStudioClipModel, video: Buffer, deps: Pick<AdStudioVideoDeps, 'storage' | 'now'>): Promise<void> {
   const objectPath = adStudioClipObjectPath({ ...ctx, clipId: clip.id });
-  await deps.storage.upload(objectPath, media, 'video/mp4');
+  await deps.storage.upload(objectPath, video, 'video/mp4');
   await markAdStudioClipReady(clip, { gcsPath: objectPath, now: clock(deps) });
 }
 
@@ -330,8 +309,6 @@ async function startClip(
 ): Promise<AdStudioClipModel> {
   const now = clock(deps);
   await assertAdStudioQuota({ organizationId: ctx.organizationId, projectId: ctx.projectId, kind: params.kind, units: params.durationSeconds, now });
-  // The narrator call comes after the paid render, so its allowance is checked before the render starts.
-  if (params.narration) await assertAdStudioQuota({ organizationId: ctx.organizationId, projectId: ctx.projectId, kind: 'narration_tts', units: 1, now });
   const clip = await createAdStudioClip({
     organizationId: ctx.organizationId,
     projectId: ctx.projectId,
@@ -579,8 +556,6 @@ export async function startEditAll(ctx: BriefContext & { instruction: string }, 
   const now = clock(deps);
   const totalSeconds = targets.reduce((sum, entry) => sum + entry.parent.duration_seconds, 0);
   await assertAdStudioQuota({ organizationId: ctx.organizationId, projectId: ctx.projectId, kind: 'video_edit', units: totalSeconds, now });
-  const narrated = targets.filter((entry) => entry.narration !== null).length;
-  if (narrated > 0) await assertAdStudioQuota({ organizationId: ctx.organizationId, projectId: ctx.projectId, kind: 'narration_tts', units: narrated, now });
   // One translation call for the whole batch instead of one per scene.
   const translateCtx = { ...ctx, llm: deps.llm, now: deps.now?.() };
   const rawGeneral = brief.video_settings?.instructions?.trim();
@@ -616,9 +591,6 @@ export async function startRenderAll(ctx: BriefContext, deps: AdStudioVideoDeps)
   const cost = renderAllCost(states, brief.scenes);
   if (cost.sceneIds.length === 0) return [];
   await assertAdStudioQuota({ organizationId: ctx.organizationId, projectId: ctx.projectId, kind: 'video_scene', units: cost.seconds, now: clock(deps) });
-  // Every voice-over scene also needs one narrator call once its clip is made.
-  const narrated = brief.scenes.filter((scene) => cost.sceneIds.includes(scene.id) && narrationIsSeparate(scene)).length;
-  if (narrated) await assertAdStudioQuota({ organizationId: ctx.organizationId, projectId: ctx.projectId, kind: 'narration_tts', units: narrated, now: clock(deps) });
   // One vocalizing call and one video-settings translation for every scene about to render, instead of one per scene.
   await vocalizeBeforeRender(brief, new Set(cost.sceneIds), ctx, deps);
   const promptSettings = await englishVideoSettingsForModel(brief.video_settings, { ...ctx, llm: deps.llm, now: deps.now?.() });
@@ -746,6 +718,68 @@ export async function chooseBriefClip(ctx: Omit<BriefContext, 'actorId'> & { cli
   return listBriefVideo(ctx);
 }
 
+/**
+ * Keeps existing ready silent voice-over scene clips valid when only separate voiceover text,
+ * Hebrew pronunciation, or narrator voice changes — because unified single-call TTS synthesizes
+ * fresh audio at video assembly time. Visual changes or `on_screen` scenes are never synced.
+ */
+export async function syncVoiceoverClipFingerprints(params: {
+  organizationId: string;
+  projectId: string;
+  briefId: string;
+  previousBrief?: Pick<AdStudioBriefModel, 'scenes' | 'video_format' | 'language' | 'narrator_voice' | 'video_settings'> | null;
+  sceneIds?: ReadonlySet<string>;
+}): Promise<{ syncedSceneIds: string[] }> {
+  await ensureOrm();
+  const [brief, clips] = await Promise.all([
+    getAdStudioBrief(params.organizationId, params.projectId, params.briefId),
+    listAdStudioClips(params.organizationId, params.projectId, params.briefId),
+  ]);
+  const prev = params.previousBrief;
+  if (prev) {
+    if (
+      prev.video_format !== brief.video_format ||
+      JSON.stringify(normalizeVideoSettings(prev.video_settings)) !== JSON.stringify(normalizeVideoSettings(brief.video_settings))
+    ) {
+      return { syncedSceneIds: [] };
+    }
+  }
+  const prevSceneById = new Map((prev?.scenes ?? []).map((scene) => [scene.id, scene]));
+  const prevCtx = prev ? videoContext(prev) : null;
+  const ctx = videoContext(brief);
+  const syncedSceneIds: string[] = [];
+
+  for (const scene of brief.scenes) {
+    if (params.sceneIds && !params.sceneIds.has(scene.id)) continue;
+    if (!narrationIsSeparate(scene)) continue;
+    const oldScene = prev ? prevSceneById.get(scene.id) : undefined;
+    if (prev) {
+      if (!oldScene) continue;
+      if (
+        oldScene.durationSeconds !== scene.durationSeconds ||
+        oldScene.visualPrompt.trim() !== scene.visualPrompt.trim() ||
+        !narrationIsSeparate(oldScene) ||
+        JSON.stringify(oldScene.references ?? []) !== JSON.stringify(scene.references ?? [])
+      ) {
+        continue;
+      }
+    }
+    const readyForScene = clips.filter((clip) => clip.scene_id === scene.id && clip.status === 'ready' && Boolean(clip.gcs_path));
+    const activeClip = readyForScene.find((clip) => clip.chosen) ?? readyForScene.at(-1);
+    if (!activeClip) continue;
+    if (oldScene && prevCtx && activeClip.scene_fingerprint !== sceneFingerprint(oldScene, prevCtx)) {
+      // Never resurrect a clip that was already out of date before this voice/script/nikud change.
+      continue;
+    }
+    const nextFp = sceneFingerprint(scene, ctx);
+    if (activeClip.scene_fingerprint === nextFp) continue;
+    await updateAdStudioClipFingerprint(activeClip, nextFp);
+    syncedSceneIds.push(scene.id);
+  }
+
+  return { syncedSceneIds };
+}
+
 export async function listBriefVideo(ctx: Omit<BriefContext, 'actorId'>): Promise<{ clips: AdStudioClipView[]; videos: AdStudioVideoView[] }> {
   await ensureOrm();
   const [clips, videos] = await Promise.all([listAdStudioClips(ctx.organizationId, ctx.projectId, ctx.briefId), listAdStudioVideos(ctx.organizationId, ctx.projectId, ctx.briefId)]);
@@ -842,13 +876,139 @@ export async function assembleBriefVideo(
   }
   const siteInserts =
     demo.recording && demo.inserts.length ? [] : planSiteScrollInserts({ pages: sitePages, sceneSeconds });
-  const orderedSegments: { seconds: number }[] = [...plan];
-  if (demo.recording && demo.inserts.length) {
-    orderedSegments.splice(1, 0, ...demo.inserts.map((insert) => ({ seconds: insert.seconds })));
-  } else if (siteInserts.length) {
-    orderedSegments.splice(1, 0, ...siteInserts.map((insert) => ({ seconds: insert.seconds })));
+
+  interface TimelineDescriptor {
+    key: string;
+    kind: 'scene' | 'demo' | 'site_page';
+    seconds: number;
+    gcsPath: string;
+    startSeconds?: number;
+    fit?: 'screen';
+    isVoiceover: boolean;
+    rawText: string;
+    pronunciation?: string;
   }
-  const plannedDurationSeconds = Math.min(AD_STUDIO_MAX_TOTAL_SECONDS, plannedConcatSeconds(orderedSegments));
+
+  const sceneById = new Map(brief.scenes.map((scene) => [scene.id, scene]));
+  const orderedDescriptors: TimelineDescriptor[] = plan.map((entry) => {
+    const scene = sceneById.get(entry.sceneId);
+    const isVoiceover = scene ? narrationIsSeparate(scene) : false;
+    return {
+      key: `scene:${entry.sceneId}`,
+      kind: 'scene',
+      seconds: entry.seconds,
+      gcsPath: entry.clip.model.gcs_path as string,
+      isVoiceover,
+      rawText: isVoiceover && scene ? scene.voiceover.trim() : '',
+      pronunciation: isVoiceover && scene ? scene.pronunciation?.trim() || undefined : undefined,
+    };
+  });
+
+  if (demo.recording && demo.inserts.length && demo.recording.gcs_path) {
+    const segmentById = new Map((demo.recording.segments ?? []).map((seg) => [seg.id, seg]));
+    const demoDescriptors: TimelineDescriptor[] = demo.inserts.map((insert) => {
+      const seg = segmentById.get(insert.segmentId);
+      const rawText = (seg?.description || seg?.title || '').trim();
+      return {
+        key: `demo:${insert.segmentId}`,
+        kind: 'demo',
+        seconds: insert.seconds,
+        gcsPath: demo.recording!.gcs_path as string,
+        startSeconds: insert.startSeconds,
+        fit: 'screen',
+        isVoiceover: rawText.length > 0,
+        rawText,
+      };
+    });
+    orderedDescriptors.splice(1, 0, ...demoDescriptors);
+  } else if (siteInserts.length) {
+    const selectedMissingVoiceover = siteInserts.flatMap((insert) => {
+      const page = sitePages.find((entry) => entry.id === insert.pageId);
+      if (!page || page.voiceover !== undefined || !deps.tts || !deps.llm) return [];
+      return [
+        {
+          tempId: page.id,
+          url: page.url,
+          title: page.title,
+          kind: page.kind,
+          relevanceReason: page.relevanceReason,
+          textExcerpt: page.relevanceReason,
+        },
+      ];
+    });
+    const generatedMissing = selectedMissingVoiceover.length
+      ? await generateScrollPageNarrations({
+          organizationId: ctx.organizationId,
+          projectId: ctx.projectId,
+          briefId: ctx.briefId,
+          actorId: ctx.actorId,
+          brief,
+          pages: selectedMissingVoiceover,
+          llm: deps.llm,
+          now,
+        })
+      : new Map();
+    const siteDescriptors: TimelineDescriptor[] = [];
+    for (const insert of siteInserts) {
+      const page = sitePages.find((entry) => entry.id === insert.pageId);
+      if (!page?.scrollVideoGcsPath) continue;
+      // Respect explicitly cleared voiceover ('') so silent product clips stay silent.
+      const fallbackGen = page.voiceover === undefined ? generatedMissing.get(page.id) : undefined;
+      const rawText = (page.voiceover === '' ? '' : page.voiceover || fallbackGen?.voiceover || '').trim();
+      const pronunciation = (page.pronunciation || fallbackGen?.pronunciation || '').trim() || undefined;
+      const duration =
+        page.voiceover === undefined && fallbackGen?.voiceover
+          ? Math.max(insert.seconds, estimateScrollClipSeconds(pronunciation || rawText))
+          : insert.seconds;
+      siteDescriptors.push({
+        key: `site:${insert.pageId}`,
+        kind: 'site_page',
+        seconds: duration,
+        gcsPath: page.scrollVideoGcsPath,
+        isVoiceover: rawText.length > 0,
+        rawText,
+        ...(pronunciation ? { pronunciation } : {}),
+      });
+    }
+    if (siteDescriptors.length > 0) {
+      orderedDescriptors.splice(1, 0, ...siteDescriptors);
+    }
+  }
+
+  // Batch-vocalize any unvocalized voice-over lines (scene, walkthrough, or page scroll) in one call.
+  const linesToVocalize = orderedDescriptors
+    .filter((seg) => seg.isVoiceover && seg.rawText.length > 0 && !seg.pronunciation)
+    .map((seg) => ({ id: seg.key, text: seg.rawText }));
+  const vocalizedMap = linesToVocalize.length
+    ? await vocalizeLinesBestEffort({
+        organizationId: ctx.organizationId,
+        projectId: ctx.projectId,
+        briefId: ctx.briefId,
+        actorId: ctx.actorId,
+        brief,
+        lines: linesToVocalize,
+        llm: deps.llm,
+        now,
+      })
+    : new Map<string, string>();
+
+  const spokenTexts: string[] = [];
+  const voiceoverIndices: number[] = [];
+  orderedDescriptors.forEach((seg, index) => {
+    if (!seg.isVoiceover) return;
+    const spoken = (seg.pronunciation || vocalizedMap.get(seg.key) || seg.rawText).trim();
+    if (!spoken) return;
+    voiceoverIndices.push(index);
+    spokenTexts.push(spoken);
+  });
+
+  const unifiedScript = buildUnifiedNarrationScript(spokenTexts.map((text) => ({ text })));
+  const willSynthesizeUnified = Boolean(deps.tts && unifiedScript.length > 0 && voiceoverIndices.length > 0);
+  if (willSynthesizeUnified) {
+    await assertAdStudioQuota({ organizationId: ctx.organizationId, projectId: ctx.projectId, kind: 'narration_tts', units: 1, now });
+  }
+
+  const plannedDurationSeconds = Math.min(AD_STUDIO_MAX_TOTAL_SECONDS, plannedConcatSeconds(orderedDescriptors));
   const video = await createAdStudioVideo({
     organizationId: ctx.organizationId,
     projectId: ctx.projectId,
@@ -864,143 +1024,70 @@ export async function assembleBriefVideo(
   const workDir = await mkdtemp(path.join(tmpdir(), 'ad-studio-'));
   let stage: AdStudioAssemblyFailure = 'storage_error';
   try {
-    const local: { file: string; seconds: number; startSeconds?: number; fit?: 'screen' }[] = [];
-    for (const [index, entry] of plan.entries()) {
-      const file = path.join(workDir, `clip-${index}.mp4`);
-      await deps.storage.downloadToFile(entry.clip.model.gcs_path as string, file);
-      local.push({ file, seconds: entry.seconds });
-    }
-    if (demo.recording && demo.inserts.length) {
-      const file = path.join(workDir, 'walkthrough.mp4');
-      await deps.storage.downloadToFile(demo.recording.gcs_path as string, file);
-      const segmentById = new Map((demo.recording.segments ?? []).map((seg) => [seg.id, seg]));
-      const linesToVocalize: { id: string; text: string }[] = [];
-      for (const insert of demo.inserts) {
-        const seg = segmentById.get(insert.segmentId);
-        const rawLine = (seg?.description || seg?.title || '').trim();
-        if (rawLine) linesToVocalize.push({ id: insert.segmentId, text: rawLine });
+    const local: { file: string; seconds: number; startSeconds?: number; fit?: 'screen'; mute?: boolean }[] = [];
+    let walkthroughFile: string | null = null;
+    for (const [index, seg] of orderedDescriptors.entries()) {
+      let file: string;
+      if (seg.kind === 'demo') {
+        if (!walkthroughFile) {
+          walkthroughFile = path.join(workDir, 'walkthrough.mp4');
+          await deps.storage.downloadToFile(seg.gcsPath, walkthroughFile);
+        }
+        file = walkthroughFile;
+      } else {
+        const prefix =
+          seg.kind === 'scene'
+            ? `clip-${index}`
+            : seg.kind === 'site_page'
+              ? `site-scroll-${seg.key.slice('site:'.length).replace(/[^a-z0-9_-]/gi, '-')}`
+              : seg.key.replace(/[^a-z0-9_-]/gi, '-');
+        file = path.join(workDir, `${prefix}.mp4`);
+        await deps.storage.downloadToFile(seg.gcsPath, file);
       }
-      const vocalizedDemo = await vocalizeLinesBestEffort({
+      local.push({
+        file,
+        seconds: seg.seconds,
+        ...(seg.startSeconds !== undefined ? { startSeconds: seg.startSeconds } : {}),
+        ...(seg.fit ? { fit: seg.fit } : {}),
+        ...(seg.isVoiceover && willSynthesizeUnified ? { mute: true } : {}),
+      });
+    }
+
+    let unifiedWav: Buffer | null = null;
+    let unifiedWavPath: string | null = null;
+    if (willSynthesizeUnified && deps.tts) {
+      const tts = deps.tts;
+      const usage = {
         organizationId: ctx.organizationId,
         projectId: ctx.projectId,
+        kind: 'narration_tts' as const,
+        provider: 'gemini' as const,
+        model: tts.model,
+        units: 1,
         briefId: ctx.briefId,
         actorId: ctx.actorId,
-        brief,
-        lines: linesToVocalize,
-        llm: deps.llm,
-        now,
-      });
-      const demoClips: { file: string; seconds: number; startSeconds?: number; fit?: 'screen' }[] = [];
-      for (const insert of demo.inserts) {
-        const seg = segmentById.get(insert.segmentId);
-        const rawLine = (seg?.description || seg?.title || '').trim();
-        const spokenText = vocalizedDemo.get(insert.segmentId) || rawLine;
-        if (deps.tts && spokenText) {
-          const narratedFile = path.join(workDir, `walkthrough-narrated-${insert.segmentId}.mp4`);
-          const ok = await mixVoiceoverIntoVideoFile({
-            inputFile: file,
-            outputFile: narratedFile,
-            startSeconds: insert.startSeconds,
-            clipSeconds: insert.seconds,
-            spokenText,
-            narratorVoice: brief.narrator_voice,
-            language: brief.language,
-            tts: deps.tts,
-            organizationId: ctx.organizationId,
-            projectId: ctx.projectId,
-            briefId: ctx.briefId,
-            actorId: ctx.actorId,
-            now,
-            runner: deps.runner,
-            workDir,
-          });
-          if (ok) {
-            demoClips.push({ file: narratedFile, seconds: insert.seconds, startSeconds: 0, fit: 'screen' });
-            continue;
-          }
-        }
-        demoClips.push({ file, seconds: insert.seconds, startSeconds: insert.startSeconds, fit: 'screen' });
+        now: clock(deps),
+      };
+      try {
+        unifiedWav = await tts.synthesize({
+          text: unifiedScript,
+          voice: ttsVoiceName(brief.narrator_voice),
+          style: ttsNarrationStyle(brief.narrator_voice, languageName(brief.language)),
+        });
+        await recordAdStudioUsage({ ...usage, outcome: 'succeeded', failureReason: null });
+      } catch (error) {
+        const providerError =
+          error instanceof AdStudioProviderError
+            ? error
+            : new AdStudioProviderError('provider_error', error instanceof Error ? error.message : String(error));
+        await recordAdStudioUsage({ ...usage, outcome: 'failed', failureReason: providerError.code }).catch(() => undefined);
+        await markAdStudioVideoFailed(video, providerError.code, clock(deps));
+        throw providerError;
       }
-      local.splice(1, 0, ...demoClips);
-    } else if (siteInserts.length) {
-      const expectedVoice = ttsVoiceName(brief.narrator_voice);
-      const selectedMissingVoiceover = siteInserts.flatMap((insert) => {
-        const page = sitePages.find((entry) => entry.id === insert.pageId);
-        if (!page || page.voiceover !== undefined || !deps.tts || !deps.llm) return [];
-        return [
-          {
-            tempId: page.id,
-            url: page.url,
-            title: page.title,
-            kind: page.kind,
-            relevanceReason: page.relevanceReason,
-            textExcerpt: page.relevanceReason,
-          },
-        ];
-      });
-      const generatedMissing = selectedMissingVoiceover.length
-        ? await generateScrollPageNarrations({
-            organizationId: ctx.organizationId,
-            projectId: ctx.projectId,
-            briefId: ctx.briefId,
-            actorId: ctx.actorId,
-            brief,
-            pages: selectedMissingVoiceover,
-            llm: deps.llm,
-            now,
-          })
-        : new Map();
-
-      const pageSegments: { file: string; seconds: number }[] = [];
-      for (const insert of siteInserts) {
-        const page = sitePages.find((entry) => entry.id === insert.pageId);
-        if (!page?.scrollVideoGcsPath) continue;
-        const file = path.join(workDir, `site-scroll-${insert.pageId}.mp4`);
-        await deps.storage.downloadToFile(page.scrollVideoGcsPath, file);
-        let clipFile = file;
-        const shouldDub = deps.tts && page.narratedVoice !== expectedVoice && page.voiceover !== '';
-        if (shouldDub && deps.tts) {
-          const fallbackGen = generatedMissing.get(page.id);
-          let spokenText = (page.pronunciation || page.voiceover || fallbackGen?.pronunciation || fallbackGen?.voiceover || '').trim();
-          if (spokenText && !page.pronunciation && !fallbackGen?.pronunciation) {
-            const vocalized = await vocalizeLinesBestEffort({
-              organizationId: ctx.organizationId,
-              projectId: ctx.projectId,
-              briefId: ctx.briefId,
-              actorId: ctx.actorId,
-              brief,
-              lines: [{ id: page.id, text: spokenText }],
-              llm: deps.llm,
-              now,
-            });
-            spokenText = vocalized.get(page.id) || spokenText;
-          }
-          if (spokenText) {
-            const narratedFile = path.join(workDir, `site-scroll-${insert.pageId}-narrated.mp4`);
-            const ok = await mixVoiceoverIntoVideoFile({
-              inputFile: file,
-              outputFile: narratedFile,
-              spokenText,
-              narratorVoice: brief.narrator_voice,
-              language: brief.language,
-              tts: deps.tts,
-              organizationId: ctx.organizationId,
-              projectId: ctx.projectId,
-              briefId: ctx.briefId,
-              actorId: ctx.actorId,
-              now,
-              runner: deps.runner,
-              workDir,
-            });
-            if (ok) clipFile = narratedFile;
-          }
-        }
-        pageSegments.push({ file: clipFile, seconds: insert.seconds });
-      }
-      if (pageSegments.length > 0) {
-        local.splice(1, 0, ...pageSegments);
-      }
+      unifiedWavPath = path.join(workDir, 'unified-narration.wav');
+      await writeFile(unifiedWavPath, unifiedWav);
     }
+
     // The brand banner (logo, name, slogan) along the bottom edge, over full-frame footage: drawn once
     // as a PNG the size of the frame and laid over every frame. The project can switch it off.
     const resolution = normalizeVideoSettings(brief.video_settings).resolution;
@@ -1011,13 +1098,72 @@ export async function assembleBriefVideo(
       await writeFile(overlay, await videoBrandBannerLayer(brief, assemblyFrame(brief.video_format, resolution), deps.storage));
     }
     stage = 'ffmpeg_failed';
+    const joinedPath = unifiedWavPath ? path.join(workDir, 'joined.mp4') : path.join(workDir, 'video.mp4');
     const output = path.join(workDir, 'video.mp4');
-    const { durationSeconds } = await (adStudioRuntime().concatClips ?? concatClips)({ clips: local, output, format: brief.video_format, resolution, overlay, runner: deps.runner });
+    const concatRes = await (adStudioRuntime().concatClips ?? concatClips)({
+      clips: local,
+      output: joinedPath,
+      format: brief.video_format,
+      resolution,
+      overlay,
+      runner: deps.runner,
+    });
+    let durationSeconds = concatRes.durationSeconds;
+
+    if (unifiedWavPath && unifiedWav) {
+      const timeline = plannedSegmentTimeline(orderedDescriptors);
+      const segmentation = detectUnifiedNarrationSegments(unifiedWav, spokenTexts);
+      const fallbackAudioSeconds =
+        segmentation.totalAudioSeconds ??
+        (await probeMedia(unifiedWavPath, deps.runner).catch(() => null))?.durationSeconds ??
+        (timeline[timeline.length - 1]?.endSeconds ?? durationSeconds);
+      const hasNonVoiceoverAudio = local.some((seg) => !seg.mute);
+      const placements = buildUnifiedPlacements({
+        timeline,
+        voiceoverIndices,
+        segmentation,
+        fallbackAudioSeconds,
+        hasNonVoiceoverAudio,
+        spokenTexts,
+        continuousOnly: Boolean(deps.tts && isGeminiLiveSpeechModel(deps.tts.model)),
+      });
+      const runtime = adStudioRuntime();
+      if (runtime.mixUnifiedNarration) {
+        const mixed = await runtime.mixUnifiedNarration({
+          video: joinedPath,
+          narration: unifiedWavPath,
+          output,
+          placements,
+          runner: deps.runner,
+        });
+        durationSeconds = mixed.durationSeconds;
+      } else if (runtime.mixNarration) {
+        await runtime.mixNarration({
+          video: joinedPath,
+          narration: unifiedWavPath,
+          output,
+          runner: deps.runner,
+        });
+      } else {
+        const mixed = await mixUnifiedNarration({
+          video: joinedPath,
+          narration: unifiedWavPath,
+          output,
+          placements,
+          runner: deps.runner,
+        });
+        durationSeconds = mixed.durationSeconds;
+      }
+    }
+
     stage = 'storage_error';
     const objectPath = adStudioVideoObjectPath({ ...ctx, videoId: video.id });
     await deps.storage.upload(objectPath, await readFile(output), 'video/mp4');
     return await markAdStudioVideoReady(video, { gcsPath: objectPath, durationSeconds, now: clock(deps) });
   } catch (error) {
+    if (error instanceof AdStudioProviderError || error instanceof AdStudioQuotaExceededError) {
+      throw error;
+    }
     const code: AdStudioAssemblyFailure = error instanceof FfmpegUnavailableError ? 'ffmpeg_unavailable' : stage;
     console.error('[ad-studio] assembly failed', { videoId: video.id, code, error: error instanceof Error ? error.message : String(error) });
     await markAdStudioVideoFailed(video, code, clock(deps));

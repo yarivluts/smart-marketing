@@ -1,5 +1,5 @@
 import { BaseModel, Field, Model } from '@arbel/firebase-orm';
-import type { AdStudioAdCopy, AdStudioNarrationMode, AdStudioVoice, AdStudioVideoSettings, AdStudioSearchAd, AdStudioSearchKeywords, AdStudioMetaTargeting, AdStudioClipStatus, AdStudioFormat, AdStudioImageConcept, AdStudioPlan, AdStudioPlanSources, AdStudioScene, AdStudioSiteScrollPage } from '@growthos/shared';
+import type { AdStudioAdCopy, AdStudioNarrationMode, AdStudioVoice, AdStudioVideoSettings, AdStudioVideoSource, AdStudioSearchAd, AdStudioSearchKeywords, AdStudioMetaTargeting, AdStudioClipStatus, AdStudioFormat, AdStudioImageConcept, AdStudioPlan, AdStudioPlanSources, AdStudioScene, AdStudioSiteScrollPage } from '@growthos/shared';
 
 export const AD_STUDIO_BRIEF_STATUSES = ['draft', 'planned', 'scripted'] as const;
 export type AdStudioBriefStatus = (typeof AD_STUDIO_BRIEF_STATUSES)[number];
@@ -435,6 +435,30 @@ export class AdStudioVideoModel extends BaseModel {
   /** Moments of the product walkthrough shown in this ad (after the first scene); absent or empty when none. */
   @Field({ is_required: false })
   public demo_segments?: AdStudioVideoDemoSegment[] | null;
+
+  /** Sequential 1-based version number per brief (absent on legacy videos). */
+  @Field({ is_required: false })
+  public version?: number | null;
+
+  /** Optional human-friendly label for this video version (e.g. "Client Voice v2"). */
+  @Field({ is_required: false })
+  public label?: string | null;
+
+  /** Whether this video is the currently active/chosen version for the brief. */
+  @Field({ is_required: false })
+  public chosen?: boolean | null;
+
+  /** How this video version was created (`assembled` from clips or derived from an `audio_suggestion`). */
+  @Field({ is_required: false })
+  public source?: AdStudioVideoSource | null;
+
+  /** Base video id when this version was derived from an earlier assembled video. */
+  @Field({ is_required: false })
+  public parent_video_id?: string | null;
+
+  /** Audio suggestion id when this version was created from an external client audio suggestion. */
+  @Field({ is_required: false })
+  public audio_suggestion_id?: string | null;
 }
 
 /** One walkthrough moment an assembled ad shows: which recording and moment, from where, for how long. */

@@ -34,6 +34,8 @@ export interface AdStudioSiteScrollPage {
   pronunciation?: string;
   /** True when captured from an authenticated (or demo-configured) product session. */
   fromDemoAccess?: boolean;
+  /** Whether the stored MP4 is a generated screenshot scroll or an uploaded video clip. */
+  mediaKind?: 'scroll' | 'video';
   /** Voice preset/name mixed onto `scrollVideoGcsPath` when audio was baked into the clip. */
   narratedVoice?: string | null;
 }
@@ -54,6 +56,7 @@ export interface AdStudioSiteScrollPageView {
   voiceover: string;
   pronunciation?: string;
   fromDemoAccess: boolean;
+  mediaKind?: 'scroll' | 'video';
   hasNarrationAudio: boolean;
 }
 

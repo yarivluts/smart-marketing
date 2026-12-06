@@ -62,10 +62,21 @@ describe('the narrator voice of an ad', () => {
     expect(ttsVoiceName({ preset: 'custom', description: 'A deep male voice' })).toBe(AD_STUDIO_TTS_VOICES.man_deep);
   });
 
-  it('gives the speech narrator one short style per ad, in the ad language', () => {
-    expect(ttsNarrationStyle({ preset: 'woman_warm' }, 'Hebrew')).toBe('Warm, friendly and clear video ad narration in Hebrew, at a natural, unhurried pace.');
-    expect(ttsNarrationStyle({ preset: 'man_energetic' }, 'English')).toMatch(/^Upbeat, lively and clear .* in English/);
-    expect(ttsNarrationStyle(null, 'English')).toMatch(/^Warm/);
+  it('gives the speech narrator one short enthusiastic style per ad, in the ad language', () => {
+    expect(ttsNarrationStyle({ preset: 'woman_warm' }, 'Hebrew')).toBe(
+      'Warm, enthusiastic, lively and clear video ad narration in Hebrew, at a lively, natural, engaging pace with clear enunciation and crisp transitions.',
+    );
+    const manEnergeticStyle = ttsNarrationStyle({ preset: 'man_energetic' }, 'English');
+    expect(manEnergeticStyle).toMatch(/^Enthusiastic, upbeat, lively and clear .* in English/);
+    expect(manEnergeticStyle).toContain('steady, natural, well-paced tempo');
+    expect(manEnergeticStyle).not.toContain('brisk');
+    expect(ttsNarrationStyle(null, 'English')).toMatch(/^Warm, enthusiastic/);
+    expect(
+      ttsNarrationStyle({ preset: 'custom', description: 'a warm male course creator with varied conversational pacing' }, 'Hebrew'),
+    ).toBe('Natural, authentic narration in Hebrew: a warm male course creator with varied conversational pacing. Clear enunciation and natural phrasing.');
+    expect(ttsNarrationStyle({ preset: 'custom', description: '   ' }, 'Hebrew')).toBe(
+      'Warm, enthusiastic, lively and clear video ad narration in Hebrew, at a lively, natural, engaging pace with clear enunciation and crisp transitions.',
+    );
   });
 
   it('makes narrated clips out of date when the voice changes, and leaves silent scenes and earlier clips alone', () => {

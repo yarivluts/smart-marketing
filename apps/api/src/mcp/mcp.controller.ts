@@ -18,7 +18,7 @@ import { registerMcpResources } from './mcp-resources';
 import { registerMcpPrompts } from './mcp-prompts';
 
 const SERVER_NAME = 'growthos';
-const SERVER_VERSION = '2.0.0';
+const SERVER_VERSION = '2.1.0';
 
 function writeJson(response: ServerResponse, status: number, body: unknown): void {
   if (response.headersSent) {

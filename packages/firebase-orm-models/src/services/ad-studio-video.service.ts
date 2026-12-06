@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { AD_SHARE_AUDIO_LABEL_MAX, type AdStudioVideoSource } from '@growthos/shared';
 import {
   AdStudioClipModel,
   AdStudioVideoModel,
@@ -32,6 +33,21 @@ export class AdStudioVideoNotFoundError extends Error {
   constructor() {
     super('Ad Studio video not found.');
     this.name = 'AdStudioVideoNotFoundError';
+  }
+}
+
+/** A video version cannot be chosen as active until it is ready. */
+export class AdStudioVideoNotChoosableError extends Error {
+  constructor() {
+    super('Only a ready video version can be selected as active.');
+    this.name = 'AdStudioVideoNotChoosableError';
+  }
+}
+
+export class AdStudioVideoInvalidError extends Error {
+  constructor(public readonly reasons: string[]) {
+    super(`Invalid Ad Studio video input: ${reasons.join(', ')}`);
+    this.name = 'AdStudioVideoInvalidError';
   }
 }
 
@@ -141,6 +157,7 @@ export class AdStudioClipNotChoosableError extends Error {
  * Makes one ready version of a scene the one the assembled video uses (over a newer one the person
  * liked less). The other versions of the scene are unmarked; a later render clears the choice.
  */
+/** Uses one ready version of a scene in the assembled video, over newer ones; removes any newer claim. */
 export async function chooseAdStudioClip(organizationId: string, projectId: string, briefId: string, clipId: string): Promise<AdStudioClipModel> {
   const clip = await getAdStudioClip(organizationId, projectId, briefId, clipId);
   if (clip.status !== 'ready') throw new AdStudioClipNotChoosableError();
@@ -154,6 +171,19 @@ export async function chooseAdStudioClip(organizationId: string, projectId: stri
   clip.chosen = true;
   await clip.save();
   return clip;
+}
+
+/** Updates a ready clip's `scene_fingerprint` (e.g. after editing separate voiceover narration without changing visuals). */
+export async function updateAdStudioClipFingerprint(
+  clip: Pick<AdStudioClipModel, 'id' | 'organization_id' | 'project_id' | 'brief_id'>,
+  sceneFingerprint: string,
+): Promise<AdStudioClipModel> {
+  const fresh = await reload(clip);
+  if (fresh.status !== 'ready') return fresh;
+  if (fresh.scene_fingerprint === sceneFingerprint) return fresh;
+  fresh.scene_fingerprint = sceneFingerprint;
+  await fresh.save();
+  return fresh;
 }
 
 async function reload(clip: Pick<AdStudioClipModel, 'id' | 'organization_id' | 'project_id' | 'brief_id'>): Promise<AdStudioClipModel> {
@@ -299,8 +329,35 @@ export async function createAdStudioVideo(params: {
   requestedBy: string;
   /** Walkthrough moments shown in the ad, if any. */
   demoSegments?: AdStudioVideoDemoSegment[];
+  source?: AdStudioVideoSource;
+  label?: string | null;
+  parentVideoId?: string | null;
+  audioSuggestionId?: string | null;
+  /** Defaults to true so standard assemblies become active; pass false for alternate versions. */
+  setActive?: boolean;
   now?: Date;
 }): Promise<AdStudioVideoModel> {
+  const trimmedLabel = params.label?.trim() ?? null;
+  if (trimmedLabel && trimmedLabel.length > AD_SHARE_AUDIO_LABEL_MAX) {
+    throw new AdStudioVideoInvalidError(['label_too_long']);
+  }
+
+  const existing = await listAdStudioVideos(params.organizationId, params.projectId, params.briefId);
+  const version =
+    existing.reduce((max, item) => Math.max(max, typeof item.version === 'number' ? item.version : 1), 0) + 1;
+  const setActive = params.setActive !== false;
+
+  if (setActive) {
+    await Promise.all(
+      existing
+        .filter((item) => item.chosen)
+        .map((item) => {
+          item.chosen = false;
+          return item.save();
+        }),
+    );
+  }
+
   const video = new AdStudioVideoModel();
   video.demo_segments = params.demoSegments?.length ? params.demoSegments.map((segment) => ({ ...segment })) : null;
   video.organization_id = params.organizationId;
@@ -316,7 +373,54 @@ export async function createAdStudioVideo(params: {
   video.requested_by = params.requestedBy;
   video.requested_on = nowIso(params.now);
   video.assembled_on = null;
+  video.version = version;
+  video.label = trimmedLabel || null;
+  video.chosen = setActive;
+  video.source = params.source ?? 'assembled';
+  video.parent_video_id = params.parentVideoId ?? null;
+  video.audio_suggestion_id = params.audioSuggestionId ?? null;
   video.setPathParams(pathParams(params.organizationId, params.projectId));
+  await video.save();
+  return video;
+}
+
+/** Selects a ready video version as the active video for the brief, clearing `chosen` on siblings. */
+export async function chooseAdStudioVideo(params: {
+  organizationId: string;
+  projectId: string;
+  briefId: string;
+  videoId: string;
+}): Promise<AdStudioVideoModel> {
+  const video = await getAdStudioVideo(params.organizationId, params.projectId, params.briefId, params.videoId);
+  if (video.status !== 'ready') throw new AdStudioVideoNotChoosableError();
+  const siblings = (await listAdStudioVideos(params.organizationId, params.projectId, params.briefId)).filter(
+    (other) => other.id !== video.id && other.chosen,
+  );
+  await Promise.all(
+    siblings.map((other) => {
+      other.chosen = false;
+      return other.save();
+    }),
+  );
+  video.chosen = true;
+  await video.save();
+  return video;
+}
+
+/** Updates (or clears) the human-friendly label on a video version. */
+export async function renameAdStudioVideo(params: {
+  organizationId: string;
+  projectId: string;
+  briefId: string;
+  videoId: string;
+  label: string | null;
+}): Promise<AdStudioVideoModel> {
+  const trimmed = (params.label ?? '').trim();
+  if (trimmed.length > AD_SHARE_AUDIO_LABEL_MAX) {
+    throw new AdStudioVideoInvalidError(['label_too_long']);
+  }
+  const video = await getAdStudioVideo(params.organizationId, params.projectId, params.briefId, params.videoId);
+  video.label = trimmed || null;
   await video.save();
   return video;
 }

@@ -83,9 +83,23 @@ export function ttsVoiceName(voice: AdStudioVoice | null | undefined): string {
  * guidance: a short constant style, with who the voice is left to the voice itself).
  */
 export function ttsNarrationStyle(voice: AdStudioVoice | null | undefined, languageName: string): string {
+  if (voice?.preset === 'custom') {
+    const custom = (voice.description ?? '').replace(/\s+/g, ' ').trim();
+    if (custom) {
+      return `Natural, authentic narration in ${languageName}: ${custom}. Clear enunciation and natural phrasing.`;
+    }
+  }
   const preset = !voice ? 'woman_warm' : voice.preset === 'custom' ? presetForVoiceDescription(voice.description ?? '') : voice.preset;
-  const tone = preset === 'woman_energetic' || preset === 'man_energetic' ? 'Upbeat, lively and clear' : preset === 'man_deep' ? 'Calm, confident and clear' : 'Warm, friendly and clear';
-  return `${tone} video ad narration in ${languageName}, at a natural, unhurried pace.`;
+  if (preset === 'man_energetic') {
+    return `Enthusiastic, upbeat, lively and clear video ad narration in ${languageName}, at a steady, natural, well-paced tempo with clear enunciation and crisp transitions.`;
+  }
+  const tone =
+    preset === 'woman_energetic'
+      ? 'Enthusiastic, upbeat, lively and clear'
+      : preset === 'man_deep'
+        ? 'Confident, energetic and clear'
+        : 'Warm, enthusiastic, lively and clear';
+  return `${tone} video ad narration in ${languageName}, at a lively, natural, engaging pace with clear enunciation and crisp transitions.`;
 }
 
 export type AdStudioVoiceIssueCode = 'unknown_voice' | 'voice_description_required' | 'voice_description_too_long';

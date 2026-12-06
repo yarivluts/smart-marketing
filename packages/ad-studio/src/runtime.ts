@@ -1,6 +1,6 @@
 import { LocalKmsProvider, loadLocalKmsKeyRingFromEnv, type KmsProvider } from '@growthos/firebase-orm-models';
 import type { AdStudioMediaStorage } from './media-storage';
-import type { concatClips, mixNarration, renderScrollingPageVideo } from './ffmpeg';
+import type { concatClips, mixCustomAudioTrack, mixNarration, mixUnifiedNarration, renderScrollingPageVideo } from './ffmpeg';
 import type { PlanningSourceDeps } from './planning-sources';
 import type { DemoBrowserLauncher } from './demo-recorder';
 import type { SitePageCapturer } from './site-scroll';
@@ -22,6 +22,10 @@ export interface AdStudioRuntime {
   concatClips?: typeof concatClips;
   /** Lays a voice-over onto its clip (a fake in route tests, whose clips are not real video). */
   mixNarration?: typeof mixNarration;
+  /** Lays one whole-ad voice-over recording onto the joined video across segment timestamps. */
+  mixUnifiedNarration?: typeof mixUnifiedNarration;
+  /** Mixes an external client audio suggestion onto an assembled video. */
+  mixCustomAudioTrack?: typeof mixCustomAudioTrack;
   /** How Growth Pilot reads websites (a fake fetch and resolver); production reads the real site. */
   siteReader?: PlanningSourceDeps;
   /** The browser the walkthrough recorder drives (a fake in tests); production launches Chromium. */
