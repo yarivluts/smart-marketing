@@ -1765,9 +1765,9 @@
     }
   },
   "Feedback": {
-    "metaTitle": "Feedback & NPS",
-    "title": "Feedback & NPS for {projectName}",
-    "description": "NPS score, trend, this month's top feedback themes, and breakdowns by plan, channel, and sign-up month.",
+    "metaTitle": "Customer feedback",
+    "title": "Customer feedback for {projectName}",
+    "description": "How happy your customers are (the NPS score: how likely they are to recommend you), how it changes, and what people mention most this month.",
     "setupIntro": "Install the Feedback & NPS pack to start collecting NPS surveys and scoring them.",
     "npsHeading": "NPS score",
     "npsEmpty": "No customer ratings have come in for this project yet.",
