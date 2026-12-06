@@ -35,7 +35,7 @@ export function EditTemplateForm({ orgId, templateId, initialName, initialConfig
   const [name, setName] = useState(initialName);
   const [configText, setConfigText] = useState(configToText(initialConfig));
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<'save' | 'invalid_config' | null>(null);
+  const [error, setError] = useState<'save' | 'network' | 'invalid_config' | null>(null);
 
   function startEditing(): void {
     setName(initialName);
@@ -77,6 +77,8 @@ export function EditTemplateForm({ orgId, templateId, initialName, initialConfig
       }
       setEditing(false);
       router.refresh();
+    } catch {
+      setError('network');
     } finally {
       setSubmitting(false);
     }
@@ -128,9 +130,9 @@ export function EditTemplateForm({ orgId, templateId, initialName, initialConfig
           {t('templateConfigInvalid')}
         </p>
       ) : null}
-      {error === 'save' ? (
+      {error === 'save' || error === 'network' ? (
         <p role="alert" className="text-sm text-destructive">
-          {t('editTemplateError')}
+          {t(error === 'network' ? 'editTemplateErrorNetwork' : 'editTemplateError')}
         </p>
       ) : null}
     </form>
