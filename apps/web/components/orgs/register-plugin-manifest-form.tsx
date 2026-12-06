@@ -40,6 +40,8 @@ export function RegisterPluginManifestForm({ orgId }: RegisterPluginManifestForm
       }
       setManifestYaml('');
       router.refresh();
+    } catch {
+      setError(t('networkError'));
     } finally {
       setSubmitting(false);
     }
