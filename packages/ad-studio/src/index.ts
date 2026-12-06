@@ -45,3 +45,4 @@ export * from './gallery';
 export * from './client-requests';
 export * from './site-enrich';
 export * from './quick-revise';
+export * from './audio-suggestions';

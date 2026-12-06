@@ -9,6 +9,7 @@ import {
   type AdStudioPlanSources,
   type AdStudioReferenceSource,
   type AdStudioScene,
+  type AdStudioVideoSource,
 } from '@growthos/shared';
 
 /**
@@ -238,6 +239,12 @@ export interface AdStudioVideoView {
   durationSeconds: number;
   requestedOn: string;
   assembledOn: string | null;
+  version?: number | null;
+  label?: string | null;
+  chosen?: boolean | null;
+  source?: AdStudioVideoSource | null;
+  parentVideoId?: string | null;
+  audioSuggestionId?: string | null;
 }
 
 /** How far the video stage has come (KAN-231). */
@@ -280,11 +287,14 @@ export function adStudioStages(
  * would use now (`planClipIds`, null when the scenes are not all rendered). A video is current only
  * then - after any re-render, edit or script change it is shown as out of date.
  */
-export function currentAssembledVideo<T extends { status: string; clipIds: readonly string[] }>(
+export function currentAssembledVideo<T extends { status: string; clipIds: readonly string[]; chosen?: boolean | null }>(
   videos: readonly T[],
   planClipIds: readonly string[] | null,
 ): { latest: T | null; current: boolean } {
-  const latest = videos.find((video) => video.status === 'ready') ?? null;
+  const latest =
+    videos.find((video) => video.status === 'ready' && video.chosen === true) ??
+    videos.find((video) => video.status === 'ready') ??
+    null;
   const current = Boolean(latest && planClipIds && latest.clipIds.length === planClipIds.length && latest.clipIds.every((id, index) => id === planClipIds[index]));
   return { latest, current };
 }

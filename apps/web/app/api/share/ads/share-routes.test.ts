@@ -9,32 +9,53 @@ import {
   createAdStudioBrief,
   createAdStudioClip,
   createAdStudioImage,
+  createAdStudioVideo,
   createOrganizationWithOwner,
   createProject,
   ensureUserForFirebaseSession,
+  getAdShareAudioSuggestion,
   inviteMemberToOrganization,
   markAdStudioClipReady,
   markAdStudioImageReady,
+  markAdStudioVideoReady,
+  saveAdShareProposals,
   saveAdStudioImageConcepts,
   saveAdStudioScript,
+  setActivityEventListener,
   setAdStudioBrandLogo,
+  type ActivityEvent,
 } from '@growthos/firebase-orm-models';
 import { ensureFirestoreOrm } from '@/lib/firebase/firestore';
-import { configureAdStudioRuntime, createMemoryMediaStorage } from '@/lib/ad-studio/engine';
+import {
+  adStudioVideoObjectPath,
+  configureAdStudioRuntime,
+  createMemoryMediaStorage,
+} from '@/lib/ad-studio/engine';
 import { loadSharedAds } from '@/lib/ad-studio/share';
 import { GET as listLinks, POST as createLink } from '../../orgs/[orgId]/projects/[projectId]/ad-studio/share-links/route';
-import { DELETE as revokeLink } from '../../orgs/[orgId]/projects/[projectId]/ad-studio/share-links/[linkId]/route';
+import {
+  DELETE as revokeLink,
+  PATCH as patchShareLink,
+} from '../../orgs/[orgId]/projects/[projectId]/ad-studio/share-links/[linkId]/route';
 import { GET as sharedImage } from './[token]/briefs/[briefId]/images/[imageId]/route';
 import { GET as sharedVideo } from './[token]/briefs/[briefId]/videos/[videoId]/route';
 import { GET as sharedClip } from './[token]/briefs/[briefId]/clips/[clipId]/route';
 import { GET as sharedLogo } from './[token]/logo/route';
 import { GET as getPublicFeedback, POST as postPublicFeedback } from './[token]/feedback/route';
 import {
+  GET as getPublicAudioSuggestions,
+  POST as postPublicAudioSuggestion,
+} from './[token]/audio-suggestions/route';
+import { GET as getPublicAudioSuggestionMedia } from './[token]/audio-suggestions/[suggestionId]/media/route';
+import {
   GET as getClientRequests,
   POST as postClientRequests,
 } from '../../orgs/[orgId]/projects/[projectId]/ad-studio/client-requests/route';
 import { POST as decideProposalRoute } from '../../orgs/[orgId]/projects/[projectId]/ad-studio/client-requests/proposals/[proposalId]/route';
-import { saveAdShareProposals } from '@growthos/firebase-orm-models';
+import { GET as getAdminAudioSuggestions } from '../../orgs/[orgId]/projects/[projectId]/ad-studio/briefs/[briefId]/audio-suggestions/route';
+import { GET as getAdminAudioSuggestionMedia } from '../../orgs/[orgId]/projects/[projectId]/ad-studio/briefs/[briefId]/audio-suggestions/[suggestionId]/media/route';
+import { POST as decideAudioSuggestion } from '../../orgs/[orgId]/projects/[projectId]/ad-studio/briefs/[briefId]/audio-suggestions/[suggestionId]/decide/route';
+import { PATCH as patchBriefVideo } from '../../orgs/[orgId]/projects/[projectId]/ad-studio/briefs/[briefId]/videos/[videoId]/route';
 
 const { getServerSessionMock } = vi.hoisted(() => ({ getServerSessionMock: vi.fn() }));
 vi.mock('@/lib/auth/get-server-session', () => ({ getServerSession: getServerSessionMock }));
@@ -44,10 +65,17 @@ const storage = createMemoryMediaStorage();
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 7, 7, 7]);
 
 beforeAll(async () => {
-  process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8090';
-  process.env.FIREBASE_PROJECT_ID = 'demo-growthos-test';
+  process.env.FIRESTORE_EMULATOR_HOST ||= '127.0.0.1:8090';
+  process.env.FIREBASE_PROJECT_ID ||= 'demo-growthos-test';
   await ensureFirestoreOrm();
-  configureAdStudioRuntime({ mediaStorage: () => storage });
+  configureAdStudioRuntime({
+    mediaStorage: () => storage,
+    mixCustomAudioTrack: async ({ output }) => {
+      const { writeFile } = await import('node:fs/promises');
+      await writeFile(output, Buffer.from('mixed-video-bytes'));
+      return { durationSeconds: 5 };
+    },
+  });
 });
 
 beforeEach(() => {
@@ -431,5 +459,253 @@ describe('ad share links (routes)', () => {
     expect(
       (await sharedClip(request('GET'), { params: Promise.resolve({ token: preToken, briefId: ctx.briefId, clipId: oldTake.id }) })).status,
     ).toBe(404);
+  });
+
+  it('handles client audio suggestions lifecycle, media range streaming, push events, decisions, and video versioning', async () => {
+    const ctx = await setup();
+    await saveAdStudioScript({
+      organizationId: ctx.orgId,
+      projectId: ctx.projectId,
+      briefId: ctx.briefId,
+      scenes: [{ id: 's1', durationSeconds: 5, visualPrompt: 'Clinic', voiceover: 'Book online in seconds', onScreenText: 'Fast' }],
+    });
+    const clip = await createAdStudioClip({
+      organizationId: ctx.orgId,
+      projectId: ctx.projectId,
+      briefId: ctx.briefId,
+      sceneId: 's1',
+      sceneFingerprint: 'fp-1',
+      kind: 'render',
+      prompt: 'Clinic',
+      model: 'veo',
+      aspectRatio: '9:16',
+      durationSeconds: 5,
+      requestedBy: ctx.owner.id,
+    });
+    await storage.upload(`test/${ctx.orgId}/${ctx.briefId}/clip.mp4`, Buffer.from('clip-mp4'), 'video/mp4');
+    await markAdStudioClipReady(clip, { gcsPath: `test/${ctx.orgId}/${ctx.briefId}/clip.mp4` });
+
+    const baseVideo = await createAdStudioVideo({
+      organizationId: ctx.orgId,
+      projectId: ctx.projectId,
+      briefId: ctx.briefId,
+      clipIds: [clip.id],
+      sceneIds: ['s1'],
+      aspectRatio: '9:16',
+      durationSeconds: 5,
+      requestedBy: ctx.owner.id,
+      label: 'Original',
+    });
+    const baseVideoPath = adStudioVideoObjectPath({
+      organizationId: ctx.orgId,
+      projectId: ctx.projectId,
+      briefId: ctx.briefId,
+      videoId: baseVideo.id,
+    });
+    await storage.upload(baseVideoPath, Buffer.from('base-mp4-bytes'), 'video/mp4');
+    const readyBase = await markAdStudioVideoReady(baseVideo, { gcsPath: baseVideoPath, durationSeconds: 5 });
+
+    // Start with audio suggestions disabled, then toggle on via PATCH.
+    const { token, link } = await makeLink(ctx, {
+      briefIds: [ctx.briefId],
+      includeDrafts: true,
+      allowAudioSuggestions: false,
+    });
+
+    const audioBytes = Buffer.from('WEBM_AUDIO_BYTES_0123456789');
+    const makeFormReq = (overrides: Record<string, string | Blob> = {}) => {
+      const form = new FormData();
+      form.set('audio', new Blob([audioBytes], { type: 'audio/webm;codecs=opus' }), 'voice.webm');
+      form.set('briefId', ctx.briefId);
+      form.set('baseVideoId', readyBase.id);
+      form.set('authorName', 'Client Dana');
+      form.set('note', 'Warmer tone');
+      form.set('durationSeconds', '4.2');
+      form.set(
+        'edits',
+        JSON.stringify({
+          trimStartSec: 0.2,
+          trimEndSec: 4,
+          offsetSec: 0.5,
+          volume: 1.2,
+          mixMode: 'mix',
+          originalVolume: 0.25,
+          fitToVideo: false,
+          playbackRate: 1,
+        }),
+      );
+      for (const [k, v] of Object.entries(overrides)) form.set(k, v);
+      return new NextRequest('http://localhost/api/share/ads/test/audio-suggestions', { method: 'POST', body: form });
+    };
+
+    getServerSessionMock.mockResolvedValue(null);
+    const disabledRes = await postPublicAudioSuggestion(makeFormReq(), { params: Promise.resolve({ token }) });
+    expect(disabledRes.status).toBe(403);
+
+    getServerSessionMock.mockResolvedValue(ctx.ownerSession);
+    const toggleRes = await patchShareLink(
+      request('PATCH', { allowAudioSuggestions: true }),
+      { params: Promise.resolve({ orgId: ctx.orgId, projectId: ctx.projectId, linkId: link.id }) },
+    );
+    expect(toggleRes.status).toBe(200);
+    expect(((await toggleRes.json()) as { link: { allowAudioSuggestions: boolean } }).link.allowAudioSuggestions).toBe(true);
+
+    // Track emitted activity event when client submits audio suggestion.
+    const events: ActivityEvent[] = [];
+    const unsubscribe = setActivityEventListener('test-audio-suggestion', (ev) => {
+      events.push(ev);
+    });
+    try {
+      getServerSessionMock.mockResolvedValue(null);
+
+      // Out-of-scope brief is refused.
+      expect(
+        (await postPublicAudioSuggestion(makeFormReq({ briefId: ctx.otherBriefId }), { params: Promise.resolve({ token }) })).status,
+      ).toBe(400);
+
+      // Bad MIME is refused.
+      expect(
+        (
+          await postPublicAudioSuggestion(
+            makeFormReq({ audio: new Blob([audioBytes], { type: 'text/plain' }) }),
+            { params: Promise.resolve({ token }) },
+          )
+        ).status,
+      ).toBe(400);
+
+      const postRes = await postPublicAudioSuggestion(makeFormReq(), { params: Promise.resolve({ token }) });
+      expect(postRes.status).toBe(201);
+      const { item: suggestion } = (await postRes.json()) as {
+        item: { id: string; audioSrc: string; status: string; edits: { mixMode: string } };
+      };
+      expect(suggestion.status).toBe('pending');
+      expect(suggestion.edits.mixMode).toBe('mix');
+      expect(suggestion.audioSrc).toBe(`/api/share/ads/${token}/audio-suggestions/${suggestion.id}/media`);
+
+      expect(events).toContainEqual(
+        expect.objectContaining({
+          source: 'ad_studio',
+          kind: 'audio_suggestion_received',
+          organizationId: ctx.orgId,
+          projectId: ctx.projectId,
+          briefId: ctx.briefId,
+          item: 'video',
+          forceNotify: true,
+        }),
+      );
+
+      // Public GET + byte-range audio streaming + loadSharedAds hydration.
+      const listPub = await getPublicAudioSuggestions(request('GET'), { params: Promise.resolve({ token }) });
+      expect(listPub.status).toBe(200);
+      const listPubBody = (await listPub.json()) as { allowAudioSuggestions: boolean; suggestions: { id: string }[] };
+      expect(listPubBody.allowAudioSuggestions).toBe(true);
+      expect(listPubBody.suggestions.map((s) => s.id)).toContain(suggestion.id);
+
+      const pubRangeReq = new NextRequest('http://localhost/media', { headers: { range: 'bytes=0-3' } });
+      const pubMedia = await getPublicAudioSuggestionMedia(pubRangeReq, {
+        params: Promise.resolve({ token, suggestionId: suggestion.id }),
+      });
+      expect(pubMedia.status).toBe(206);
+      expect(Buffer.from(await pubMedia.arrayBuffer()).toString()).toBe('WEBM');
+
+      const sharedPage = await loadSharedAds(token);
+      expect(sharedPage?.allowAudioSuggestions).toBe(true);
+      expect(sharedPage?.audioSuggestions?.map((s) => s.id)).toContain(suggestion.id);
+      expect(sharedPage?.briefs[0]?.video).toMatchObject({
+        videoId: readyBase.id,
+        version: 1,
+        scriptLines: [{ sceneId: 's1', index: 1, durationSeconds: 5, text: 'Book online in seconds' }],
+      });
+
+      // Admin audio suggestions list + media gating (401 unauthenticated, 403 viewer, 200 owner).
+      expect(
+        (
+          await getAdminAudioSuggestions(request('GET'), {
+            params: Promise.resolve({ orgId: ctx.orgId, projectId: ctx.projectId, briefId: ctx.briefId }),
+          })
+        ).status,
+      ).toBe(401);
+
+      getServerSessionMock.mockResolvedValue(ctx.ownerSession);
+      const adminList = await getAdminAudioSuggestions(request('GET'), {
+        params: Promise.resolve({ orgId: ctx.orgId, projectId: ctx.projectId, briefId: ctx.briefId }),
+      });
+      expect(adminList.status).toBe(200);
+      const adminListBody = (await adminList.json()) as { suggestions: { id: string; audioSrc: string }[] };
+      expect(adminListBody.suggestions[0]?.audioSrc).toBe(
+        `/api/orgs/${ctx.orgId}/projects/${ctx.projectId}/ad-studio/briefs/${ctx.briefId}/audio-suggestions/${suggestion.id}/media`,
+      );
+
+      const adminMedia = await getAdminAudioSuggestionMedia(request('GET'), {
+        params: Promise.resolve({ orgId: ctx.orgId, projectId: ctx.projectId, briefId: ctx.briefId, suggestionId: suggestion.id }),
+      });
+      expect(adminMedia.status).toBe(200);
+      expect(Buffer.from(await adminMedia.arrayBuffer())).toEqual(audioBytes);
+
+      // Reject preserves Firestore record and GCS object, then reopen restores pending.
+      const rejectRes = await decideAudioSuggestion(
+        request('POST', { action: 'reject', rejectionNote: 'Too noisy' }),
+        { params: Promise.resolve({ orgId: ctx.orgId, projectId: ctx.projectId, briefId: ctx.briefId, suggestionId: suggestion.id }) },
+      );
+      expect(rejectRes.status).toBe(200);
+      expect(((await rejectRes.json()) as { suggestion: { status: string; rejectionNote: string } }).suggestion).toMatchObject({
+        status: 'rejected',
+        rejectionNote: 'Too noisy',
+      });
+      const storedModel = await getAdShareAudioSuggestion(ctx.orgId, ctx.projectId, suggestion.id);
+      expect(await storage.size(storedModel.gcs_path)).toBe(audioBytes.length);
+
+      const reopenRes = await decideAudioSuggestion(
+        request('POST', { action: 'reopen' }),
+        { params: Promise.resolve({ orgId: ctx.orgId, projectId: ctx.projectId, briefId: ctx.briefId, suggestionId: suggestion.id }) },
+      );
+      expect(reopenRes.status).toBe(200);
+      expect(((await reopenRes.json()) as { suggestion: { status: string } }).suggestion.status).toBe('pending');
+
+      // create_version creates v2 (inactive) and keeps v1 active.
+      const verRes = await decideAudioSuggestion(
+        request('POST', { action: 'create_version', label: 'Client Draft' }),
+        { params: Promise.resolve({ orgId: ctx.orgId, projectId: ctx.projectId, briefId: ctx.briefId, suggestionId: suggestion.id }) },
+      );
+      expect(verRes.status).toBe(200);
+      const verBody = (await verRes.json()) as {
+        suggestion: { status: string; resultingVideoId: string };
+        video: { id: string; version: number; chosen: boolean; source: string; label: string };
+      };
+      expect(verBody.suggestion.status).toBe('version_created');
+      expect(verBody.video).toMatchObject({
+        version: 2,
+        chosen: false,
+        source: 'audio_suggestion',
+        label: 'Client Draft',
+      });
+
+      // approve_active creates v3 (chosen: true) and switches shared page to v3.
+      const approveRes = await decideAudioSuggestion(
+        request('POST', { action: 'approve_active', label: 'Client Final' }),
+        { params: Promise.resolve({ orgId: ctx.orgId, projectId: ctx.projectId, briefId: ctx.briefId, suggestionId: suggestion.id }) },
+      );
+      expect(approveRes.status).toBe(200);
+      const approveBody = (await approveRes.json()) as {
+        suggestion: { status: string; resultingVideoId: string };
+        video: { id: string; version: number; chosen: boolean; label: string };
+      };
+      expect(approveBody.suggestion.status).toBe('approved');
+      expect(approveBody.video).toMatchObject({ version: 3, chosen: true, label: 'Client Final' });
+
+      // PATCH video switches active version back to v2 and renames it.
+      const switchRes = await patchBriefVideo(
+        request('PATCH', { chosen: true, label: 'Preferred Mix' }),
+        { params: Promise.resolve({ orgId: ctx.orgId, projectId: ctx.projectId, briefId: ctx.briefId, videoId: verBody.video.id }) },
+      );
+      expect(switchRes.status).toBe(200);
+      expect(((await switchRes.json()) as { video: { id: string; chosen: boolean; label: string } }).video).toMatchObject({
+        id: verBody.video.id,
+        chosen: true,
+        label: 'Preferred Mix',
+      });
+    } finally {
+      unsubscribe();
+    }
   });
 });

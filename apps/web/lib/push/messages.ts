@@ -50,12 +50,16 @@ export interface PushEventWording {
 }
 
 /** Where a notification about this event opens. */
-export function pushEventPath(locale: AppLocale, event: Pick<PushEventWording, 'source' | 'organizationId' | 'projectId' | 'briefId' | 'item' | 'targetId'>): string {
+export function pushEventPath(
+  locale: AppLocale,
+  event: Pick<PushEventWording, 'source' | 'organizationId' | 'projectId' | 'briefId' | 'item' | 'targetId'> & { kind?: string },
+): string {
   const project = `/${locale}/orgs/${encodeURIComponent(event.organizationId)}/projects/${encodeURIComponent(event.projectId)}`;
   if (event.source === 'ad_studio') {
     if (!event.briefId) return `${project}/ad-studio`;
-    return event.item
-      ? `${project}/ad-studio?brief=${encodeURIComponent(event.briefId)}&step=review&item=${encodeURIComponent(event.item)}`
+    const item = event.item ?? (event.kind === 'audio_suggestion_received' ? 'video' : null);
+    return item
+      ? `${project}/ad-studio?brief=${encodeURIComponent(event.briefId)}&step=review&item=${encodeURIComponent(item)}`
       : `${project}/ad-studio?brief=${encodeURIComponent(event.briefId)}`;
   }
   return event.targetId ? `${project}/growth-pilot/targets/${encodeURIComponent(event.targetId)}` : `${project}/growth-pilot`;

@@ -231,6 +231,12 @@ export function toAdStudioVideoView(video: AdStudioVideoModel): AdStudioVideoVie
     durationSeconds: video.duration_seconds,
     requestedOn: video.requested_on,
     assembledOn: video.assembled_on ?? null,
+    version: video.version ?? null,
+    label: video.label ?? null,
+    chosen: video.chosen ?? null,
+    source: video.source ?? null,
+    parentVideoId: video.parent_video_id ?? null,
+    audioSuggestionId: video.audio_suggestion_id ?? null,
   };
 }
 
