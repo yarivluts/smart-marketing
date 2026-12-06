@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Check, Copy, Link2 } from 'lucide-react';
+import { Check, Copy, Link2, Mic } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatShareDate } from '@/lib/ad-studio/share-view';
 
@@ -18,6 +18,7 @@ export interface ShareLinkRow {
   includeResults?: boolean;
   allowFeedback?: boolean;
   includeDrafts?: boolean;
+  allowAudioSuggestions?: boolean;
   revisionNumber?: number;
   revisionNote?: string | null;
 }
@@ -37,6 +38,10 @@ export interface ShareLinksPanelProps {
   defaultIncludeDrafts?: boolean;
   /** Initial value for including campaign results (defaults to true to keep live cockpit behavior). */
   defaultIncludeResults?: boolean;
+  /** Initial value for allowing client audio suggestions on shared videos (defaults to true). */
+  defaultAllowAudioSuggestions?: boolean;
+  /** Notifies parent containers when links are created, updated, or revoked. */
+  onLinksChange?: (links: ShareLinkRow[]) => void;
 }
 
 /** The address a client opens; built in the browser so it follows whatever host the person is on. */
@@ -57,8 +62,11 @@ export function ShareLinksPanel({
   defaultBriefId,
   defaultIncludeDrafts = false,
   defaultIncludeResults = true,
+  defaultAllowAudioSuggestions = true,
+  onLinksChange,
 }: ShareLinksPanelProps): React.ReactElement {
   const t = useTranslations('AdShare.manage');
+  const tShare = useTranslations('AdStudio.share');
   const locale = useLocale();
   const api = `/api/orgs/${orgId}/projects/${projectId}/ad-studio/share-links`;
   const [links, setLinks] = React.useState(initialLinks);
@@ -68,12 +76,15 @@ export function ShareLinksPanel({
   const [includeResults, setIncludeResults] = React.useState(defaultIncludeResults);
   const [allowFeedback, setAllowFeedback] = React.useState(true);
   const [includeDrafts, setIncludeDrafts] = React.useState(defaultIncludeDrafts);
+  const [allowAudioSuggestions, setAllowAudioSuggestions] = React.useState(defaultAllowAudioSuggestions);
   const [pending, setPending] = React.useState(false);
+  const [togglingId, setTogglingId] = React.useState<string | null>(null);
   const [failed, setFailed] = React.useState(false);
   const [created, setCreated] = React.useState<string | null>(null);
   const [copied, setCopied] = React.useState(false);
   const [confirming, setConfirming] = React.useState<string | null>(null);
   const briefName = new Map(briefs.map((brief) => [brief.id, brief.name]));
+  React.useEffect(() => setLinks(initialLinks), [initialLinks]);
   React.useEffect(() => {
     if (defaultBriefId !== undefined) setScope(defaultBriefId);
   }, [defaultBriefId]);
@@ -83,8 +94,19 @@ export function ShareLinksPanel({
   React.useEffect(() => {
     setIncludeResults(defaultIncludeResults);
   }, [defaultIncludeResults]);
+  React.useEffect(() => {
+    setAllowAudioSuggestions(defaultAllowAudioSuggestions);
+  }, [defaultAllowAudioSuggestions]);
   function date(iso: string): string {
     return formatShareDate(locale, iso);
+  }
+
+  function updateLinks(updater: (current: ShareLinkRow[]) => ShareLinkRow[]): void {
+    setLinks((current) => {
+      const next = updater(current);
+      onLinksChange?.(next);
+      return next;
+    });
   }
 
   async function create(event: React.FormEvent): Promise<void> {
@@ -103,11 +125,12 @@ export function ShareLinksPanel({
           ...(!includeResults ? { includeResults: false } : {}),
           ...(!allowFeedback ? { allowFeedback: false } : {}),
           ...(includeDrafts ? { includeDrafts: true } : {}),
+          ...(!allowAudioSuggestions ? { allowAudioSuggestions: false } : {}),
         }),
       });
       if (!response.ok) throw new Error(String(response.status));
       const body = (await response.json()) as { token: string; link: ShareLinkRow };
-      setLinks((current) => [body.link, ...current]);
+      updateLinks((current) => [body.link, ...current]);
       setCreated(shareUrl(window.location.origin, locale, body.token));
       setLabel('');
     } catch {
@@ -133,11 +156,31 @@ export function ShareLinksPanel({
       const response = await fetch(`${api}/${encodeURIComponent(id)}`, { method: 'DELETE' });
       if (!response.ok) throw new Error(String(response.status));
       const body = (await response.json()) as { link: ShareLinkRow };
-      setLinks((current) => current.map((link) => (link.id === id ? body.link : link)));
+      updateLinks((current) => current.map((link) => (link.id === id ? body.link : link)));
     } catch {
       setFailed(true);
     } finally {
       setConfirming(null);
+    }
+  }
+
+  async function toggleLinkAudioSuggestions(link: ShareLinkRow): Promise<void> {
+    const nextEnabled = !(link.allowAudioSuggestions === true);
+    setFailed(false);
+    setTogglingId(link.id);
+    try {
+      const response = await fetch(`${api}/${encodeURIComponent(link.id)}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ allowAudioSuggestions: nextEnabled }),
+      });
+      if (!response.ok) throw new Error(String(response.status));
+      const body = (await response.json()) as { link: ShareLinkRow };
+      updateLinks((current) => current.map((item) => (item.id === link.id ? body.link : item)));
+    } catch {
+      setFailed(true);
+    } finally {
+      setTogglingId(null);
     }
   }
 
@@ -253,6 +296,19 @@ export function ShareLinksPanel({
             />
             <span>{t('allowFeedbackOption')}</span>
           </label>
+          <div className="flex flex-col gap-0.5 sm:basis-full">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium">
+              <input
+                type="checkbox"
+                data-testid="share-allow-audio-checkbox"
+                checked={allowAudioSuggestions}
+                onChange={(event) => setAllowAudioSuggestions(event.target.checked)}
+                className="h-4 w-4 rounded border-border accent-primary"
+              />
+              <span>{tShare('allowAudioSuggestions')}</span>
+            </label>
+            <p className="ps-6 text-[11px] text-muted-foreground">{tShare('allowAudioSuggestionsHint')}</p>
+          </div>
         </div>
         <div className="sm:col-span-3">
           <button type="submit" disabled={pending} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-60">
@@ -322,9 +378,19 @@ export function ShareLinksPanel({
                         {t('feedbackEnabledBadge')}
                       </span>
                     ) : null}
+                    <span
+                      className={cn(
+                        'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium',
+                        link.allowAudioSuggestions ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground',
+                      )}
+                      data-testid={`share-audio-status-${link.id}`}
+                    >
+                      <Mic className="h-2.5 w-2.5" aria-hidden="true" />
+                      {link.allowAudioSuggestions ? tShare('audioSuggestionsEnabled') : tShare('audioSuggestionsDisabled')}
+                    </span>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span
                     className={cn(
                       'rounded-full px-2 py-0.5 text-[11px] font-medium',
@@ -334,21 +400,34 @@ export function ShareLinksPanel({
                     {t(`status.${link.status}`)}
                   </span>
                   {link.status === 'active' ? (
-                    confirming === link.id ? (
-                      <span className="flex items-center gap-1.5" role="alertdialog" aria-label={t('revokeConfirm')}>
-                        <span className="text-xs">{t('revokeConfirm')}</span>
-                        <button type="button" autoFocus onClick={() => revoke(link.id)} className="rounded-lg bg-destructive px-2.5 py-1 text-xs font-semibold text-destructive-foreground">
+                    <>
+                      <button
+                        type="button"
+                        disabled={togglingId === link.id}
+                        aria-pressed={link.allowAudioSuggestions === true}
+                        onClick={() => void toggleLinkAudioSuggestions(link)}
+                        data-testid={`share-toggle-audio-${link.id}`}
+                        className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs font-medium hover:bg-muted disabled:opacity-50"
+                      >
+                        <Mic className="h-3 w-3" aria-hidden="true" />
+                        <span>{tShare('toggleAudioSuggestions')}</span>
+                      </button>
+                      {confirming === link.id ? (
+                        <span className="flex items-center gap-1.5" role="alertdialog" aria-label={t('revokeConfirm')}>
+                          <span className="text-xs">{t('revokeConfirm')}</span>
+                          <button type="button" autoFocus onClick={() => revoke(link.id)} className="min-h-8 rounded-lg bg-destructive px-2.5 py-1 text-xs font-semibold text-destructive-foreground">
+                            {t('revoke')}
+                          </button>
+                          <button type="button" onClick={() => setConfirming(null)} className="min-h-8 rounded-lg border border-border px-2.5 py-1 text-xs">
+                            {t('cancel')}
+                          </button>
+                        </span>
+                      ) : (
+                        <button type="button" onClick={() => setConfirming(link.id)} className="min-h-8 rounded-lg border border-border px-2.5 py-1 text-xs hover:bg-muted">
                           {t('revoke')}
                         </button>
-                        <button type="button" onClick={() => setConfirming(null)} className="rounded-lg border border-border px-2.5 py-1 text-xs">
-                          {t('cancel')}
-                        </button>
-                      </span>
-                    ) : (
-                      <button type="button" onClick={() => setConfirming(link.id)} className="rounded-lg border border-border px-2.5 py-1 text-xs hover:bg-muted">
-                        {t('revoke')}
-                      </button>
-                    )
+                      )}
+                    </>
                   ) : null}
                 </div>
               </li>
