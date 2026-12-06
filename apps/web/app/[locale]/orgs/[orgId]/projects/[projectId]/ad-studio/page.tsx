@@ -7,6 +7,7 @@ import {
   summarizeVideoProgress,
   totalSceneSeconds,
   voiceDescription,
+  type AdShareAudioSuggestionView,
 } from '@growthos/shared';
 import {
   AlertTriangle,
@@ -16,6 +17,7 @@ import {
   Clapperboard,
   FileText,
   MessageSquareText,
+  Mic,
   Share2,
   SlidersHorizontal,
   Workflow,
@@ -73,7 +75,13 @@ import {
 import { BriefForm } from '@/components/ad-studio/brief-form';
 import { AdStudioAdsHub, type AdStudioListBrief } from '@/components/ad-studio/ad-studio-ads-hub';
 import { PlanWorkspaceTabs } from '@/components/ad-studio/plan-workspace-tabs';
-import { getAdStudioDemoAccess, getCurrentGrowthPilot, listAdStudioDemoRecordings, toAdStudioDemoRecordingView } from '@growthos/firebase-orm-models';
+import {
+  getAdStudioDemoAccess,
+  getCurrentGrowthPilot,
+  listAdShareAudioSuggestionsForProject,
+  listAdStudioDemoRecordings,
+  toAdStudioDemoRecordingView,
+} from '@growthos/firebase-orm-models';
 import { ScriptEditor } from '@/components/ad-studio/script-editor';
 import { ReferenceLibrary } from '@/components/ad-studio/reference-library';
 import { VideoStudio } from '@/components/ad-studio/video-studio';
@@ -165,7 +173,7 @@ export default async function AdStudioPage({
 
   const canEditBrand = can(bindings, principal, 'project.configure', { orgId, projectId });
   const vault = serverKms();
-  const [projects, briefModels, settings, usageToday, recentUsage, keywordData, ffmpegAvailable, brandLoaded, growthPilot, shareLinks, demoAccessLoaded, demoRecordings, clientRequests] =
+  const [projects, briefModels, settings, usageToday, recentUsage, keywordData, ffmpegAvailable, brandLoaded, growthPilot, shareLinks, demoAccessLoaded, demoRecordings, clientRequests, audioSuggestionsRaw] =
     await Promise.all([
       listOrgProjects(orgId),
       listAdStudioBriefs(orgId, projectId),
@@ -182,6 +190,7 @@ export default async function AdStudioPage({
       getAdStudioDemoAccess(orgId, projectId, canEditBrand ? vault : null),
       listAdStudioDemoRecordings(orgId, projectId),
       loadClientRequestsState(orgId, projectId),
+      listAdShareAudioSuggestionsForProject(orgId, projectId).catch(() => []),
     ]);
   const brandKit = brandLoaded.kit;
   const logoUrl = brandLoaded.logoVersion ? `/api/orgs/${orgId}/projects/${projectId}/ad-studio/brand-kit/logo?v=${encodeURIComponent(brandLoaded.logoVersion)}` : null;
@@ -191,13 +200,25 @@ export default async function AdStudioPage({
   const t = await getTranslations('AdStudio');
   const tShare = await getTranslations('AdShare.manage');
   const tRequests = await getTranslations('AdShare.requests');
+  const tVideoVersions = await getTranslations('AdStudio.videoVersions');
   const briefs = briefModels.map(toAdStudioBriefView);
+  const audioSuggestions: AdShareAudioSuggestionView[] = audioSuggestionsRaw.map((item) => ({
+    ...item,
+    audioSrc: `/api/orgs/${orgId}/projects/${projectId}/ad-studio/briefs/${item.briefId}/audio-suggestions/${item.id}/media`,
+  }));
+  const pendingAudioSuggestions = audioSuggestions.filter((item) => item.status === 'pending');
   // The site this project already advertises - from an earlier ad or Growth Pilot - so a new ad needs no typing at all.
   const knownSite = briefs.find((brief) => brief.landingPageUrl)?.landingPageUrl ?? growthPilot?.site_url ?? null;
   const selected = selectedBriefId
     ? briefs.find((brief) => brief.id === selectedBriefId)
     : undefined;
   if (selectedBriefId && !selected) notFound();
+  const selectedAudioSuggestions = selected
+    ? audioSuggestions.filter((item) => item.briefId === selected.id)
+    : [];
+  const selectedPendingAudioCount = selectedAudioSuggestions.filter(
+    (item) => item.status === 'pending',
+  ).length;
   const overview = summarizeAdStudio(briefs);
   const providers = describeAdStudioProviders();
   const base = `/orgs/${orgId}/projects/${projectId}/ad-studio`;
@@ -486,6 +507,32 @@ export default async function AdStudioPage({
             />
           ) : null}
 
+          {selectedPendingAudioCount > 0 && !(activeStep === 'review' && reviewItem?.kind === 'video') ? (
+            <div
+              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warning/40 bg-warning/10 px-4 py-3"
+              role="status"
+              data-testid="ad-studio-pending-audio-banner"
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-warning/20 text-warning">
+                  <Mic className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-foreground">{tVideoVersions('pendingBannerTitle')}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {tVideoVersions('pendingBannerCount', { count: selectedPendingAudioCount })}
+                  </p>
+                </div>
+              </div>
+              <Link
+                href={`${reviewHref({ kind: 'video' })}#video-versions`}
+                className="inline-flex min-h-9 shrink-0 items-center rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
+              >
+                {tVideoVersions('pendingBannerCta')}
+              </Link>
+            </div>
+          ) : null}
+
           {activeStep === 'brief' ? (
             <section
               aria-labelledby="ad-studio-brief-step-heading"
@@ -765,6 +812,7 @@ export default async function AdStudioPage({
                   language={selected.language}
                   initialClips={clips}
                   initialVideos={videos}
+                  initialAudioSuggestions={selectedAudioSuggestions}
                   videoAvailable={videoAvailable}
                   videoSecondsLeft={Math.max(
                     0,
@@ -891,7 +939,7 @@ export default async function AdStudioPage({
                   </div>
                 </details>
               ) : null}
-              {clientRequests.feedback.length > 0 || clientRequests.proposals.length > 0 ? (
+              {clientRequests.feedback.length > 0 || clientRequests.proposals.length > 0 || pendingAudioSuggestions.length > 0 ? (
                 <details
                   className="group rounded-3xl border border-pp-outline-variant/40 bg-card shadow-pp-candy"
                   data-testid="ad-studio-publish-client-requests"
@@ -908,6 +956,7 @@ export default async function AdStudioPage({
                       briefs={briefs.map((brief) => ({ id: brief.id, name: brief.name }))}
                       initialFeedback={clientRequests.feedback}
                       initialProposals={clientRequests.proposals}
+                      audioSuggestions={audioSuggestions}
                       shareLinks={shareLinks}
                       canCreateShareLink={canEditBrand}
                       aiAvailable={providers.text !== null}
@@ -950,6 +999,31 @@ export default async function AdStudioPage({
         </BrandLogoProvider>
       ) : (
         <div className="flex min-w-0 flex-col gap-5">
+          {pendingAudioSuggestions.length > 0 ? (
+            <div
+              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warning/40 bg-warning/10 px-4 py-3"
+              role="status"
+              data-testid="ad-studio-hub-pending-audio-banner"
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-warning/20 text-warning">
+                  <Mic className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-foreground">{tVideoVersions('pendingBannerTitle')}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {tVideoVersions('pendingBannerCount', { count: pendingAudioSuggestions.length })}
+                  </p>
+                </div>
+              </div>
+              <Link
+                href={`${base}?brief=${encodeURIComponent(pendingAudioSuggestions[0].briefId)}&step=review&item=video#video-versions`}
+                className="inline-flex min-h-9 shrink-0 items-center rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
+              >
+                {tVideoVersions('pendingBannerCta')}
+              </Link>
+            </div>
+          ) : null}
           <AdStudioAdsHub
             orgId={orgId}
             projectId={projectId}
@@ -1014,6 +1088,7 @@ export default async function AdStudioPage({
             data-testid="ad-studio-client-requests-drawer"
             open={
               requestedSection === 'requests' ||
+              pendingAudioSuggestions.length > 0 ||
               clientRequests.feedback.some((item) => item.status === 'open' || item.status === 'proposed' || item.status === 'applied') ||
               clientRequests.proposals.some((proposal) => proposal.status === 'pending' || proposal.status === 'applied')
             }
@@ -1046,6 +1121,7 @@ export default async function AdStudioPage({
                 briefs={briefs.map((brief) => ({ id: brief.id, name: brief.name }))}
                 initialFeedback={clientRequests.feedback}
                 initialProposals={clientRequests.proposals}
+                audioSuggestions={audioSuggestions}
                 shareLinks={shareLinks}
                 canCreateShareLink={canEditBrand}
                 aiAvailable={providers.text !== null}

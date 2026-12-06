@@ -33,6 +33,7 @@ import {
   summarizeVideoProgress,
   videoSettingsIssue,
   voiceDescription,
+  type AdShareAudioSuggestionView,
   type AdStudioAdCopy,
   type AdStudioDemoAccessView,
   type AdStudioDemoRecordingView,
@@ -76,6 +77,7 @@ const MEDIUM = { dateStyle: 'medium', timeStyle: 'short' } as const;
 import { withFirstFrame } from './media-src';
 import { startStatusPolling } from './status-polling';
 import { useUnsavedChangesGuard } from './use-editor-draft';
+import { VideoVersionsPanel, type AdStudioVersionedVideoView } from './video-versions-panel';
 
 export interface VideoStudioProps {
   orgId: string;
@@ -103,6 +105,8 @@ export interface VideoStudioProps {
   effectiveNarrationMode?: AdStudioNarrationMode;
   initialClips: AdStudioClipView[];
   initialVideos: AdStudioVideoView[];
+  /** Client audio suggestions submitted on share links for this brief. */
+  initialAudioSuggestions?: AdShareAudioSuggestionView[];
   /** False when no video model is configured for the deployment. */
   videoAvailable: boolean;
   /** Seconds of video the project may still generate today. */
@@ -121,6 +125,7 @@ export interface VideoStudioProps {
 
 const POLL_MS = 4000;
 const POLL_TIMEOUT_MS = 45_000;
+const EMPTY_SUGGESTIONS: AdShareAudioSuggestionView[] = [];
 
 const STATE_TONE: Record<AdStudioSceneVideoState, string> = {
   none: 'bg-muted-foreground/25',
@@ -156,6 +161,7 @@ export function VideoStudio({
   language,
   initialClips,
   initialVideos,
+  initialAudioSuggestions = EMPTY_SUGGESTIONS,
   videoAvailable,
   videoSecondsLeft,
   videoCopy = null,
@@ -179,7 +185,9 @@ export function VideoStudio({
   const errorMessage = useAdStudioErrorMessage();
   const failure = useAdStudioFailureReason();
   const [clips, setClips] = React.useState(initialClips);
-  const [videos, setVideos] = React.useState(initialVideos);
+  const [videos, setVideos] = React.useState(initialVideos as AdStudioVersionedVideoView[]);
+  const [audioSuggestions, setAudioSuggestions] = React.useState(initialAudioSuggestions);
+  const [previewVideoId, setPreviewVideoId] = React.useState(null as string | null);
   const [pending, setPending] = React.useState<string | null>(null);
   const [message, setMessage] = React.useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const [instructions, setInstructions] = React.useState<Record<string, string>>({});
@@ -197,6 +205,7 @@ export function VideoStudio({
 
   React.useEffect(() => setClips(initialClips), [initialClips]);
   React.useEffect(() => setVideos(initialVideos), [initialVideos]);
+  React.useEffect(() => setAudioSuggestions(initialAudioSuggestions), [initialAudioSuggestions]);
 
   const [voiceChoice, setVoiceChoice] = React.useState(voice);
   React.useEffect(() => setVoiceChoice(voice), [voice]);
@@ -240,6 +249,16 @@ export function VideoStudio({
     videos,
     plan?.map((entry) => entry.clip.id) ?? null,
   );
+  const chosenReadyVideo =
+    videos.find((video) => video.status === 'ready' && video.chosen === true) ?? null;
+  const activeFinalVideo = chosenReadyVideo ?? finalVideo;
+  const displayedVideo =
+    (previewVideoId ? videos.find((video) => video.id === previewVideoId && video.status === 'ready') : null) ??
+    activeFinalVideo;
+  const isPreviewingNonActive = Boolean(
+    displayedVideo && activeFinalVideo && displayedVideo.id !== activeFinalVideo.id,
+  );
+  const pendingAudioCount = audioSuggestions.filter((item) => item.status === 'pending').length;
   const newestVideo = videos[0] ?? null;
   const generating = clips.some((clip) => clip.status === 'generating');
   // A scene's current clip waiting for its AI check keeps the page polling too: the status route runs the check.
@@ -601,8 +620,50 @@ export function VideoStudio({
         </p>
       ) : null}
 
+      {pendingAudioCount > 0 ? (
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warning/40 bg-warning/10 px-4 py-3"
+          role="status"
+          data-testid="video-studio-pending-audio-banner"
+        >
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-warning/20 text-warning">
+              <Mic className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-foreground">
+                {t('videoVersions.pendingBannerTitle')}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {t('videoVersions.pendingBannerCount', { count: pendingAudioCount })}
+              </p>
+            </div>
+          </div>
+          <a
+            href="#video-versions"
+            className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
+          >
+            {t('videoVersions.pendingBannerCta')}
+          </a>
+        </div>
+      ) : null}
+
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_370px] lg:items-start">
         <div className="order-2 flex min-w-0 flex-col gap-4 lg:order-1">
+          {videos.length > 0 || audioSuggestions.length > 0 ? (
+            <VideoVersionsPanel
+              id="video-versions"
+              orgId={orgId}
+              projectId={projectId}
+              briefId={briefId}
+              videos={videos}
+              initialSuggestions={audioSuggestions}
+              previewVideoId={previewVideoId}
+              onPreviewVideo={setPreviewVideoId}
+              onVideosChange={setVideos}
+              onSuggestionsChange={setAudioSuggestions}
+            />
+          ) : null}
           <details className="group rounded-3xl border border-pp-outline-variant/40 bg-card shadow-pp-candy">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-3xl px-4 py-3.5 transition-colors hover:bg-pp-surface-container-low/60 sm:px-5 [&::-webkit-details-marker]:hidden">
               <span className="flex min-w-0 items-center gap-3">
@@ -1425,8 +1486,28 @@ export function VideoStudio({
             {t('video.assemblingHint')}
           </p>
         ) : null}
-        {finalVideo ? (
+        {displayedVideo ? (
           <div className="flex flex-col items-center gap-2">
+            {isPreviewingNonActive ? (
+              <div
+                className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/30 bg-primary/5 px-3 py-1.5 text-xs"
+                data-testid="ad-studio-final-previewing-banner"
+              >
+                <span className="font-medium text-primary">
+                  {t('videoVersions.previewingLabel')}{' '}
+                  {displayedVideo.version != null
+                    ? t('videoVersions.versionBadge', { version: displayedVideo.version })
+                    : ''}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPreviewVideoId(null)}
+                  className="font-semibold text-primary underline"
+                >
+                  {t('videoVersions.activeBadge')}
+                </button>
+              </div>
+            ) : null}
             <div className={cn('w-full', format === 'vertical' ? 'max-w-xs' : 'max-w-2xl')}>
               <AdCopyCard
                 orgId={orgId}
@@ -1439,7 +1520,7 @@ export function VideoStudio({
                 linkUrl={linkUrl}
                 preview={{
                   kind: 'video',
-                  src: `${base}/videos/${finalVideo.id}/media`,
+                  src: `${base}/videos/${displayedVideo.id}/media`,
                   vertical: format === 'vertical',
                   label: t('video.finalTitle'),
                   testId: 'ad-studio-final-player',
@@ -1451,11 +1532,11 @@ export function VideoStudio({
               data-testid="ad-studio-final-meta"
             >
               {t('video.finalMeta', {
-                seconds: Math.round(finalVideo.durationSeconds * 10) / 10,
-                when: formatWhen(finalVideo.assembledOn),
+                seconds: Math.round(displayedVideo.durationSeconds * 10) / 10,
+                when: formatWhen(displayedVideo.assembledOn),
               })}
             </p>
-            {!finalCurrent ? (
+            {!finalCurrent && !isPreviewingNonActive ? (
               <p className="flex items-center gap-1.5 text-xs text-warning">
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 {t('video.finalOutOfDate')}

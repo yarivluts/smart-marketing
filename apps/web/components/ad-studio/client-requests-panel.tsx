@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { useState, useMemo } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import {
@@ -9,6 +10,7 @@ import {
   Copy,
   Download,
   MessageSquarePlus,
+  Mic,
   Send,
   Sparkles,
   Wand2,
@@ -17,6 +19,7 @@ import {
 import {
   buildClientFeedbackFixPrompt,
   buildClientFeedbackReport,
+  type AdShareAudioSuggestionView,
   type AdShareFeedbackItem,
   type AdShareFeedbackStatus,
   type AdShareProposalView,
@@ -33,6 +36,7 @@ export interface ClientRequestsPanelProps {
   briefs: { id: string; name: string }[];
   initialFeedback: AdShareFeedbackItem[];
   initialProposals: AdShareProposalView[];
+  audioSuggestions?: AdShareAudioSuggestionView[];
   shareLinks: ShareLinkRow[];
   canCreateShareLink: boolean;
   aiAvailable: boolean;
@@ -70,6 +74,8 @@ function feedbackVerdictKey(
   }
 }
 
+const EMPTY_AUDIO_SUGGESTIONS: AdShareAudioSuggestionView[] = [];
+
 export function ClientRequestsPanel({
   orgId,
   projectId,
@@ -77,11 +83,13 @@ export function ClientRequestsPanel({
   briefs,
   initialFeedback,
   initialProposals,
+  audioSuggestions = EMPTY_AUDIO_SUGGESTIONS,
   shareLinks: initialShareLinks,
   canCreateShareLink,
   aiAvailable,
 }: ClientRequestsPanelProps): React.ReactElement {
   const t = useTranslations('AdShare.requests');
+  const tVideoVersions = useTranslations('AdStudio.videoVersions');
   const locale = useLocale();
   const router = useRouter();
   const uiLocale: 'en' | 'he' = locale === 'he' ? 'he' : 'en';
@@ -108,6 +116,23 @@ export function ClientRequestsPanel({
     () => feedback.filter((item) => item.status === 'open' && item.verdict !== 'approved').length,
     [feedback],
   );
+  const pendingAudioSuggestions = useMemo(
+    () => audioSuggestions.filter((item) => item.status === 'pending'),
+    [audioSuggestions],
+  );
+  const pendingAudioBriefs = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of pendingAudioSuggestions) {
+      counts.set(item.briefId, (counts.get(item.briefId) ?? 0) + 1);
+    }
+    const briefNames = new Map(briefs.map((brief) => [brief.id, brief.name]));
+    return Array.from(counts.entries()).map(([briefId, count]) => ({
+      briefId,
+      briefName: briefNames.get(briefId) ?? briefId,
+      count,
+      href: `/${locale}/orgs/${orgId}/projects/${projectId}/ad-studio?brief=${encodeURIComponent(briefId)}&step=review&item=video#video-versions`,
+    }));
+  }, [pendingAudioSuggestions, briefs, locale, orgId, projectId]);
   const hasAppliedUpdates = useMemo(
     () =>
       proposals.some((proposal) => proposal.status === 'applied') ||
@@ -340,6 +365,48 @@ export function ClientRequestsPanel({
           </button>
         </div>
       </div>
+
+      {pendingAudioSuggestions.length > 0 && pendingAudioBriefs.length > 0 ? (
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-warning/10 p-3.5"
+          role="status"
+          data-testid="client-requests-audio-banner"
+        >
+          <div className="flex min-w-0 items-start gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-warning/20 text-warning">
+              <Mic className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-foreground">
+                {tVideoVersions('pendingBannerTitle')}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {tVideoVersions('pendingBannerCount', { count: pendingAudioSuggestions.length })}
+              </p>
+              {pendingAudioBriefs.length > 1 ? (
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {pendingAudioBriefs.map((entry) => (
+                    <Link
+                      key={entry.briefId}
+                      href={entry.href}
+                      className="inline-flex items-center rounded-full border border-warning/30 bg-background px-2.5 py-0.5 text-[11px] font-medium text-foreground hover:bg-muted"
+                    >
+                      {entry.briefName} ({entry.count})
+                    </Link>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          </div>
+          <Link
+            href={pendingAudioBriefs[0].href}
+            data-testid="client-requests-audio-cta"
+            className="inline-flex min-h-9 shrink-0 items-center rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
+          >
+            {tVideoVersions('pendingBannerCta')}
+          </Link>
+        </div>
+      ) : null}
 
       {feedback.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2 border-y border-border/60 py-2.5">
@@ -638,7 +705,7 @@ export function ClientRequestsPanel({
             ))}
           </ul>
         </div>
-      ) : proposals.length === 0 ? (
+      ) : proposals.length === 0 && pendingAudioSuggestions.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border p-5 text-center">
           <p className="text-sm font-medium text-foreground">{t('emptyTitle')}</p>
           <p className="mt-1 text-xs text-muted-foreground">{t('emptyBody')}</p>
