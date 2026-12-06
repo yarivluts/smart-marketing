@@ -96,6 +96,22 @@ describe('currentAssembledVideo and formatElapsed', () => {
     expect(currentAssembledVideo([], ['a'])).toEqual({ latest: null, current: false });
   });
 
+  it('prefers a ready video explicitly marked chosen: true over newer unchosen ready videos', () => {
+    const versioned = [
+      { id: 'v4-alt', status: 'ready', clipIds: ['a', 'b'], chosen: false },
+      { id: 'v3-chosen', status: 'ready', clipIds: ['a', 'b'], chosen: true },
+      { id: 'v2-old', status: 'ready', clipIds: ['a'], chosen: false },
+    ];
+    expect(currentAssembledVideo(versioned, ['a', 'b'])).toEqual({ latest: versioned[1], current: true });
+
+    // An assembling or failed video with chosen: true is ignored in favor of a ready version.
+    const unreadyChosen = [
+      { id: 'v2-assembling', status: 'assembling', clipIds: ['a', 'b'], chosen: true },
+      { id: 'v1-ready', status: 'ready', clipIds: ['a', 'b'], chosen: false },
+    ];
+    expect(currentAssembledVideo(unreadyChosen, ['a', 'b'])).toEqual({ latest: unreadyChosen[1], current: true });
+  });
+
   it('formats elapsed generation time as m:ss, never negative', () => {
     expect(formatElapsed('2026-09-27T10:00:00Z', new Date('2026-09-27T10:01:05Z'))).toBe('1:05');
     expect(formatElapsed('2026-09-27T10:00:00Z', new Date('2026-09-27T09:59:00Z'))).toBe('0:00');

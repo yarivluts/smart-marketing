@@ -2,6 +2,7 @@ import { createReadStream as createLocalReadStream } from 'node:fs';
 import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { PassThrough, Readable } from 'node:stream';
+import { normalizeAudioMimeType } from '@growthos/shared';
 import { AD_STUDIO_TEST_MEDIA_DIR, adStudioTestOverride } from './test-overrides';
 import { adStudioRuntime } from './runtime';
 
@@ -67,6 +68,29 @@ export function adStudioSitePageScreenshotObjectPath(ref: BriefRef & { pageId: s
 
 export function adStudioSitePageVideoObjectPath(ref: BriefRef & { pageId: string }): string {
   return `${adStudioBriefMediaPrefix(ref)}site-pages/${ref.pageId}.mp4`;
+}
+
+const AUDIO_EXT_BY_MIME: Record<string, string> = {
+  'audio/mp4': 'm4a',
+  'audio/m4a': 'm4a',
+  'audio/x-m4a': 'm4a',
+  'audio/mpeg': 'mp3',
+  'audio/mp3': 'mp3',
+  'audio/wav': 'wav',
+  'audio/x-wav': 'wav',
+  'audio/wave': 'wav',
+  'audio/ogg': 'ogg',
+  'audio/aac': 'aac',
+  'audio/flac': 'flac',
+};
+
+export function audioExtensionForMime(mimeType: string): string {
+  const base = normalizeAudioMimeType(mimeType);
+  return AUDIO_EXT_BY_MIME[base] ?? 'webm';
+}
+
+export function adStudioAudioSuggestionObjectPath(ref: BriefRef & { suggestionId: string; ext: string }): string {
+  return `${adStudioBriefMediaPrefix(ref)}audio-suggestions/${ref.suggestionId}.${ref.ext}`;
 }
 
 /** Reads a whole stored object into memory, refusing anything past `maxBytes`. */

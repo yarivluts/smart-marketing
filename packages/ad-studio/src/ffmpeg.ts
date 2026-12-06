@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import sharp from 'sharp';
-import { AD_STUDIO_MAX_TOTAL_SECONDS, type AdStudioFormat } from '@growthos/shared';
+import { AD_STUDIO_MAX_TOTAL_SECONDS, type AdShareAudioEdits, type AdStudioFormat } from '@growthos/shared';
 
 /**
  * Joins scene clips into the finished ad with ffmpeg (KAN-231). The binary comes from FFMPEG_PATH
@@ -632,6 +632,163 @@ export async function mixUnifiedNarration(params: {
   });
   if (code !== 0) throw new FfmpegFailedError(`ffmpeg exited with code ${code}.`, stderr.slice(-2000));
   return { durationSeconds: Math.round(Math.min(clip.durationSeconds, AD_STUDIO_MAX_TOTAL_SECONDS) * 100) / 100 };
+}
+
+function atempoChain(rate: number): string[] {
+  if (!Number.isFinite(rate) || Math.abs(rate - 1) <= 0.001) return [];
+  const filters: string[] = [];
+  let remaining = rate;
+  while (remaining < 0.5 - 1e-6) {
+    filters.push('atempo=0.5000');
+    remaining /= 0.5;
+  }
+  while (remaining > 2.0 + 1e-6) {
+    filters.push('atempo=2.0000');
+    remaining /= 2.0;
+  }
+  if (Math.abs(remaining - 1) > 0.001) {
+    filters.push(`atempo=${remaining.toFixed(4)}`);
+  }
+  return filters;
+}
+
+/**
+ * FFmpeg arguments that apply a client-edited audio track (`trim`, `offset`, `volume`,
+ * `fitToVideo`/`playbackRate`, and `replace` vs `mix`) onto an assembled MP4 keeping video
+ * stream lossless (`-c:v copy`).
+ */
+export function buildCustomAudioMixArgs(params: {
+  video: string;
+  audio: string;
+  output: string;
+  videoDurationSeconds: number;
+  hasVideoAudio: boolean;
+  audioDurationSeconds?: number | null;
+  edits: AdShareAudioEdits;
+}): string[] {
+  const { video, audio, output, hasVideoAudio, edits } = params;
+  const videoDur = Math.min(Math.max(0.1, params.videoDurationSeconds), AD_STUDIO_MAX_TOTAL_SECONDS);
+  const dur = seconds(videoDur);
+
+  const trimStartSec = Math.max(0, Number.isFinite(edits.trimStartSec) ? edits.trimStartSec : 0);
+  const trimEndSec =
+    edits.trimEndSec !== null &&
+    edits.trimEndSec !== undefined &&
+    Number.isFinite(edits.trimEndSec) &&
+    edits.trimEndSec > trimStartSec
+      ? edits.trimEndSec
+      : null;
+  const trimFilter =
+    trimEndSec !== null
+      ? `atrim=start=${seconds(trimStartSec)}:end=${seconds(trimEndSec)}`
+      : `atrim=start=${seconds(trimStartSec)}`;
+
+  const offsetSec = Math.max(0, Math.min(videoDur, Number.isFinite(edits.offsetSec) ? edits.offsetSec : 0));
+  const volume = Math.min(2, Math.max(0, Number.isFinite(edits.volume) ? edits.volume : 1));
+  const originalVolume = Math.min(2, Math.max(0, Number.isFinite(edits.originalVolume) ? edits.originalVolume : 0.25));
+
+  const trimmedAudioDuration =
+    trimEndSec !== null
+      ? trimEndSec - trimStartSec
+      : params.audioDurationSeconds && Number.isFinite(params.audioDurationSeconds) && params.audioDurationSeconds > trimStartSec
+        ? params.audioDurationSeconds - trimStartSec
+        : null;
+
+  let tempoFilters: string[] = [];
+  if (edits.fitToVideo && trimmedAudioDuration && trimmedAudioDuration > 0) {
+    const remainingRoom = Math.max(0.5, videoDur - offsetSec);
+    const fitTempo = Math.min(1.25, Math.max(0.5, trimmedAudioDuration / remainingRoom));
+    tempoFilters = atempoChain(fitTempo);
+  } else if (edits.playbackRate !== undefined && Number.isFinite(edits.playbackRate) && Math.abs(edits.playbackRate - 1) > 0.001) {
+    const clampedRate = Math.min(2.0, Math.max(0.5, edits.playbackRate));
+    tempoFilters = atempoChain(clampedRate);
+  }
+
+  const delayMs = Math.round(offsetSec * 1000);
+  const customChain = [
+    trimFilter,
+    'asetpts=PTS-STARTPTS',
+    'aresample=48000',
+    'aformat=sample_fmts=fltp:channel_layouts=stereo',
+    ...tempoFilters,
+    `volume=${seconds(volume)}`,
+    'asetpts=PTS-STARTPTS',
+    ...(delayMs > 0 ? [`adelay=${delayMs}:all=1`] : []),
+  ].join(',');
+
+  const useOriginalAudio = edits.mixMode === 'mix' && hasVideoAudio;
+  const args = ['-hide_banner', '-nostdin', '-y', '-i', video, '-i', audio];
+  if (!useOriginalAudio) {
+    args.push('-f', 'lavfi', '-t', dur, '-i', 'anullsrc=channel_layout=stereo:sample_rate=48000');
+  }
+  const bedFilter = useOriginalAudio
+    ? `[0:a:0]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=${seconds(originalVolume)},apad=whole_dur=${dur},atrim=duration=${dur},asetpts=PTS-STARTPTS[bed]`
+    : `[2:a:0]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,apad=whole_dur=${dur},atrim=duration=${dur},asetpts=PTS-STARTPTS[bed]`;
+
+  const filters = [
+    bedFilter,
+    `[1:a:0]${customChain}[custom]`,
+    '[bed][custom]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.95[aout]',
+  ];
+
+  args.push(
+    '-filter_complex',
+    filters.join(';'),
+    '-map',
+    '0:v:0',
+    '-map',
+    '[aout]',
+    '-c:v',
+    'copy',
+    '-c:a',
+    'aac',
+    '-b:a',
+    '128k',
+    '-ar',
+    '48000',
+    '-ac',
+    '2',
+    '-movflags',
+    '+faststart',
+    '-t',
+    dur,
+    output,
+  );
+  return args;
+}
+
+/** Mixes a custom audio track onto an assembled MP4 video with non-destructive edit parameters. */
+export async function mixCustomAudioTrack(params: {
+  video: string;
+  audio: string;
+  output: string;
+  edits: AdShareAudioEdits;
+  runner: FfmpegRunner;
+}): Promise<{ durationSeconds: number }> {
+  const videoProbe = await probeMedia(params.video, params.runner);
+  if (!videoProbe.hasVideo || !videoProbe.durationSeconds) {
+    throw new FfmpegFailedError('The clip has no video stream.', '');
+  }
+  const audioProbe = await probeMedia(params.audio, params.runner);
+  if (!audioProbe.hasAudio) {
+    throw new FfmpegFailedError('The audio track has no audio.', '');
+  }
+  const videoDur = Math.min(videoProbe.durationSeconds, AD_STUDIO_MAX_TOTAL_SECONDS);
+  const args = buildCustomAudioMixArgs({
+    video: params.video,
+    audio: params.audio,
+    output: params.output,
+    videoDurationSeconds: videoDur,
+    hasVideoAudio: videoProbe.hasAudio,
+    audioDurationSeconds: audioProbe.durationSeconds,
+    edits: params.edits,
+  });
+  const { code, stderr } = await runFfmpeg(args, {
+    ...params.runner,
+    timeoutMs: Math.min(params.runner.timeoutMs, NARRATION_MIX_TIMEOUT_MS),
+  });
+  if (code !== 0) throw new FfmpegFailedError(`ffmpeg exited with code ${code}.`, stderr.slice(-2000));
+  return { durationSeconds: Math.round(videoDur * 100) / 100 };
 }
 
 let availability: { path: string; result: Promise<boolean> } | null = null;

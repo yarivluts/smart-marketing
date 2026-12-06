@@ -2,6 +2,7 @@ import {
   assemblyPlan,
   searchAdDisplayUrl,
   voiceDescription,
+  type AdShareAudioSuggestionView,
   type AdShareFeedbackItem,
   type AdStudioAdCopy,
   type AdStudioImageFormat,
@@ -70,9 +71,12 @@ export interface SharedCampaignDraftItem {
 
 export interface SharedVideoAd {
   src: string;
+  videoId?: string;
+  version?: number | null;
   vertical: boolean;
   copy: AdStudioAdCopy | null;
   durationSeconds: number;
+  scriptLines?: { sceneId: string; index: number; durationSeconds: number; text: string }[];
 }
 
 export interface SharedSearchAd {
@@ -129,10 +133,12 @@ export interface SharedAdsPage {
   includeResults?: boolean;
   allowFeedback?: boolean;
   includeDrafts?: boolean;
+  allowAudioSuggestions?: boolean;
   revisionNumber?: number;
   revisionNote?: string | null;
   results?: SharedCampaignResultsSummary | null;
   feedback?: AdShareFeedbackItem[];
+  audioSuggestions?: AdShareAudioSuggestionView[];
   campaignDrafts?: SharedCampaignDraftItem[];
 }
 
@@ -162,6 +168,10 @@ export function sharedClipSrc(token: string, briefId: string, clipId: string): s
   return `${sharedMediaBase(token)}/briefs/${encodeURIComponent(briefId)}/clips/${encodeURIComponent(clipId)}`;
 }
 
+export function sharedAudioSuggestionMediaSrc(token: string, suggestionId: string): string {
+  return `${sharedMediaBase(token)}/audio-suggestions/${encodeURIComponent(suggestionId)}/media`;
+}
+
 /** Picks the best ready clip for a pre-publication scene preview (chosen first, else newest ready version). */
 function pickReadySceneClip(clips: readonly AdStudioClipView[], sceneId: string): AdStudioClipView | null {
   const ready = clips.filter((clip) => clip.sceneId === sceneId && clip.status === 'ready');
@@ -180,6 +190,7 @@ function pickReadySceneClip(clips: readonly AdStudioClipView[], sceneId: string)
 export function sharedBriefAds(params: {
   token: string;
   includeDrafts?: boolean;
+  includeScriptLines?: boolean;
   brief: Pick<
     AdStudioBriefView,
     'id' | 'name' | 'language' | 'landingPageUrl' | 'imageConcepts' | 'scenes' | 'format' | 'voice' | 'videoSettings' | 'videoCopy'
@@ -239,11 +250,23 @@ export function sharedBriefAds(params: {
   const plan = assemblyPlan(brief.scenes, params.clips, context);
   const assembled = currentAssembledVideo(params.videos, plan?.map((entry) => entry.clip.id) ?? null);
   if ((assembled.current || includeDrafts) && assembled.latest && assembled.latest.status === 'ready') {
+    const scriptLines =
+      params.includeScriptLines && brief.scenes.length > 0
+        ? brief.scenes.map((scene, index) => ({
+            sceneId: scene.id,
+            index: index + 1,
+            durationSeconds: scene.durationSeconds,
+            text: (scene.voiceover || scene.onScreenText || '').trim(),
+          }))
+        : undefined;
     video = {
       src: sharedVideoSrc(token, brief.id, assembled.latest.id),
+      videoId: assembled.latest.id,
+      version: assembled.latest.version ?? null,
       vertical: brief.format === 'vertical',
       copy: brief.videoCopy ?? null,
       durationSeconds: assembled.latest.durationSeconds,
+      ...(scriptLines ? { scriptLines } : {}),
     };
   }
 

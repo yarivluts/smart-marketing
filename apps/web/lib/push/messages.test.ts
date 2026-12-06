@@ -42,4 +42,20 @@ describe('push notification wording', () => {
     expect(test.url).toBe('/he/dashboard/notifications');
     expect(test.title).toBe(he.PushNotifications.testNotification.title);
   });
+
+  it('deep-links audio_suggestion_received to the brief video review tab', async () => {
+    const payload = await buildEventPayload('en', {
+      source: 'ad_studio',
+      kind: 'audio_suggestion_received',
+      organizationId: 'org-1',
+      projectId: 'proj-1',
+      projectName: 'Shop',
+      subject: 'Spring Ad',
+      count: null,
+      briefId: 'brief-1',
+    });
+    expect(payload.title).toBeTruthy();
+    expect(payload.body).toContain('Spring Ad');
+    expect(payload.url).toBe('/en/orgs/org-1/projects/proj-1/ad-studio?brief=brief-1&step=review&item=video');
+  });
 });
