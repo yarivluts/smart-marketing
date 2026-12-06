@@ -78,6 +78,8 @@ export function BackfillPanel({ orgId, projectId, environmentId, environmentLabe
       setSecret(body.signingSecret ?? null);
       setMessage({ tone: 'ok', text: t('saved') });
       router.refresh();
+    } catch {
+      setMessage({ tone: 'error', text: t('saveError') });
     } finally {
       setPending(null);
     }
@@ -101,6 +103,8 @@ export function BackfillPanel({ orgId, projectId, environmentId, environmentLabe
         setMessage({ tone: 'ok', text: t('requestDelivered') });
       }
       router.refresh();
+    } catch {
+      setMessage({ tone: 'error', text: t('requestError') });
     } finally {
       setPending(null);
     }

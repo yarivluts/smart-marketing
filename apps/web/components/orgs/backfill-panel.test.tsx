@@ -105,6 +105,19 @@ describe('BackfillPanel', () => {
     expect(screen.queryByText(/ECONNREFUSED/)).toBeNull();
   });
 
+  it('says nothing was changed or resent when the connection drops', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
+    renderWithIntl(<BackfillPanel {...baseProps} endpoint={{ url: 'https://x.example/hook', schemas: [{ kind: 'entity', name: 'customer' }] }} />, { locale: 'en' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Request backfill' }));
+    expect(await screen.findByText(/The request was not sent, so nothing was resent\. Check your internet connection/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Request backfill' })).toBeEnabled();
+
+    fireEvent.click(screen.getByText('Change endpoint'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save endpoint' }));
+    expect(await screen.findByText(/We could not save the address\. Nothing was changed\. Check your internet connection/)).toBeInTheDocument();
+  });
+
   it('is read-only without project.configure', () => {
     renderWithIntl(<BackfillPanel {...baseProps} canConfigure={false} endpoint={{ url: 'https://x.example/hook', schemas: [{ kind: 'entity', name: 'customer' }] }} />, {
       locale: 'en',
