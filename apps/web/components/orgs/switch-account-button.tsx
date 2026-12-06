@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
 import { useAuth } from '@/lib/auth/auth-context';
@@ -15,14 +16,29 @@ export function SwitchAccountButton({ fromPath }: SwitchAccountButtonProps): Rea
   const router = useRouter();
   const { signOut } = useAuth();
 
+  const [failed, setFailed] = useState(false);
+
   async function handleClick(): Promise<void> {
-    await signOut();
+    setFailed(false);
+    try {
+      await signOut();
+    } catch {
+      setFailed(true);
+      return;
+    }
     router.push({ pathname: '/login', query: { from: fromPath } });
   }
 
   return (
-    <Button size="sm" variant="outline" onClick={handleClick}>
-      {t('switchAccount')}
-    </Button>
+    <div className="flex flex-col gap-1">
+      <Button size="sm" variant="outline" onClick={handleClick}>
+        {t('switchAccount')}
+      </Button>
+      {failed ? (
+        <p role="alert" className="text-xs text-destructive">
+          {t('signOutFailed')}
+        </p>
+      ) : null}
+    </div>
   );
 }

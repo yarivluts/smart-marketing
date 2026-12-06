@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link, useRouter } from '@/i18n/navigation';
 import { useAuth } from '@/lib/auth/auth-context';
@@ -10,13 +11,20 @@ export function AccountStatus(): React.ReactElement | null {
   const t = useTranslations('AccountStatus');
   const router = useRouter();
   const { user, loading, signOut } = useAuth();
+  const [failed, setFailed] = useState(false);
 
   if (loading) {
     return null;
   }
 
   async function handleSignOut(): Promise<void> {
-    await signOut();
+    setFailed(false);
+    try {
+      await signOut();
+    } catch {
+      setFailed(true);
+      return;
+    }
     router.refresh();
   }
 
@@ -32,6 +40,11 @@ export function AccountStatus(): React.ReactElement | null {
             {t('signOut')}
           </Button>
         </div>
+        {failed ? (
+          <p role="alert" className="text-xs text-destructive">
+            {t('signOutFailed')}
+          </p>
+        ) : null}
       </div>
     );
   }

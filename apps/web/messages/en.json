@@ -261,6 +261,7 @@
     "resetError": "We could not send a reset link just now. Nothing was changed - please try again in a minute."
   },
   "AccountStatus": {
+    "signOutFailed": "You are still signed in - we could not sign you out. Check your internet connection and try again.",
     "signedInAs": "Signed in as {email}",
     "goToDashboard": "Go to dashboard",
     "signOut": "Sign out",
@@ -268,6 +269,7 @@
     "signUp": "Sign up"
   },
   "DashboardPage": {
+    "signOutFailed": "You are still signed in - we could not sign you out. Check your internet connection and try again.",
     "title": "Dashboard",
     "welcome": "Welcome back, {email}",
     "welcomeFirst": "Welcome, {email}",
@@ -662,6 +664,7 @@
     "globalJourneyAllDone": "Every project you administer is set up. Showing {project} in {org}."
   },
   "Invite": {
+    "signOutFailed": "You are still signed in - we could not sign you out. Check your internet connection and try again.",
     "title": "You are invited to join a team",
     "alreadyResolved": "This invite has already been used, so there is nothing more to accept. If you accepted it, open GrowthOS and sign in - the team is in your list.",
     "openGrowthOs": "Open GrowthOS",
