@@ -115,9 +115,21 @@ describe('EditFieldMappingForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save mapping' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't save this mapping. Please try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't save this mapping. Nothing was changed - it still works as before. Please try again.");
     expect(refresh).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Name')).toBeInTheDocument();
+  });
+
+  it('says nothing was changed and to check the connection when the request cannot be sent', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderForm();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save mapping' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was changed');
+    expect(screen.getByRole('alert')).toHaveTextContent('Check your internet connection');
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it('cancels back to the Edit button without submitting, discarding edits', () => {

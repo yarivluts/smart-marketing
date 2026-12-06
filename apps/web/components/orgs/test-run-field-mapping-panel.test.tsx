@@ -97,7 +97,37 @@ describe('TestRunFieldMappingPanel', () => {
     fireEvent.change(screen.getByLabelText('Sample data (JSON)'), { target: { value: '{}' } });
     fireEvent.click(screen.getByRole('button', { name: 'Run' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't run this test. Please try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't run this test. Your mapping was not changed. Please try again.");
+  });
+
+  it('says the mapping was not changed and to check the connection when the test cannot be sent', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderPanel();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Test run' }));
+    fireEvent.change(screen.getByLabelText('Sample data (JSON)'), { target: { value: '{}' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Run' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your mapping was not changed. Check your internet connection');
+  });
+
+  it('says nothing was applied and to check the connection when apply cannot be sent', async () => {
+    vi.mocked(fetch)
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ record: {}, errors: [], envelopeErrors: [], schemaRegistered: true, schemaValidationErrors: [] }),
+      } as Response)
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    renderPanel([{ id: 'delivery-1', receivedAt: '2024-01-01T00:00:00Z' }]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Test run' }));
+    fireEvent.change(screen.getByLabelText('Sample source'), { target: { value: 'delivery-1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Run' }));
+    await screen.findByText('The mapped record looks good.');
+    fireEvent.click(screen.getByRole('button', { name: 'Apply to delivery' }));
+
+    expect(await screen.findByText(/Nothing was applied\. Check your internet connection/)).toBeInTheDocument();
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it('does not offer "Apply to delivery" for a successful run against pasted JSON (no delivery selected)', async () => {
@@ -168,7 +198,7 @@ describe('TestRunFieldMappingPanel', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Apply to delivery' }));
 
-    expect(await screen.findByText("Couldn't apply this mapping. Please try again.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't apply this mapping. Nothing was applied. Please try again.")).toBeInTheDocument();
     expect(refresh).not.toHaveBeenCalled();
   });
 

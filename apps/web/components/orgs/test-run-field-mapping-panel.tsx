@@ -74,6 +74,8 @@ export function TestRunFieldMappingPanel({ orgId, projectId, fieldMappingId, hoo
         return;
       }
       setResult((await response.json()) as TestRunResponseBody);
+    } catch {
+      setError(t('testRunNetworkError'));
     } finally {
       setSubmitting(false);
     }
@@ -105,6 +107,8 @@ export function TestRunFieldMappingPanel({ orgId, projectId, fieldMappingId, hoo
       setApplySummary(body.ingestSummary ?? null);
       setHookDeliveryId('');
       router.refresh();
+    } catch {
+      setApplyError(t('applyToDeliveryNetworkError'));
     } finally {
       setApplying(false);
     }
