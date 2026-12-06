@@ -72,4 +72,17 @@ describe('UserMenu', () => {
     expect(signOut).toHaveBeenCalledTimes(1);
     expect(replace).toHaveBeenCalledWith('/login');
   });
+
+  it('stays open and says you are still signed in when sign-out fails', async () => {
+    user = { email: 'dana@example.com', displayName: 'Dana' };
+    signOut.mockRejectedValueOnce(new Error('offline'));
+    renderMenu();
+    fireEvent.click(screen.getByRole('button', { name: 'Account menu' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem', { name: /Sign out/ }));
+    });
+    expect(replace).not.toHaveBeenCalled();
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('You are still signed in');
+  });
 });

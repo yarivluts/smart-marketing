@@ -125,6 +125,7 @@
     "userMenu": "Account menu",
     "signedInAs": "Signed in as",
     "myAccount": "My account",
+    "signOutFailed": "You are still signed in - we could not sign you out. Check your internet connection and try again.",
     "signOut": "Sign out",
     "developersLink": "Developers",
     "developersHint": "For the people who build your website. You can skip this.",

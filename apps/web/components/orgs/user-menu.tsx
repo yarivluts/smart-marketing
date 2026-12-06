@@ -16,6 +16,7 @@ export function UserMenu(): React.ReactElement | null {
   const router = useRouter();
   const { user, loading, signOut } = useAuth();
   const [open, setOpen] = useState(false);
+  const [signOutFailed, setSignOutFailed] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -44,8 +45,15 @@ export function UserMenu(): React.ReactElement | null {
   const initial = (user.displayName || email || '?').trim().charAt(0).toUpperCase();
 
   async function handleSignOut(): Promise<void> {
+    setSignOutFailed(false);
+    try {
+      await signOut();
+    } catch {
+      // Still signed in: keep the menu open and say so rather than closing it as if it had worked.
+      setSignOutFailed(true);
+      return;
+    }
     setOpen(false);
-    await signOut();
     router.replace('/login');
   }
 
@@ -109,6 +117,11 @@ export function UserMenu(): React.ReactElement | null {
             <LogOut className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
             {t('signOut')}
           </button>
+          {signOutFailed ? (
+            <p role="alert" className="px-pp-sm py-1 text-pp-label-sm text-pp-error">
+              {t('signOutFailed')}
+            </p>
+          ) : null}
         </div>
       ) : null}
     </div>
