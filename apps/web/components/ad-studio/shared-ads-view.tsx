@@ -3,8 +3,8 @@
 import * as React from 'react';
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import type { AdShareFeedbackItem } from '@growthos/shared';
-import { Eye, Film, LinkIcon, Sparkles } from 'lucide-react';
+import type { AdShareAudioSuggestionView, AdShareFeedbackItem } from '@growthos/shared';
+import { Eye, Film, LinkIcon, Mic, Sparkles } from 'lucide-react';
 import { formatShareDate, type SharedAdsPage, type SharedBriefAds, type SharedImageAd } from '@/lib/ad-studio/share-view';
 import { AdPlacementPreview, IMAGE_PLACEMENTS, imageForPlacement, type AdPlacement } from './ad-placement-preview';
 import { BrandLogoProvider } from './brand-logo';
@@ -14,6 +14,16 @@ import {
   SharedGeneralRequestSection,
   SharedResultsSection,
 } from './shared-ads-feedback';
+import {
+  SharedAudioEditor,
+  SubmittedAudioSuggestionsList,
+  type SharedVideoAdWithAudio,
+} from './shared-audio-editor';
+
+export type SharedAdsPageWithAudio = SharedAdsPage & {
+  allowAudioSuggestions?: boolean;
+  audioSuggestions?: AdShareAudioSuggestionView[];
+};
 
 /** The placements an idea has its own image for; every image placement when it has none exactly. */
 export function sharedImagePlacements(byFormat: SharedImageAd['byFormat']): readonly AdPlacement[] {
@@ -60,15 +70,25 @@ function BriefCreatives({
   brief,
   advertiser,
   spotlight,
+  allowAudioSuggestions,
+  audioSuggestions,
+  onOpenAudioEditor,
 }: {
   brief: SharedBriefAds;
   advertiser: string;
   spotlight: boolean;
+  allowAudioSuggestions: boolean;
+  audioSuggestions: readonly AdShareAudioSuggestionView[];
+  onOpenAudioEditor: (briefId: string) => void;
 }): React.ReactElement {
   const t = useTranslations('AdShare.public');
   const tf = useTranslations('AdStudio.images.format');
+  const tAudio = useTranslations('AdStudio.sharedAudioEditor');
 
-  const videoCard = brief.video ? (
+  const videoWithAudio = brief.video as SharedVideoAdWithAudio | null;
+  const canSuggestAudio = Boolean(allowAudioSuggestions && videoWithAudio?.videoId);
+
+  const videoCard = videoWithAudio ? (
     <article
       className={
         spotlight
@@ -78,14 +98,33 @@ function BriefCreatives({
       data-testid="shared-video"
     >
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-foreground">{t('video', { seconds: Math.round(brief.video.durationSeconds) })}</h3>
+        <h3 className="text-sm font-semibold text-foreground">{t('video', { seconds: Math.round(videoWithAudio.durationSeconds) })}</h3>
       </div>
       <AdPlacementPreview
-        copy={brief.video.copy}
-        media={{ kind: 'video', src: brief.video.src, vertical: brief.video.vertical, label: t('videoLabel', { name: brief.name }) }}
+        copy={videoWithAudio.copy}
+        media={{ kind: 'video', src: videoWithAudio.src, vertical: videoWithAudio.vertical, label: t('videoLabel', { name: brief.name }) }}
         advertiser={advertiser}
         linkUrl={brief.landingPageUrl}
       />
+      {canSuggestAudio ? (
+        <div className="flex flex-col gap-3 pt-1">
+          <button
+            type="button"
+            onClick={() => onOpenAudioEditor(brief.id)}
+            data-testid={`shared-open-audio-editor-${brief.id}`}
+            className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-4 text-xs font-semibold text-primary transition hover:bg-primary/15"
+          >
+            <Mic className="h-4 w-4" aria-hidden="true" />
+            {tAudio('openButton')}
+          </button>
+          <SubmittedAudioSuggestionsList
+            items={audioSuggestions}
+            currentVideoId={videoWithAudio.videoId}
+            showEmpty={false}
+            testId={`shared-video-audio-suggestions-${brief.id}`}
+          />
+        </div>
+      ) : null}
     </article>
   ) : null;
 
@@ -175,14 +214,31 @@ function BriefCreatives({
  * What the client sees through a share link: the brand, then each shared ad's finished image ideas
  * and video, drawn in the platform mock-ups with their copy. Read-only - no studio controls.
  */
-export function SharedAdsView({ page }: { page: SharedAdsPage }): React.ReactElement {
+export function SharedAdsView({ page }: { page: SharedAdsPageWithAudio }): React.ReactElement {
   const t = useTranslations('AdShare.public');
   const locale = useLocale();
-  const [feedback, setFeedback] = useState<AdShareFeedbackItem[]>(() => page.feedback ?? []);
+  const [feedback, setFeedback] = useState<AdShareFeedbackItem[]>(() => {
+    return page.feedback ?? [];
+  });
+  const [audioSuggestions, setAudioSuggestions] = useState<AdShareAudioSuggestionView[]>(() => {
+    return page.audioSuggestions ?? [];
+  });
+  const [activeAudioEditorBriefId, setActiveAudioEditorBriefId] = useState(null as string | null);
   const allowFeedback = Boolean(page.allowFeedback && page.token);
+  const allowAudioSuggestions = Boolean(page.allowAudioSuggestions === true && page.token);
   function appendFeedback(item: AdShareFeedbackItem): void {
     setFeedback((prev) => (prev.some((existing) => existing.id === item.id) ? prev : [...prev, item]));
   }
+  function appendAudioSuggestion(item: AdShareAudioSuggestionView): void {
+    setAudioSuggestions((prev) => [item, ...prev.filter((existing) => existing.id !== item.id)]);
+  }
+  const activeAudioBrief =
+    allowAudioSuggestions && activeAudioEditorBriefId
+      ? page.briefs.find(
+          (brief) =>
+            brief.id === activeAudioEditorBriefId && Boolean((brief.video as SharedVideoAdWithAudio | null)?.videoId),
+        ) ?? null
+      : null;
   const brand = page.brandName.trim();
   const isPrePublishView = Boolean(page.includeDrafts || page.includeResults === false);
   const hasCampaignDrafts = Boolean(page.campaignDrafts && page.campaignDrafts.length > 0);
@@ -370,7 +426,14 @@ export function SharedAdsView({ page }: { page: SharedAdsPage }): React.ReactEle
                     <div className="flex flex-col gap-6 p-5 sm:p-7">
                       <div className="grid gap-6 lg:grid-cols-12 lg:items-start lg:gap-8">
                         <div className="lg:col-span-7">
-                          <BriefCreatives brief={brief} advertiser={advertiser} spotlight />
+                          <BriefCreatives
+                            brief={brief}
+                            advertiser={advertiser}
+                            spotlight
+                            allowAudioSuggestions={allowAudioSuggestions}
+                            audioSuggestions={audioSuggestions.filter((item) => item.briefId === brief.id)}
+                            onOpenAudioEditor={setActiveAudioEditorBriefId}
+                          />
                         </div>
                         <div className="flex flex-col gap-4 lg:sticky lg:top-6 lg:col-span-5">
                           <BriefMetaCard brief={brief} />
@@ -382,7 +445,16 @@ export function SharedAdsView({ page }: { page: SharedAdsPage }): React.ReactEle
                   ) : (
                     <div className="flex flex-col gap-6 p-5 sm:p-7">
                       <BriefMetaCard brief={brief} />
-                      {creativeCount > 0 ? <BriefCreatives brief={brief} advertiser={advertiser} spotlight={false} /> : null}
+                      {creativeCount > 0 ? (
+                        <BriefCreatives
+                          brief={brief}
+                          advertiser={advertiser}
+                          spotlight={false}
+                          allowAudioSuggestions={allowAudioSuggestions}
+                          audioSuggestions={audioSuggestions.filter((item) => item.briefId === brief.id)}
+                          onOpenAudioEditor={setActiveAudioEditorBriefId}
+                        />
+                      ) : null}
                       {extras}
                       {feedbackBar}
                     </div>
@@ -445,6 +517,17 @@ export function SharedAdsView({ page }: { page: SharedAdsPage }): React.ReactEle
           />
         </main>
       </div>
+      {activeAudioBrief && activeAudioBrief.video && page.token ? (
+        <SharedAudioEditor
+          token={page.token}
+          briefId={activeAudioBrief.id}
+          briefName={activeAudioBrief.name}
+          video={activeAudioBrief.video as SharedVideoAdWithAudio}
+          existingSuggestions={audioSuggestions.filter((item) => item.briefId === activeAudioBrief.id)}
+          onSubmitted={appendAudioSuggestion}
+          onClose={() => setActiveAudioEditorBriefId(null)}
+        />
+      ) : null}
     </BrandLogoProvider>
   );
 }

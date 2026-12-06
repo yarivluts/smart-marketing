@@ -3,8 +3,9 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import React from 'react';
 import { renderWithIntl } from '@/tests/e2e/helpers/test-harness';
 import heMessages from '@/messages/he.json';
+import { defaultAdShareAudioEdits, type AdShareAudioSuggestionView } from '@growthos/shared';
 import type { SharedAdsPage } from '@/lib/ad-studio/share-view';
-import { SharedAdsInactive, SharedAdsView, sharedImagePlacements } from './shared-ads-view';
+import { SharedAdsInactive, SharedAdsView, sharedImagePlacements, type SharedAdsPageWithAudio } from './shared-ads-view';
 
 const PAGE: SharedAdsPage = {
   brandName: 'Acme Clinic',
@@ -314,5 +315,133 @@ describe('SharedAdsView — failed feedback send', () => {
     expect(alert).toHaveTextContent(/internet connection/);
     expect(alert.textContent).not.toMatch(/fields/);
     expect(screen.getByDisplayValue('Make it shorter')).toBeInTheDocument();
+  });
+});
+
+describe('SharedAdsView — audio suggestions trigger, list & editor modal', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  const existingSuggestion: AdShareAudioSuggestionView = {
+    id: 'sug-existing',
+    shareLinkId: 'lnk-1',
+    briefId: 'b1',
+    baseVideoId: 'v1',
+    resultingVideoId: 'v2',
+    authorName: 'Maya',
+    note: 'Crisper ending',
+    mimeType: 'audio/mp4',
+    durationSeconds: 10,
+    byteLength: 2048,
+    edits: defaultAdShareAudioEdits(),
+    status: 'approved',
+    rejectionNote: null,
+    createdOn: '2026-12-06T09:00:00.000Z',
+    decidedOn: '2026-12-06T10:00:00.000Z',
+    audioSrc: '/api/share/ads/TOK-AUDIO/audio-suggestions/sug-existing/media',
+  };
+
+  it('hides audio editor trigger and submitted suggestions when allowAudioSuggestions is false or missing', () => {
+    const disabledPage: SharedAdsPageWithAudio = {
+      ...PAGE,
+      token: 'TOK-AUDIO',
+      allowAudioSuggestions: false,
+      audioSuggestions: [existingSuggestion],
+      briefs: [
+        {
+          ...PAGE.briefs[0],
+          video: { ...PAGE.briefs[0].video!, videoId: 'v2', version: 2 } as SharedAdsPage['briefs'][number]['video'],
+        },
+      ],
+    };
+
+    renderWithIntl(<SharedAdsView page={disabledPage} />);
+    expect(screen.queryByTestId('shared-open-audio-editor-b1')).toBeNull();
+    expect(screen.queryByTestId('shared-video-audio-suggestions-b1')).toBeNull();
+    expect(screen.queryByTestId('shared-audio-editor')).toBeNull();
+  });
+
+  it('shows trigger and existing suggestions when enabled, and opens/closes SharedAudioEditor', async () => {
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      writable: true,
+      value: vi.fn(() => 'blob:mock-upload'),
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      configurable: true,
+      writable: true,
+      value: vi.fn(),
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            item: {
+              ...existingSuggestion,
+              id: 'sug-fresh',
+              baseVideoId: 'v2',
+              status: 'pending',
+              authorName: 'Client',
+              note: 'Fresh voiceover',
+              audioSrc: '/api/share/ads/TOK-AUDIO/audio-suggestions/sug-fresh/media',
+            },
+          }),
+          { status: 201, headers: { 'content-type': 'application/json' } },
+        ),
+      ),
+    );
+
+    const enabledPage: SharedAdsPageWithAudio = {
+      ...PAGE,
+      token: 'TOK-AUDIO',
+      allowAudioSuggestions: true,
+      audioSuggestions: [existingSuggestion],
+      briefs: [
+        {
+          ...PAGE.briefs[0],
+          video: {
+            ...PAGE.briefs[0].video!,
+            videoId: 'v2',
+            version: 2,
+            scriptLines: [{ sceneId: 's1', index: 1, durationSeconds: 14, text: 'Opening scene line' }],
+          } as SharedAdsPage['briefs'][number]['video'],
+        },
+      ],
+    };
+
+    renderWithIntl(<SharedAdsView page={enabledPage} />);
+
+    const openBtn = screen.getByTestId('shared-open-audio-editor-b1');
+    expect(openBtn).toHaveTextContent('Record / Edit Audio');
+
+    const cardSuggestions = screen.getByTestId('shared-video-audio-suggestions-b1');
+    expect(within(cardSuggestions).getByText('Approved as active video')).toBeInTheDocument();
+    expect(within(cardSuggestions).getByTestId('shared-audio-outdated-hint')).toBeInTheDocument();
+    expect(within(cardSuggestions).getByTestId('shared-audio-suggestion-player-sug-existing')).toHaveAttribute(
+      'src',
+      existingSuggestion.audioSrc,
+    );
+
+    // Open editor modal
+    fireEvent.click(openBtn);
+    const editor = screen.getByTestId('shared-audio-editor');
+    expect(editor).toBeInTheDocument();
+
+    // Upload and submit a new suggestion
+    fireEvent.click(within(editor).getByTestId('audio-tab-upload'));
+    const file = new File(['voice'], 'take.mp3', { type: 'audio/mpeg' });
+    fireEvent.change(within(editor).getByTestId('audio-upload-input'), { target: { files: [file] } });
+    await waitFor(() => expect(within(editor).getByTestId('audio-take-tab-1')).toBeInTheDocument());
+
+    fireEvent.click(within(editor).getByTestId('audio-submit-btn'));
+    await waitFor(() => expect(within(editor).getByTestId('audio-submit-success')).toBeInTheDocument());
+
+    // Close modal and confirm new suggestion appears on video card
+    fireEvent.click(within(editor).getByTestId('shared-audio-editor-close'));
+    expect(screen.queryByTestId('shared-audio-editor')).toBeNull();
+    expect(within(screen.getByTestId('shared-video-audio-suggestions-b1')).getByText('Fresh voiceover')).toBeInTheDocument();
   });
 });
