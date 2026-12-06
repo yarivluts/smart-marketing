@@ -198,6 +198,29 @@ describe('VideoVersionsPanel', () => {
     expect(refresh).toHaveBeenCalled();
   });
 
+  it('says nothing was changed when setting the active version fails', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline'); }));
+    renderWithIntl(
+      <VideoVersionsPanel
+        orgId="o"
+        projectId="p"
+        briefId="b1"
+        videos={VIDEOS}
+        initialSuggestions={[]}
+        previewVideoId={null}
+        onPreviewVideo={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByTestId('video-version-activate-v2'));
+    await waitFor(() =>
+      expect(screen.getByText(enMessages.AdStudio.videoVersions.actionError)).toBeInTheDocument(),
+    );
+    expect(enMessages.AdStudio.videoVersions.actionError).toMatch(/nothing was changed/);
+    expect(enMessages.AdStudio.videoVersions.actionError).toMatch(/internet connection/);
+    expect(heMessages.AdStudio.videoVersions.actionError).toMatch(/לא השתנה דבר/);
+    expect(screen.queryByTestId('video-version-active-badge-v2')).toBeNull();
+  });
+
   it('reviews pending audio suggestions with approve_active, create_version, reject, and reopen from archive', async () => {
     const onPreviewVideo = vi.fn();
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
