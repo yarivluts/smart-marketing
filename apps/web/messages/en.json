@@ -1814,7 +1814,7 @@
     "sentimentHeading": "How happy your customers are",
     "sentimentDescription": "Every response by NPS category, with the score in the middle.",
     "npsCenterLabel": "NPS",
-    "npsEmptyDetail": "Send survey answers with a 0-10 score - the NPS (a happiness score from 0 to 100) updates as each one comes in.",
+    "npsEmptyDetail": "Send survey answers with a 0-10 score - the NPS (how likely customers are to recommend you, from -100 to 100) updates as each one comes in.",
     "promotersLabel": "Promoters (9-10)",
     "passivesLabel": "Passives (7-8)",
     "detractorsLabel": "Detractors (0-6)",
