@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { LogOut } from 'lucide-react';
 import { useRouter } from '@/i18n/navigation';
@@ -23,15 +23,30 @@ export function DashboardSignOutButton(): React.ReactElement {
     }
   }, [loading, user, router]);
 
+  const [failed, setFailed] = useState(false);
+
   async function handleSignOut(): Promise<void> {
-    await signOut();
+    setFailed(false);
+    try {
+      await signOut();
+    } catch {
+      setFailed(true);
+      return;
+    }
     router.replace('/login');
   }
 
   return (
-    <Button variant="outline" size="sm" onClick={handleSignOut}>
-      <LogOut className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
-      {t('signOut')}
-    </Button>
+    <div className="flex flex-col items-end gap-1">
+      <Button variant="outline" size="sm" onClick={handleSignOut}>
+        <LogOut className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+        {t('signOut')}
+      </Button>
+      {failed ? (
+        <p role="alert" className="max-w-xs text-xs text-destructive">
+          {t('signOutFailed')}
+        </p>
+      ) : null}
+    </div>
   );
 }
