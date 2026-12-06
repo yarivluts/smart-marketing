@@ -66,4 +66,8 @@ export class AdShareLinkModel extends BaseModel {
   /** Whether pre-publication / draft ads (scripts, concepts, scene clips, unpublished drafts) are included (default false on legacy links). */
   @Field({ is_required: false })
   public include_drafts?: boolean | null;
+
+  /** Whether external reviewers can record/upload audio suggestions on shared videos (true on new links unless false; false if absent on legacy links). */
+  @Field({ is_required: false })
+  public allow_audio_suggestions?: boolean | null;
 }

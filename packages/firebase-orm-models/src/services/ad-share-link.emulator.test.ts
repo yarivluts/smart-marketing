@@ -17,6 +17,7 @@ import {
   ProjectNotFoundError,
   resolveAdShareToken,
   revokeAdShareLink,
+  updateAdShareLinkSettings,
 } from '../index';
 import { connectToFirestoreEmulator } from '../test-utils/emulator';
 
@@ -66,6 +67,7 @@ describe('ad share links', () => {
       includeResults: true,
       allowFeedback: true,
       includeDrafts: false,
+      allowAudioSuggestions: true,
       revisionNumber: 1,
       revisionNote: null,
     });
@@ -135,5 +137,54 @@ describe('ad share links', () => {
     expect(await resolveAdShareToken(preToken)).toMatchObject({ includeDrafts: true, includeResults: false });
     const [listed] = await listAdShareLinks(ctx.orgId, ctx.projectId);
     expect(listed.includeDrafts).toBe(true);
+  });
+
+  it('defaults allowAudioSuggestions to true on new links, false on legacy links missing the field, and toggles via updateAdShareLinkSettings', async () => {
+    const ctx = await setup();
+    const { token, link } = await createAdShareLink({
+      organizationId: ctx.orgId,
+      projectId: ctx.projectId,
+      briefIds: [ctx.briefId],
+      actorId: ctx.owner.id,
+    });
+    expect(link.allowAudioSuggestions).toBe(true);
+    expect((await resolveAdShareToken(token))?.allowAudioSuggestions).toBe(true);
+
+    const disabled = await updateAdShareLinkSettings({
+      organizationId: ctx.orgId,
+      projectId: ctx.projectId,
+      linkId: link.id,
+      allowAudioSuggestions: false,
+      actorId: ctx.owner.id,
+    });
+    expect(disabled.allowAudioSuggestions).toBe(false);
+    expect((await resolveAdShareToken(token))?.allowAudioSuggestions).toBe(false);
+
+    const reenabled = await updateAdShareLinkSettings({
+      organizationId: ctx.orgId,
+      projectId: ctx.projectId,
+      linkId: link.id,
+      allowAudioSuggestions: true,
+      actorId: ctx.owner.id,
+    });
+    expect(reenabled.allowAudioSuggestions).toBe(true);
+
+    // Simulate a legacy document saved before allow_audio_suggestions existed.
+    const stored = await AdShareLinkModel.init(link.id);
+    stored!.allow_audio_suggestions = null;
+    await stored!.save();
+    expect((await resolveAdShareToken(token))?.allowAudioSuggestions).toBe(false);
+    const [listedLegacy] = await listAdShareLinks(ctx.orgId, ctx.projectId);
+    expect(listedLegacy.allowAudioSuggestions).toBe(false);
+
+    await expect(
+      updateAdShareLinkSettings({
+        organizationId: ctx.orgId,
+        projectId: ctx.projectId,
+        linkId: 'nope',
+        allowAudioSuggestions: true,
+        actorId: ctx.owner.id,
+      }),
+    ).rejects.toBeInstanceOf(AdShareLinkNotFoundError);
   });
 });

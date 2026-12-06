@@ -3,11 +3,15 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { AdStudioBriefInput } from '@growthos/shared';
 import {
   AdStudioClipNotFoundError,
+  AdStudioVideoInvalidError,
+  AdStudioVideoNotChoosableError,
   AdStudioVideoNotFoundError,
   acquireAdStudioClipLease,
+  chooseAdStudioVideo,
   claimAdStudioClipQa,
   getAdStudioSettings,
   recordAdStudioClipQa,
+  renameAdStudioVideo,
   setAdStudioSettings,
   createAdStudioBrief,
   createAdStudioClip,
@@ -185,5 +189,93 @@ describe('Ad Studio assembled videos', () => {
     await deleteAdStudioBrief({ organizationId: ctx.orgId, projectId: ctx.projectId, briefId: ctx.briefId, actorId: ctx.owner.id });
     expect(await listAdStudioClips(ctx.orgId, ctx.projectId, ctx.briefId)).toEqual([]);
     expect(await listAdStudioVideos(ctx.orgId, ctx.projectId, ctx.briefId)).toEqual([]);
+  });
+
+  it('numbers video versions sequentially, manages active selection (chosen), and renames labels', async () => {
+    const ctx = await setup();
+    const base = {
+      organizationId: ctx.orgId,
+      projectId: ctx.projectId,
+      briefId: ctx.briefId,
+      clipIds: ['c1'],
+      sceneIds: ['s1'],
+      aspectRatio: '9:16',
+      durationSeconds: 10,
+      requestedBy: ctx.owner.id,
+    };
+
+    const v1 = await createAdStudioVideo({ ...base, now: new Date('2026-10-01T10:00:00Z') });
+    await markAdStudioVideoReady(v1, { gcsPath: 'v1.mp4', durationSeconds: 10 });
+    expect(v1.version).toBe(1);
+    expect(v1.source).toBe('assembled');
+    expect(v1.chosen).toBe(true);
+
+    // Creating a second standard assembly clears chosen on v1 and sets chosen on v2.
+    const v2 = await createAdStudioVideo({ ...base, now: new Date('2026-10-01T10:05:00Z') });
+    await markAdStudioVideoReady(v2, { gcsPath: 'v2.mp4', durationSeconds: 10 });
+    expect(v2.version).toBe(2);
+    expect(v2.chosen).toBe(true);
+    expect((await getAdStudioVideo(ctx.orgId, ctx.projectId, ctx.briefId, v1.id)).chosen).toBe(false);
+
+    // Creating an alternate version with setActive: false keeps v2 active.
+    const v3 = await createAdStudioVideo({
+      ...base,
+      source: 'audio_suggestion',
+      label: 'Client voice v1',
+      parentVideoId: v2.id,
+      audioSuggestionId: 'sug-1',
+      setActive: false,
+      now: new Date('2026-10-01T10:10:00Z'),
+    });
+    expect(v3.version).toBe(3);
+    expect(v3.source).toBe('audio_suggestion');
+    expect(v3.label).toBe('Client voice v1');
+    expect(v3.parent_video_id).toBe(v2.id);
+    expect(v3.audio_suggestion_id).toBe('sug-1');
+    expect(v3.chosen).toBe(false);
+    expect((await getAdStudioVideo(ctx.orgId, ctx.projectId, ctx.briefId, v2.id)).chosen).toBe(true);
+
+    // Choosing an assembling (not ready) video is rejected.
+    await expect(
+      chooseAdStudioVideo({ organizationId: ctx.orgId, projectId: ctx.projectId, briefId: ctx.briefId, videoId: v3.id }),
+    ).rejects.toBeInstanceOf(AdStudioVideoNotChoosableError);
+
+    await markAdStudioVideoReady(v3, { gcsPath: 'v3.mp4', durationSeconds: 10 });
+    const chosenV3 = await chooseAdStudioVideo({
+      organizationId: ctx.orgId,
+      projectId: ctx.projectId,
+      briefId: ctx.briefId,
+      videoId: v3.id,
+    });
+    expect(chosenV3.chosen).toBe(true);
+    expect((await getAdStudioVideo(ctx.orgId, ctx.projectId, ctx.briefId, v2.id)).chosen).toBe(false);
+
+    const renamed = await renameAdStudioVideo({
+      organizationId: ctx.orgId,
+      projectId: ctx.projectId,
+      briefId: ctx.briefId,
+      videoId: v3.id,
+      label: 'Approved Client Cut',
+    });
+    expect(renamed.label).toBe('Approved Client Cut');
+
+    const cleared = await renameAdStudioVideo({
+      organizationId: ctx.orgId,
+      projectId: ctx.projectId,
+      briefId: ctx.briefId,
+      videoId: v3.id,
+      label: '   ',
+    });
+    expect(cleared.label).toBeNull();
+
+    await expect(
+      renameAdStudioVideo({
+        organizationId: ctx.orgId,
+        projectId: ctx.projectId,
+        briefId: ctx.briefId,
+        videoId: v3.id,
+        label: 'x'.repeat(81),
+      }),
+    ).rejects.toBeInstanceOf(AdStudioVideoInvalidError);
   });
 });

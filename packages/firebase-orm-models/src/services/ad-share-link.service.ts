@@ -47,6 +47,7 @@ export interface AdShareLinkView {
   includeResults: boolean;
   allowFeedback: boolean;
   includeDrafts: boolean;
+  allowAudioSuggestions: boolean;
   revisionNumber: number;
   revisionNote: string | null;
 }
@@ -62,6 +63,7 @@ export interface ResolvedAdShareLink {
   includeResults: boolean;
   allowFeedback: boolean;
   includeDrafts: boolean;
+  allowAudioSuggestions: boolean;
   revisionNumber: number;
   revisionNote: string | null;
 }
@@ -120,6 +122,7 @@ export function toAdShareLinkView(link: AdShareLinkModel, now: Date = new Date()
     includeResults: link.include_results !== false,
     allowFeedback: link.allow_feedback !== false,
     includeDrafts: Boolean(link.include_drafts),
+    allowAudioSuggestions: link.allow_audio_suggestions === true,
     revisionNumber: link.revision_number ?? 1,
     revisionNote: link.revision_note ?? null,
   };
@@ -160,6 +163,7 @@ export async function createAdShareLink(params: {
   includeResults?: boolean;
   allowFeedback?: boolean;
   includeDrafts?: boolean;
+  allowAudioSuggestions?: boolean;
   revisionNumber?: number;
   revisionNote?: string | null;
   supersedesLinkId?: string | null;
@@ -195,6 +199,7 @@ export async function createAdShareLink(params: {
   link.include_results = params.includeResults !== false;
   link.allow_feedback = params.allowFeedback !== false;
   link.include_drafts = Boolean(params.includeDrafts);
+  link.allow_audio_suggestions = params.allowAudioSuggestions !== false;
   link.revision_number = revisionNumber;
   link.revision_note = revisionNote || null;
   link.supersedes_link_id = params.supersedesLinkId ?? null;
@@ -241,6 +246,35 @@ export async function revokeAdShareLink(params: { organizationId: string; projec
   return toAdShareLinkView(link, now);
 }
 
+/** Updates mutable share link settings (such as toggling audio suggestions). Audited. */
+export async function updateAdShareLinkSettings(params: {
+  organizationId: string;
+  projectId: string;
+  linkId: string;
+  allowAudioSuggestions?: boolean;
+  actorId: string;
+  now?: Date;
+}): Promise<AdShareLinkView> {
+  const now = params.now ?? new Date();
+  const link = /^[0-9a-f]{64}$/.test(params.linkId) ? await AdShareLinkModel.init(params.linkId) : null;
+  if (!link || link.organization_id !== params.organizationId || link.project_id !== params.projectId) {
+    throw new AdShareLinkNotFoundError();
+  }
+  if (typeof params.allowAudioSuggestions === 'boolean') {
+    link.allow_audio_suggestions = params.allowAudioSuggestions;
+    await link.save();
+    await audit({
+      organizationId: params.organizationId,
+      projectId: params.projectId,
+      actorId: params.actorId,
+      action: 'ad_studio.share_link_updated',
+      linkId: link.id,
+      summary: `${params.allowAudioSuggestions ? 'Enabled' : 'Disabled'} audio suggestions on share link${link.label ? ` for ${link.label}` : ''}`,
+    });
+  }
+  return toAdShareLinkView(link, now);
+}
+
 /** What a token opens, or null for a malformed, unknown, revoked or expired token alike. */
 export async function resolveAdShareToken(token: string, now: Date = new Date()): Promise<ResolvedAdShareLink | null> {
   if (!isWellFormedAdShareToken(token)) return null;
@@ -256,6 +290,7 @@ export async function resolveAdShareToken(token: string, now: Date = new Date())
     includeResults: link.include_results !== false,
     allowFeedback: link.allow_feedback !== false,
     includeDrafts: Boolean(link.include_drafts),
+    allowAudioSuggestions: link.allow_audio_suggestions === true,
     revisionNumber: link.revision_number ?? 1,
     revisionNote: link.revision_note ?? null,
   };
