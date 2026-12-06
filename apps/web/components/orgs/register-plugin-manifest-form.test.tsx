@@ -64,4 +64,18 @@ describe('RegisterPluginManifestForm', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was saved. Please fix the following and try again: `id` is required and must be a non-empty string.');
   });
+
+  it('says nothing was registered when the connection is lost', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderForm();
+
+    fireEvent.change(screen.getByLabelText('plugin.yaml'), { target: { value: 'id: com.example.foo\nversion: 1.0.0' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Register manifest' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Nothing was registered - GrowthOS could not be reached. Check your internet connection and try again.',
+    );
+    expect(refresh).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Register manifest' })).toBeEnabled();
+  });
 });
