@@ -2353,9 +2353,9 @@
     "byObjectDescription": "סוגי האובייקטים שנגעו בהם בתדירות הגבוהה ביותר."
   },
   "PluginRegistry": {
-    "metaTitle": "מרשם תוספים",
+    "metaTitle": "ספריית חיבורים",
     "invalidInputError": "שום דבר לא נשמר. תקנו את הדברים הבאים ונסו שוב: {reasons}",
-    "title": "מרשם תוספים",
+    "title": "ספריית חיבורים",
     "registerHeading": "רישום מניפסט",
     "manifestYamlLabel": "plugin.yaml",
     "manifestYamlPlaceholder": "id: com.example.shopify-pack\nversion: 1.0.0\ntype: source\ndisplay_name: Shopify Commerce Pack\nscopes: [ingest:write, schema:write]",
