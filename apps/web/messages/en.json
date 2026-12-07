@@ -7095,6 +7095,7 @@
       "saved": "Saved. New suggestions use these values.",
       "reset": "Reset to defaults",
       "resetDone": "Back on the defaults.",
+      "offline": "We could not reach GrowthOS, so nothing was changed. Check your internet connection and try again.",
       "invalid": "Fix the highlighted fields: each value must be within its range.",
       "failed": "We could not save that just now, and nothing was changed. Try again in a minute.",
       "groupResults": "When results say the ads or the page need work",
