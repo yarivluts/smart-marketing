@@ -1709,8 +1709,8 @@
     "filterHint": "Any activity by default, or a specific action such as a purchase."
   },
   "Funnel": {
-    "metaTitle": "Customer path",
-    "title": "Customer path for {projectName}",
+    "metaTitle": "Where people drop off",
+    "title": "Where people drop off for {projectName}",
     "description": "How people move through your customer path, step by step and in order, and how many of the first step's people reach each one.",
     "visualFunnelHeading": "Customer path: {funnelName}",
     "visualFunnelSubtitle": "People who went through each step in order, with the drop-off from the step before.",
