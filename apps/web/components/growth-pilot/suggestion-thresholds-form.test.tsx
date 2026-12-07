@@ -75,6 +75,16 @@ describe('SuggestionThresholdsForm', () => {
     expect(await screen.findByTestId('growth-pilot-thresholds-status')).toHaveTextContent(words.invalid);
   });
 
+  it('says nothing was changed and to check the connection when the request cannot be sent', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
+    render({ lowCtr: 0.02 }, '2026-11-01T10:00:00.000Z');
+    fireEvent.click(screen.getByTestId('growth-pilot-thresholds-save'));
+    const status = await screen.findByTestId('growth-pilot-thresholds-status');
+    expect(status).toHaveTextContent(words.offline);
+    expect(status).toHaveAttribute('role', 'alert');
+    expect(words.offline).toMatch(/internet/);
+  });
+
   it('converts between the stored values and the fields', () => {
     expect(toField('lowCtr', 0.015)).toBe('1.5');
     expect(toField('noClicksAfterDays', 3)).toBe('3');

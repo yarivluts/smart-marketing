@@ -53,7 +53,7 @@ export function SuggestionThresholdsForm({ endpoint, initial, scope }: { endpoin
   const fieldsOf = (overrides: Partial<GrowthSuggestionThresholds>) => Object.fromEntries(GROWTH_SUGGESTION_THRESHOLD_KEYS.map((key) => [key, overrides[key] === undefined ? '' : toField(key, overrides[key] as number)])) as Record<GrowthSuggestionThresholdKey, string>;
   const [fields, setFields] = React.useState(() => fieldsOf(initial.overrides));
   const [busy, setBusy] = React.useState<'save' | 'reset' | null>(null);
-  const [status, setStatus] = React.useState<'saved' | 'reset' | 'invalid' | 'failed' | null>(null);
+  const [status, setStatus] = React.useState<'saved' | 'reset' | 'invalid' | 'failed' | 'offline' | null>(null);
 
   const invalid = GROWTH_SUGGESTION_THRESHOLD_KEYS.filter((key) => {
     const value = fromField(key, fields[key]);
@@ -75,7 +75,7 @@ export function SuggestionThresholdsForm({ endpoint, initial, scope }: { endpoin
       setFields(fieldsOf(settings.overrides));
       setStatus(method === 'PUT' ? 'saved' : 'reset');
     } catch {
-      setStatus('failed');
+      setStatus('offline');
     } finally {
       setBusy(null);
     }
