@@ -63,7 +63,7 @@ export function CreateTemplateForm({ orgId }: CreateTemplateFormProps): React.Re
         >
           {RESOURCE_TEMPLATE_TYPES.map((value) => (
             <option key={value} value={value}>
-              {value}
+              {t(`templateTypes.${value}`)}
             </option>
           ))}
         </select>

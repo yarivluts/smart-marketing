@@ -238,7 +238,7 @@ export default async function ResourceLibraryPage({
                         <span>
                           {t('templateSummary', {
                             name: template.name,
-                            type: template.type,
+                            type: t.has(`templateTypes.${template.type}`) ? t(`templateTypes.${template.type}`) : template.type,
                             version: template.version,
                           })}
                         </span>

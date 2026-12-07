@@ -686,6 +686,12 @@
     "availableScopesPlaceholder": "act_111, act_222",
     "createCredential": "Add credential",
     "templateTypeLabel": "Type",
+    "templateTypes": {
+      "metric_definition": "Metric definition",
+      "schema": "Data layout",
+      "dashboard": "Dashboard",
+      "guardrail_policy": "Safety limits"
+    },
     "createTemplate": "Add template",
     "personEmailLabel": "Email",
     "personTitleLabel": "Title",

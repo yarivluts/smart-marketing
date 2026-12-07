@@ -42,6 +42,13 @@ describe('CreateTemplateForm', () => {
     );
   });
 
+  it('offers plain names for the template types, never the raw codes', () => {
+    renderForm();
+
+    const options = Array.from(screen.getByLabelText('Type').querySelectorAll('option')).map((o) => o.textContent);
+    expect(options).toEqual(['Metric definition', 'Data layout', 'Dashboard', 'Safety limits']);
+  });
+
   it('shows an inline error when creation fails', async () => {
     vi.mocked(fetch).mockResolvedValue({ ok: false } as Response);
     renderForm();
