@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest';
 import en from './en.json';
 import he from './he.json';
 
-const hebrew = createTranslator({ locale: 'he', messages: he as never, namespace: 'Support' });
-const english = createTranslator({ locale: 'en', messages: en as never, namespace: 'Support' });
+type Translate = (key: string, values: { value: number }) => string;
+const hebrew = createTranslator({ locale: 'he', messages: he as never, namespace: 'Support' }) as unknown as Translate;
+const english = createTranslator({ locale: 'en', messages: en as never, namespace: 'Support' }) as unknown as Translate;
 
 describe('support durations are grammatical in both languages', () => {
   it.each([
