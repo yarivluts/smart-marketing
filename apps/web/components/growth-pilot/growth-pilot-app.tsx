@@ -233,7 +233,7 @@ function AnalyzingCard({ host, error }: { host: string; error: string | null }):
   );
 }
 
-function FailedCard({ host, code, onRetry, onOther, pending }: { host: string; code: string | null; onRetry: () => void; onOther: () => void; pending: boolean }): React.ReactElement {
+function FailedCard({ host, code, error, onRetry, onOther, pending }: { host: string; code: string | null; error: string | null; onRetry: () => void; onOther: () => void; pending: boolean }): React.ReactElement {
   const t = useTranslations('GrowthPilot');
   const kind = failureKey(code);
   // Trying the same address again cannot help when nothing was found or the address is private or has no text - offer only what can work.
@@ -263,6 +263,8 @@ function FailedCard({ host, code, onRetry, onOther, pending }: { host: string; c
           </button>
         ) : null}
       </div>
+      {/* A failed "Try again" (connection lost, signed out, limit used up) must say so - otherwise the button seems to do nothing. */}
+      <ErrorLine code={error} />
     </section>
   );
 }
@@ -801,7 +803,7 @@ export function GrowthPilotApp({ orgId, projectId, initial, metaConnectHref, can
   const host = siteHost(data.pilot.siteUrl);
   if (data.pilot.status === 'analyzing') return <AnalyzingCard host={host} error={error} />;
   if (data.pilot.status === 'failed') {
-    return <FailedCard host={host} code={data.pilot.failureCode} pending={busy === 'start'} onRetry={() => void start(data.pilot.siteUrl)} onOther={() => setStartingOver(true)} />;
+    return <FailedCard host={host} code={data.pilot.failureCode} error={error} pending={busy === 'start'} onRetry={() => void start(data.pilot.siteUrl)} onOther={() => setStartingOver(true)} />;
   }
 
   const waiting = waitingProposals(data.proposals);

@@ -320,6 +320,15 @@ describe('GrowthPilotApp', () => {
     await waitFor(() => expect(sent(fetchMock, 0)).toEqual({ url: BASE, body: { siteUrl: 'https://easysign.co.il/' } }));
   });
 
+  it('says so when Try again cannot reach us, instead of seeming to do nothing', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    renderWithIntl(<GrowthPilotApp orgId="o" projectId="p" initial={page({ status: 'failed', failureCode: 'site_http_error' })} />, { locale: 'en' });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    fireEvent.click(within(screen.getByTestId('growth-pilot-failed')).getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Check your internet connection');
+    expect(screen.getByTestId('growth-pilot-failed')).toContainElement(screen.getByRole('alert'));
+  });
+
   it('keeps the old address in the box after a failed read, so a typo is fixed instead of retyped', () => {
     renderWithIntl(<GrowthPilotApp orgId="o" projectId="p" initial={page({ status: 'failed', failureCode: 'site_http_error' })} />, { locale: 'en' });
     fireEvent.click(within(screen.getByTestId('growth-pilot-failed')).getByRole('button', { name: 'Use another address' }));
