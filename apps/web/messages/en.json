@@ -2353,9 +2353,9 @@
     "byObjectDescription": "The kinds of object touched most often."
   },
   "PluginRegistry": {
-    "metaTitle": "Plugin registry",
+    "metaTitle": "Connection library",
     "invalidInputError": "Nothing was saved. Please fix the following and try again: {reasons}",
-    "title": "Plugin registry",
+    "title": "Connection library",
     "registerHeading": "Register a manifest",
     "manifestYamlLabel": "plugin.yaml",
     "manifestYamlPlaceholder": "id: com.example.shopify-pack\nversion: 1.0.0\ntype: source\ndisplay_name: Shopify Commerce Pack\nscopes: [ingest:write, schema:write]",
