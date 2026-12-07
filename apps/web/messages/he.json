@@ -686,6 +686,12 @@
     "availableScopesPlaceholder": "act_111, act_222",
     "createCredential": "הוספת אישור התחברות",
     "templateTypeLabel": "סוג",
+    "templateTypes": {
+      "metric_definition": "הגדרת מדד",
+      "schema": "מבנה נתונים",
+      "dashboard": "לוח מחוונים",
+      "guardrail_policy": "מגבלות בטיחות"
+    },
     "createTemplate": "הוספת תבנית",
     "personEmailLabel": "אימייל",
     "personTitleLabel": "תפקיד",
