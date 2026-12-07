@@ -440,6 +440,27 @@ describe('GrowthPilotApp', () => {
     expect(heMessages.GrowthPilot.waiting.rejectHint).toContain(heMessages.GrowthPilot.waiting.change);
   });
 
+  it('says so after a proposal is rejected, and not after an approval or a failure', async () => {
+    const fetchMock = stubFetch({ body: page({ proposals: [] }) });
+    renderWithIntl(<GrowthPilotApp orgId="o" projectId="p" initial={page()} />, { locale: 'en' });
+    expect(screen.queryByTestId('growth-pilot-rejected-notice')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('growth-pilot-reject'));
+    const notice = await screen.findByTestId('growth-pilot-rejected-notice');
+    expect(sent(fetchMock).body).toEqual({ action: 'reject' });
+    expect(notice).toHaveTextContent('Nothing was changed and no money was spent');
+    expect(notice).toHaveAttribute('role', 'status');
+    expect(enMessages.GrowthPilot.waiting.rejectedDone).toContain(enMessages.GrowthPilot.header.newTarget);
+    expect(heMessages.GrowthPilot.waiting.rejectedDone).toContain(heMessages.GrowthPilot.header.newTarget);
+  });
+
+  it('shows no rejected line when rejecting failed', async () => {
+    stubFetch({ status: 500, body: { error: 'generic' } });
+    renderWithIntl(<GrowthPilotApp orgId="o" projectId="p" initial={page()} />, { locale: 'en' });
+    fireEvent.click(screen.getByTestId('growth-pilot-reject'));
+    await waitFor(() => expect(screen.getByTestId('growth-pilot-reject')).not.toBeDisabled());
+    expect(screen.queryByTestId('growth-pilot-rejected-notice')).not.toBeInTheDocument();
+  });
+
   it('says what approving a proposed thing to grow does, in English and Hebrew', () => {
     const { unmount } = renderWithIntl(<GrowthPilotApp orgId="o" projectId="p" initial={page()} />, { locale: 'en' });
     expect(screen.getByTestId('growth-pilot-approve-hint')).toHaveTextContent('Nothing goes live yet.');
