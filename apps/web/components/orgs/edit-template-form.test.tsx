@@ -125,7 +125,21 @@ describe('EditTemplateForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't save these changes. Please try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't save these changes, so nothing was changed. Please try again.");
+    expect(refresh).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Name')).toBeInTheDocument();
+  });
+
+  it('says nothing was changed and to check the connection when the request cannot be sent', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderForm();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'We cannot reach GrowthOS, so nothing was changed. Check your internet connection and try again.',
+    );
     expect(refresh).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Name')).toBeInTheDocument();
   });
