@@ -2389,8 +2389,8 @@
     "registerFootnote": "Manifests are validated before they are stored. Projects keep the version they installed until they choose to upgrade."
   },
   "ProjectPlugins": {
-    "metaTitle": "Plugins",
-    "title": "Plugins for {projectName}",
+    "metaTitle": "Ready-made connections",
+    "title": "Ready-made connections for {projectName}",
     "installHeading": "Install a plugin",
     "galleryLabel": "Available plugins",
     "galleryTypeLine": "Type: {type}",
@@ -3347,8 +3347,8 @@
     "proposeDraftEuPoliticalRequiredError": "Answer whether the ad contains EU political advertising. Google Ads requires it."
   },
   "SessionReplaySettings": {
-    "metaTitle": "Session replay",
-    "title": "Session replay — {projectName}",
+    "metaTitle": "Visitor recordings",
+    "title": "Visitor recordings — {projectName}",
     "intro": "Point this project at your session-replay / heatmap tool (Microsoft Clarity, Hotjar, FullStory, ...). Web-page rows on your boards then link into it - filtered to that page when your template includes the '{landing_page}' placeholder, and to the tool itself when it does not.",
     "templateLabel": "Deep-link URL template",
     "templatePlaceholder": "https://clarity.microsoft.com/projects/view/PROJECT/impressions?Url='{landing_page}'",
