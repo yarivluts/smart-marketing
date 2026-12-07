@@ -2389,8 +2389,8 @@
     "registerFootnote": "המניפסטים נבדקים לפני שהם נשמרים. פרויקטים נשארים עם הגרסה שהתקינו עד שיבחרו לשדרג."
   },
   "ProjectPlugins": {
-    "metaTitle": "תוספים",
-    "title": "תוספים עבור {projectName}",
+    "metaTitle": "חיבורים מוכנים",
+    "title": "חיבורים מוכנים עבור {projectName}",
     "installHeading": "התקנת תוסף",
     "galleryLabel": "תוספים זמינים",
     "galleryTypeLine": "סוג: {type}",
@@ -3347,8 +3347,8 @@
     "proposeDraftEuPoliticalRequiredError": "ענו האם המודעה כוללת פרסום פוליטי לאיחוד האירופי. גוגל אדס מחייבת זאת."
   },
   "SessionReplaySettings": {
-    "metaTitle": "הקלטות סשן",
-    "title": "הקלטות סשן — {projectName}",
+    "metaTitle": "הקלטות מבקרים",
+    "title": "הקלטות מבקרים — {projectName}",
     "intro": "הפנו את הפרויקט הזה לכלי הקלטות הסשנים / מפות החום שלכם (Microsoft Clarity, Hotjar, FullStory ואחרים). שורות של דפי אינטרנט בלוחות שלכם יקשרו אליו - מסוננות לאותו דף כאשר התבנית שלכם כוללת את הסימון '{landing_page}', ואל הכלי עצמו כאשר לא.",
     "templateLabel": "תבנית קישור",
     "templatePlaceholder": "https://clarity.microsoft.com/projects/view/PROJECT/impressions?Url='{landing_page}'",
