@@ -783,6 +783,8 @@ export function GrowthPilotApp({ orgId, projectId, initial, metaConnectHref, can
   const studio = { media: `/api/orgs/${orgId}/projects/${projectId}/ad-studio`, page: `/orgs/${orgId}/projects/${projectId}/ad-studio` };
   const { data, error, busy, working, run } = useGrowthPilot(base, initial);
   const [startingOver, setStartingOver] = React.useState(false);
+  // The card leaves the list when rejected; this line says what happened so it does not just vanish.
+  const [rejectedNotice, setRejectedNotice] = React.useState(false);
   const [newTarget, setNewTarget] = React.useState<string | null>(null);
   const newTargetInput = React.useRef<HTMLInputElement>(null);
   const newTargetOpen = newTarget !== null;
@@ -907,6 +909,11 @@ export function GrowthPilotApp({ orgId, projectId, initial, metaConnectHref, can
               {t('waiting.title')}
               {waiting.length ? <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">{waiting.length}</span> : null}
             </h2>
+            {rejectedNotice ? (
+              <p className="rounded-2xl bg-muted/60 px-4 py-3 text-sm text-muted-foreground" role="status" data-testid="growth-pilot-rejected-notice">
+                {t('waiting.rejectedDone')}
+              </p>
+            ) : null}
             {waiting.length === 0 ? (
               <p className="rounded-3xl border border-dashed border-border p-5 text-sm text-muted-foreground">{t(paused ? 'waiting.emptyPaused' : working ? 'waiting.emptyWorking' : 'waiting.empty')}</p>
             ) : (
@@ -916,7 +923,10 @@ export function GrowthPilotApp({ orgId, projectId, initial, metaConnectHref, can
                     key={proposal.id}
                     proposal={proposal}
                     busy={busy === proposal.id}
-                    onDecide={(action, extra) => void run(proposal.id, `/proposals/${proposal.id}`, { action, ...extra })}
+                    onDecide={(action, extra) => {
+                      setRejectedNotice(false);
+                      void run(proposal.id, `/proposals/${proposal.id}`, { action, ...extra }).then((ok) => setRejectedNotice(ok && action === 'reject'));
+                    }}
                     onRevise={(text) => void run(proposal.id, `/proposals/${proposal.id}`, { action: 'revise', request: text })}
                     studio={studio}
                     host={host}
