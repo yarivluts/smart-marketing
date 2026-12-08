@@ -1704,7 +1704,7 @@
     "matrixTitle": "Month-by-month table",
     "matrixDescription": "Each row is the month people signed up; each cell is the share still active that many months later. Darker is better.",
     "periodShort": "M{periodNumber}",
-    "cohortSizeSublabel": "{count} people",
+    "cohortSizeSublabel": "{count, plural, one {# person} other {# people}}",
     "filterTitle": "What counts as coming back",
     "filterHint": "Any activity by default, or a specific action such as a purchase."
   },
@@ -1733,7 +1733,7 @@
     "queryError": "Sign-up-to-purchase steps could not load. Refresh the page to try again",
     "stepHeading": "{order}. {stage}",
     "stepConversion": "{percent}% of step 1",
-    "stepCustomerCount": "{count} people reached this stage in order"
+    "stepCustomerCount": "{count, plural, one {# person reached this stage in order} other {# people reached this stage in order}}"
   },
   "Insights": {
     "metaTitle": "Alerts and wins",
