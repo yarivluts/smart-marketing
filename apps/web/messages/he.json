@@ -4094,7 +4094,7 @@
     "tabCopilot": "עוזר ה-AI והצעות",
     "tabAudit": "היסטוריית שינויים",
     "proactiveProposals": "הצעות מה-AI",
-    "pendingCount": "{count} ממתינות"
+    "pendingCount": "{count, plural, one {הצעה אחת ממתינה} two {שתי הצעות ממתינות} other {# הצעות ממתינות}}"
   },
   "ActionAuditTrail": {
     "searchPlaceholder": "חפשו לפי מודעה או מזהה...",

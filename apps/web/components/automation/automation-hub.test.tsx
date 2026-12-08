@@ -176,4 +176,14 @@ describe('Automation pause panel copy', () => {
     expect(heMessages.Automation.killSwitchDisengageButton).toBe('המשיכו את האוטומציה');
     expect(heMessages.GrowthPilot.errors.automation_stopped).toContain(`'${heMessages.Automation.killSwitchDisengageButton}'`);
   });
+
+  it('counts waiting suggestions with proper singular and plural forms', () => {
+    const he = createTranslator({ locale: 'he', messages: heMessages, namespace: 'AutomationHub' });
+    const en = createTranslator({ locale: 'en', messages: enMessages, namespace: 'AutomationHub' });
+    expect(he('pendingCount', { count: 1 })).not.toMatch(/\b1\b/);
+    expect(he('pendingCount', { count: 2 })).not.toMatch(/\b2\b/);
+    expect(he('pendingCount', { count: 5 })).toContain('5');
+    expect(en('pendingCount', { count: 1 })).toBe('1 suggestion waiting');
+    expect(en('pendingCount', { count: 3 })).toBe('3 suggestions waiting');
+  });
 });
