@@ -87,6 +87,8 @@ describe('AdStudioAdsHub', () => {
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(wrap.className).not.toContain('max-md:hidden');
+    expect(toggle).toHaveTextContent(enMessages.AdStudio.list.manualWriteHide);
+    expect(enMessages.AdStudio.list.manualWriteHide).not.toMatch(/manual/i);
   });
 
   it('renders rich mobile ad cards with real creative-mix pills and filters by stage and search query', () => {
