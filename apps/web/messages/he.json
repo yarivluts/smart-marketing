@@ -7213,7 +7213,9 @@
       "prePublishBarTitle": "שיתוף המודעה לאישור לפני פרסום",
       "prePublishBarHint": "שלחו ללקוח קישור לצפייה ואישור של המודעה, הרעיונות והסרטון עוד לפני העלייה לאוויר.",
       "prePublishBarOpen": "שיתוף מודעה",
-      "prePublishBarClose": "סגירה"
+      "prePublishBarClose": "סגירה",
+      "audioToggleFailed": "לא הצלחנו לשנות את זה, ולכן ההגדרה נשארה כמו שהייתה. נסו שוב בעוד דקה.",
+      "audioToggleOffline": "לא הצלחנו להתחבר ל-GrowthOS, ולכן שום דבר לא השתנה. בדקו את חיבור האינטרנט ונסו שוב."
     },
     "public": {
       "title": "המודעות שלכם",
