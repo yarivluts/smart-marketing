@@ -1019,7 +1019,12 @@
     "existingMappingsHeading": "Saved mappings",
     "noMappings": "No field mappings created for this project yet.",
     "disabledLabel": "Disabled",
-    "mappingSummary": "{kind}:{schemaName} · {environment}",
+    "mappingSummary": "{kind}: {schemaName} · {environment}",
+    "kindNames": {
+      "event": "Event",
+      "entity": "Item",
+      "measure": "Number over time"
+    },
     "disableMapping": "Disable",
     "disableMappingError": "The mapping was not turned off and is still in use. Check your internet connection and try again.",
     "enableMapping": "Enable",
@@ -1094,7 +1099,7 @@
     "flowPendingSub": "{count, plural, =0 {Nothing waiting} one {# delivery waiting} other {# deliveries waiting}}",
     "flowUnmappedSub": "{count, plural, =0 {No mapping reads it} one {# waiting, no mapping} other {# waiting, no mapping}}",
     "flowRulesSub": "{count, plural, one {# rule} other {# rules}}",
-    "flowSchemaSub": "{kind} data fields",
+    "flowSchemaSub": "Data fields · {kind}",
     "flowSchemaMissingSub": "Data fields not set up - records would be set aside",
     "flowEmpty": "Nothing is mapped yet",
     "flowEmptyDetail": "Create an incoming data link, send some data to it, then add a mapping below to turn that data into records.",

@@ -120,6 +120,7 @@ export default async function ProjectFieldMappingsPage({ params }: PageProps): P
     activeSchemaKeys,
   );
   const base = `/orgs/${orgId}/projects/${projectId}`;
+  const kindName = (kind: string | undefined) => (kind && t.has(`kindNames.${kind}`) ? t(`kindNames.${kind}`) : (kind ?? ''));
   const flowNode = (node: MappingFlowNode): FlowNodeSpec => {
     if (node.type === 'any_source') {
       return { id: node.id, label: t('flowAnySource'), sublabel: t('flowAnySourceSub'), status: 'ok', href: `${base}/hooks` };
@@ -146,7 +147,7 @@ export default async function ProjectFieldMappingsPage({ params }: PageProps): P
     return {
       id: node.id,
       label: node.name,
-      sublabel: node.healthy ? t('flowSchemaSub', { kind: node.kind ?? '' }) : t('flowSchemaMissingSub'),
+      sublabel: node.healthy ? t('flowSchemaSub', { kind: kindName(node.kind) }) : t('flowSchemaMissingSub'),
       status: node.healthy ? 'ok' : 'error',
       href: canWriteSchemas ? `${base}/schema-defs` : undefined,
     };
@@ -237,7 +238,7 @@ export default async function ProjectFieldMappingsPage({ params }: PageProps): P
                         <span className="font-semibold">{mapping.name}</span>
                         <span className="text-sm text-muted-foreground">
                           {t('mappingSummary', {
-                            kind: mapping.kind,
+                            kind: kindName(mapping.kind),
                             schemaName: mapping.schema_name,
                             environment: environmentName ? tEnv(environmentName) : '',
                           })}
