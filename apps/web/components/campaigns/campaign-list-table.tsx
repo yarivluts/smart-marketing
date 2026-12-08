@@ -7,6 +7,7 @@ import { Link } from '@/i18n/navigation';
 import { Badge } from '@/components/ui/badge';
 import { CampaignStatusToggle } from './campaign-status-toggle';
 import { CampaignDailyBudgetControl } from './campaign-daily-budget-control';
+import { objectiveLabelKey } from '@/lib/orgs/campaign-detail-view';
 import type { UnifiedCampaignItem } from '@/lib/orgs/ads-performance-synthesizer';
 
 export interface CampaignListTableProps {
@@ -27,6 +28,7 @@ export function CampaignListTable({
   className = '',
 }: CampaignListTableProps): React.ReactElement {
   const t = useTranslations('Campaigns');
+  const tAutomation = useTranslations('Automation');
 
   const PLATFORM_CONFIG = {
     meta_ads: {
@@ -102,9 +104,9 @@ export function CampaignListTable({
                         <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-60" aria-hidden="true" />
                       </Link>
                     </div>
-                    {item.objective ? (
-                      <span className="max-w-[220px] truncate font-mono text-[10px] text-muted-foreground" dir="auto">
-                        {item.objective}
+                    {objectiveLabelKey(item.objective) ? (
+                      <span className="max-w-[220px] truncate text-[11px] text-muted-foreground" dir="auto">
+                        {tAutomation(objectiveLabelKey(item.objective) ?? '')}
                       </span>
                     ) : null}
                   </div>

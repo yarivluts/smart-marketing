@@ -119,4 +119,25 @@ describe('CampaignListTable', () => {
       expect(text).not.toMatch(/Inspect|Simulated|סימולציה|פרטי יעד/);
     }
   });
+
+  it('shows what an ad is for in plain words, never the raw platform code', async () => {
+    const { default: he } = await import('../../messages/he.json');
+    const items = [
+      { ...mockItems[0], objective: 'OUTCOME_SALES' },
+      { ...mockItems[1], objective: 'SOME_UNKNOWN_CODE' },
+    ];
+    const { unmount } = renderWithIntl(
+      <CampaignListTable orgId="org-1" projectId="proj-1" items={items} canExecute={true} />,
+    );
+    expect(screen.getByText('Purchases')).toBeInTheDocument();
+    expect(screen.queryByText('OUTCOME_SALES')).not.toBeInTheDocument();
+    expect(screen.queryByText('SOME_UNKNOWN_CODE')).not.toBeInTheDocument();
+    unmount();
+    renderWithIntl(
+      <CampaignListTable orgId="org-1" projectId="proj-1" items={items} canExecute={true} />,
+      { locale: 'he', messages: he },
+    );
+    expect(screen.queryByText('OUTCOME_SALES')).not.toBeInTheDocument();
+    expect(screen.getByText(/[\u0590-\u05FF]/, { selector: 'span.truncate.text-muted-foreground' })).toBeInTheDocument();
+  });
 });
