@@ -79,7 +79,7 @@ export function ShareLinksPanel({
   const [allowAudioSuggestions, setAllowAudioSuggestions] = React.useState(defaultAllowAudioSuggestions);
   const [pending, setPending] = React.useState(false);
   const [togglingId, setTogglingId] = React.useState<string | null>(null);
-  const [failed, setFailed] = React.useState<'create' | 'revoke' | null>(null);
+  const [failed, setFailed] = React.useState<'create' | 'revoke' | 'toggle' | null>(null);
   const [created, setCreated] = React.useState<string | null>(null);
   const [copied, setCopied] = React.useState(false);
   const [confirming, setConfirming] = React.useState<string | null>(null);
@@ -178,7 +178,7 @@ export function ShareLinksPanel({
       const body = (await response.json()) as { link: ShareLinkRow };
       updateLinks((current) => current.map((item) => (item.id === link.id ? body.link : item)));
     } catch {
-      setFailed('revoke');
+      setFailed('toggle');
     } finally {
       setTogglingId(null);
     }
@@ -332,7 +332,7 @@ export function ShareLinksPanel({
 
       {failed ? (
         <p role="alert" className="text-xs text-destructive">
-          {t(failed === 'create' ? 'createError' : 'revokeError')}
+          {t(failed === 'create' ? 'createError' : failed === 'toggle' ? 'audioToggleFailed' : 'revokeError')}
         </p>
       ) : null}
 
