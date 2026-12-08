@@ -530,7 +530,7 @@
     "nextBoardTitle": "Open your first dashboard",
     "nextBoardDescription": "Then invite your team and set a goal.",
     "nameHint": "Your business or website name is perfect, for example \"Dana's Bakery\".",
-    "nameRequired": "Please type a name for your project."
+    "nameRequired": "Type a name for your project first - for example your business or website name."
   },
   "Onboarding": {
     "sourceStepDataStatusHeading": "Data received",

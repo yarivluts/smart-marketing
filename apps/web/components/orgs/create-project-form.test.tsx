@@ -87,7 +87,7 @@ describe('CreateProjectForm', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Please type a name for your project.');
+    expect(screen.getByRole('alert')).toHaveTextContent('Type a name for your project first - for example your business or website name.');
     expect(fetch).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText('Project name'), { target: { value: '   ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create project' }));

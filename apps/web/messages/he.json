@@ -530,7 +530,7 @@
     "nextBoardTitle": "פתיחת הלוח הראשון",
     "nextBoardDescription": "אחר כך הזמינו את הצוות והגדירו יעד.",
     "nameHint": "שם העסק או האתר מתאים בדיוק, למשל \"המאפייה של דנה\".",
-    "nameRequired": "כתבו שם לפרויקט."
+    "nameRequired": "כתבו קודם שם לפרויקט - למשל שם העסק או האתר שלכם."
   },
   "Onboarding": {
     "sourceStepDataStatusHeading": "נתונים שהתקבלו",
