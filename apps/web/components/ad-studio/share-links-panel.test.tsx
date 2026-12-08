@@ -95,6 +95,16 @@ describe('ShareLinksPanel', () => {
     expect(fetchMock).toHaveBeenCalledWith(`${API}/h1`, { method: 'DELETE' });
   });
 
+  it('does not say the link is still active when the audio switch on a link fails to save', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({ error: 'boom' }, 500)));
+    renderWithIntl(<ShareLinksPanel orgId="o" projectId="p" briefs={BRIEFS} initialLinks={[row({ allowAudioSuggestions: true })]} />);
+    fireEvent.click(screen.getByTestId('share-toggle-audio-h1'));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(enMessages.AdShare.manage.audioToggleFailed);
+    expect(alert).not.toHaveTextContent('still active');
+    expect(screen.getByTestId('share-toggle-audio-h1')).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('says so when the link could not be made', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json({ error: 'forbidden' }, 403)));
     renderWithIntl(<ShareLinksPanel orgId="o" projectId="p" briefs={BRIEFS} initialLinks={[]} />);
