@@ -1019,7 +1019,12 @@
     "existingMappingsHeading": "מיפויים שמורים",
     "noMappings": "עדיין לא נוצרו מיפויי שדות עבור פרויקט זה.",
     "disabledLabel": "מושבת",
-    "mappingSummary": "{kind}:{schemaName} · {environment}",
+    "mappingSummary": "{kind}: {schemaName} · {environment}",
+    "kindNames": {
+      "event": "אירוע",
+      "entity": "פריט",
+      "measure": "מספר לאורך זמן"
+    },
     "disableMapping": "השבתה",
     "disableMappingError": "המיפוי לא כובה והוא עדיין בשימוש. בדקו את החיבור לאינטרנט ונסו שוב.",
     "enableMapping": "הפעלה",
@@ -1094,7 +1099,7 @@
     "flowPendingSub": "{count, plural, =0 {אין ממתינים} one {משלוח אחד ממתין} other {# משלוחים ממתינים}}",
     "flowUnmappedSub": "{count, plural, =0 {אף מיפוי לא קורא ממנו} one {אחד ממתין, בלי מיפוי} other {# ממתינים, בלי מיפוי}}",
     "flowRulesSub": "{count, plural, one {כלל אחד} other {# כללים}}",
-    "flowSchemaSub": "שדות נתונים של {kind}",
+    "flowSchemaSub": "שדות נתונים · {kind}",
     "flowSchemaMissingSub": "שדות הנתונים לא הוגדרו - הרשומות יועברו הצידה",
     "flowEmpty": "עדיין לא מופה דבר",
     "flowEmptyDetail": "צרו קישור נתונים נכנס, שלחו אליו נתונים, ואז הוסיפו מיפוי למטה כדי להפוך אותם לרשומות.",
