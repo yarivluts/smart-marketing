@@ -1419,7 +1419,7 @@
     "flowDelivery": "הועברו אל הדוחות",
     "flowDeliverySub": "{failed} נכשלו · {queued} בתור",
     "flowWarehouse": "נתוני הדוחות",
-    "flowWarehouseSub": "{count} רשומות נקלטו",
+    "flowWarehouseSub": "{count, plural, one {רשומה אחת נקלטה} other {# רשומות נקלטו}}",
     "flowWarehouseUnknown": "לא זמין",
     "flowReports": "לוחות ומדדים",
     "flowReportsSub": "מתרעננים כל שעה",
@@ -4982,7 +4982,7 @@
       "platformSaid": "הפלטפורמה כתבה: {detail}",
       "previewTitle": "כך תיראה המודעה",
       "searchAd": "מודעת חיפוש (גוגל)",
-      "searchKeywords": "{count} מילות מפתח",
+      "searchKeywords": "{count, plural, one {מילת מפתח אחת} other {# מילות מפתח}}",
       "searchGoogleOnly": "מודעת חיפוש רצה בחיפוש של גוגל - בחרו Google Ads.",
       "searchNote": "נוצרת מודעת חיפוש מושהית בגוגל (חיפוש בלבד, בלי רשת המדיה) במדינה ובשפה שבהן נחקרו מילות המפתח, עם נוסח המודעה, מילות המפתח והמילים שאתם לא רוצים שהמודעה תופיע בעבורן. הסכום המרבי לקליק מתחיל ממה שגוגל מעריכה שעולה להופיע ראשונים במילות המפתח האלה.",
       "kindSearch": "מודעת חיפוש",
@@ -7348,8 +7348,8 @@
       "changesSummaryName": "שם: {value}",
       "changesSummaryVoice": "קול קריינות: {value}",
       "changesSummaryVideoInstructions": "כיוון וידאו: {value}",
-      "changesSummaryScenes": "{count} סצנות מעודכנות",
-      "changesSummaryConcepts": "{count} רעיונות תמונה מעודכנים",
+      "changesSummaryScenes": "{count, plural, one {סצנה אחת עודכנה} other {# סצנות עודכנו}}",
+      "changesSummaryConcepts": "{count, plural, one {רעיון תמונה אחד עודכן} other {# רעיונות תמונה עודכנו}}",
       "changesSummarySearch": "{headlines} כותרות חיפוש, {descriptions} תיאורים"
     }
   },
