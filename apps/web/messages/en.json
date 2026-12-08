@@ -5572,7 +5572,7 @@
       "description": "Every image idea, the video and the search ad at a glance. Open one to see all of it and edit it.",
       "count": {
         "ready": "{count} ready",
-        "attention": "{count} need a look",
+        "attention": "{count, plural, one {# needs a look} other {# need a look}}",
         "working": "{count} in progress"
       },
       "manageIdeas": "All image ideas: write with AI, add an idea",

@@ -5571,9 +5571,9 @@
       "title": "המודעות שלכם",
       "description": "כל רעיונות התמונה, הסרטון ומודעת החיפוש במבט אחד. פתחו אחד כדי לראות הכל ולערוך.",
       "count": {
-        "ready": "{count} מוכנים",
-        "attention": "{count} דורשים בדיקה",
-        "working": "{count} בתהליך"
+        "ready": "{count, plural, one {אחד מוכן} two {שניים מוכנים} other {# מוכנים}}",
+        "attention": "{count, plural, one {אחד דורש בדיקה} two {שניים דורשים בדיקה} other {# דורשים בדיקה}}",
+        "working": "{count, plural, one {אחד בתהליך} two {שניים בתהליך} other {# בתהליך}}"
       },
       "manageIdeas": "כל רעיונות התמונה: כתיבה עם AI, הוספת רעיון",
       "shareBeforePublish": "שיתוף לפני פרסום",

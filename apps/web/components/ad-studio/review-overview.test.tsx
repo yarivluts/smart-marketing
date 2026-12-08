@@ -59,11 +59,21 @@ describe('ReviewOverview', () => {
     expect(within(search).getByTestId('ad-studio-creative-state')).toHaveTextContent('Not started');
   });
 
+  it('reads each count as proper Hebrew, with no "1" glued to a plural word', () => {
+    renderWithIntl(<ReviewOverview {...PROPS} />, { locale: 'he' });
+    const text = screen.getByTestId('ad-studio-review-counts').textContent ?? '';
+    const counts = heMessages.AdStudio.review.count;
+    // The one-item forms come from the plural rule, not from "{count} <plural word>".
+    expect(counts.ready).toContain('one {');
+    expect(text).not.toMatch(/\b1\b/);
+    expect(text).toMatch(/\S/);
+  });
+
   it('counts what is ready and what needs a look, and links to the page for all image ideas', () => {
     renderWithIntl(<ReviewOverview {...PROPS} />, { locale: 'en' });
     const counts = screen.getByTestId('ad-studio-review-counts');
     expect(counts).toHaveTextContent('1 ready');
-    expect(counts).toHaveTextContent('1 need a look');
+    expect(counts).toHaveTextContent('1 needs a look');
     expect(counts).toHaveTextContent('1 in progress');
     expect(screen.getByTestId('ad-studio-review-manage-ideas')).toHaveAttribute('href', '/r?item=images');
   });
