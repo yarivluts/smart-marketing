@@ -240,4 +240,35 @@ describe('ShareLinksPanel', () => {
       }),
     );
   });
+
+  it('says nothing changed when the quick audio toggle fails or the connection drops', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('{}', { status: 500 }))
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderWithIntl(
+      <AdPrepublishShareBar
+        orgId="o"
+        projectId="p"
+        briefId="b1"
+        briefName="Spring sale"
+        initialLinks={[row({ id: 'h1', briefIds: ['b1'], allowAudioSuggestions: true })]}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('ad-prepublish-audio-toggle'));
+    expect(await screen.findByTestId('ad-prepublish-audio-error')).toHaveTextContent(
+      enMessages.AdShare.manage.audioToggleFailed,
+    );
+    expect(screen.getByTestId('ad-prepublish-audio-toggle')).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(screen.getByTestId('ad-prepublish-audio-toggle'));
+    await waitFor(() =>
+      expect(screen.getByTestId('ad-prepublish-audio-error')).toHaveTextContent(
+        enMessages.AdShare.manage.audioToggleOffline,
+      ),
+    );
+  });
 });

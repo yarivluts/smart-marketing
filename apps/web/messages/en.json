@@ -7213,7 +7213,9 @@
       "prePublishBarTitle": "Share this ad before launch",
       "prePublishBarHint": "Send the client a preview of the copy, images, and scenes before publishing.",
       "prePublishBarOpen": "Share ad",
-      "prePublishBarClose": "Hide sharing"
+      "prePublishBarClose": "Hide sharing",
+      "audioToggleFailed": "We could not change that, so it is still as it was. Try again in a minute.",
+      "audioToggleOffline": "We could not reach GrowthOS, so nothing was changed. Check your internet connection and try again."
     },
     "public": {
       "title": "Your ads",

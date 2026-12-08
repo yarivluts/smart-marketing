@@ -34,6 +34,7 @@ export function AdPrepublishShareBar({
   const [links, setLinks] = React.useState<ShareLinkRow[]>(initialLinks);
   const [defaultAllowAudio, setDefaultAllowAudio] = React.useState(true);
   const [toggling, setToggling] = React.useState(false);
+  const [toggleError, setToggleError] = React.useState<'failed' | 'offline' | null>(null);
 
   React.useEffect(() => {
     setLinks(initialLinks);
@@ -59,6 +60,7 @@ export function AdPrepublishShareBar({
       return;
     }
     const nextValue = !(activeBriefLink.allowAudioSuggestions === true);
+    setToggleError(null);
     setToggling(true);
     try {
       const response = await fetch(
@@ -69,11 +71,13 @@ export function AdPrepublishShareBar({
           body: JSON.stringify({ allowAudioSuggestions: nextValue }),
         },
       );
-      if (!response.ok) return;
+      if (!response.ok) throw new Error(String(response.status));
       const body = (await response.json()) as { link: ShareLinkRow };
       setLinks((current) =>
         current.map((item) => (item.id === activeBriefLink.id ? body.link : item)),
       );
+    } catch (error) {
+      setToggleError(error instanceof TypeError ? 'offline' : 'failed');
     } finally {
       setToggling(false);
     }
@@ -132,6 +136,15 @@ export function AdPrepublishShareBar({
           </button>
         </div>
       </div>
+      {toggleError ? (
+        <p
+          role="alert"
+          data-testid="ad-prepublish-audio-error"
+          className="px-4 pb-3 text-xs text-destructive sm:px-5"
+        >
+          {toggleError === 'offline' ? t('audioToggleOffline') : t('audioToggleFailed')}
+        </p>
+      ) : null}
       {open ? (
         <div className="border-t border-border/50 p-4 sm:p-5">
           <ShareLinksPanel
