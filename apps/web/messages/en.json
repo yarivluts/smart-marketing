@@ -4094,7 +4094,7 @@
     "tabCopilot": "AI helper and suggestions",
     "tabAudit": "Change history",
     "proactiveProposals": "Suggested by the AI",
-    "pendingCount": "{count} pending"
+    "pendingCount": "{count, plural, one {# suggestion waiting} other {# suggestions waiting}}"
   },
   "ActionAuditTrail": {
     "searchPlaceholder": "Search by ad or ID...",
