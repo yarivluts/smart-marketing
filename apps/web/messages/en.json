@@ -1419,7 +1419,7 @@
     "flowDelivery": "Passed on to your reports",
     "flowDeliverySub": "{failed} failed · {queued} queued",
     "flowWarehouse": "Your reports' data",
-    "flowWarehouseSub": "{count} records received",
+    "flowWarehouseSub": "{count, plural, one {# record received} other {# records received}}",
     "flowWarehouseUnknown": "not available",
     "flowReports": "Boards & metrics",
     "flowReportsSub": "refreshed hourly",
@@ -4982,7 +4982,7 @@
       "platformSaid": "The platform said: {detail}",
       "previewTitle": "How the ad will look",
       "searchAd": "Search ad (Google)",
-      "searchKeywords": "{count} keywords",
+      "searchKeywords": "{count, plural, one {# keyword} other {# keywords}}",
       "searchGoogleOnly": "A search ad runs on Google Search - choose Google Ads.",
       "searchNote": "Creates a paused Google Search ad (Google Search only, no Display) in the country and language its keywords were researched in, with the ad text, the keywords and the words you never want it to show for. The most you pay per click starts from what Google says it typically costs to show first for those keywords.",
       "kindSearch": "Search ad",
@@ -7348,8 +7348,8 @@
       "changesSummaryName": "Title: {value}",
       "changesSummaryVoice": "Voice: {value}",
       "changesSummaryVideoInstructions": "Video direction: {value}",
-      "changesSummaryScenes": "{count} updated scenes",
-      "changesSummaryConcepts": "{count} updated image concepts",
+      "changesSummaryScenes": "{count, plural, one {# updated scene} other {# updated scenes}}",
+      "changesSummaryConcepts": "{count, plural, one {# updated image concept} other {# updated image concepts}}",
       "changesSummarySearch": "{headlines} search headlines, {descriptions} descriptions"
     }
   },
