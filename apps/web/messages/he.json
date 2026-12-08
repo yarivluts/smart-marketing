@@ -1704,7 +1704,7 @@
     "matrixTitle": "טבלה לפי חודשים",
     "matrixDescription": "כל שורה היא חודש הרשמה; כל תא הוא החלק שעדיין פעיל אחרי מספר החודשים הזה. כהה יותר = טוב יותר.",
     "periodShort": "ח{periodNumber}",
-    "cohortSizeSublabel": "{count} אנשים",
+    "cohortSizeSublabel": "{count, plural, one {אדם אחד} two {שני אנשים} other {# אנשים}}",
     "filterTitle": "מה נחשב חזרה",
     "filterHint": "כל פעילות כברירת מחדל, או פעולה מסוימת כמו רכישה."
   },
@@ -1733,7 +1733,7 @@
     "queryError": "שלבי ההרשמה עד הרכישה לא נטענו. רעננו את הדף ונסו שוב",
     "stepHeading": "{order}. {stage}",
     "stepConversion": "{percent}% משלב 1",
-    "stepCustomerCount": "{count} אנשים הגיעו לשלב זה לפי הסדר"
+    "stepCustomerCount": "{count, plural, one {אדם אחד הגיע לשלב זה לפי הסדר} two {שני אנשים הגיעו לשלב זה לפי הסדר} other {# אנשים הגיעו לשלב זה לפי הסדר}}"
   },
   "Insights": {
     "metaTitle": "התראות והצלחות",
