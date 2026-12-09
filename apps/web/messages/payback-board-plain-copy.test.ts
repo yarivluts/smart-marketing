@@ -28,7 +28,7 @@ describe('the ad payback board says ads, in plain words', () => {
   });
 
   it('keeps the placeholders the page fills in', () => {
-    expect(en.CampaignOps.moreCampaigns).toContain('{count}');
-    expect(he.CampaignOps.moreCampaigns).toContain('{count}');
+    expect(en.CampaignOps.moreCampaigns).toContain('{count, plural,');
+    expect(he.CampaignOps.moreCampaigns).toContain('{count, plural,');
   });
 });
