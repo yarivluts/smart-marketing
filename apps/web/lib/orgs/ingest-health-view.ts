@@ -226,6 +226,11 @@ export function formatMinutesAgo(minutes: number): string {
   return Math.round(minutes).toString();
 }
 
+/** Whole-minute count for plural-aware messages: 0 means "less than a minute". */
+export function minutesAgoCount(minutes: number): number {
+  return minutes < 1 ? 0 : Math.round(minutes);
+}
+
 /**
  * One decimal place below 10/min, a rounded whole number at or above it.
  * Rounds first so a value like 9.96 (which would print "10.0" under a raw
