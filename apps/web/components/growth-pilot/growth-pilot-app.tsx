@@ -784,7 +784,7 @@ export function GrowthPilotApp({ orgId, projectId, initial, metaConnectHref, can
   const { data, error, busy, working, run } = useGrowthPilot(base, initial);
   const [startingOver, setStartingOver] = React.useState(false);
   // The card leaves the list when rejected; this line says what happened so it does not just vanish.
-  const [rejectedNotice, setRejectedNotice] = React.useState<'idea' | 'turnOn' | null>(null);
+  const [rejectedNotice, setRejectedNotice] = React.useState<'idea' | 'publish' | 'turnOn' | null>(null);
   const [newTarget, setNewTarget] = React.useState<string | null>(null);
   const newTargetInput = React.useRef<HTMLInputElement>(null);
   const newTargetOpen = newTarget !== null;
@@ -911,7 +911,7 @@ export function GrowthPilotApp({ orgId, projectId, initial, metaConnectHref, can
             </h2>
             {rejectedNotice ? (
               <p className="rounded-2xl bg-muted/60 px-4 py-3 text-sm text-muted-foreground" role="status" data-testid="growth-pilot-rejected-notice">
-                {t(rejectedNotice === 'turnOn' ? 'waiting.rejectedTurnOnDone' : 'waiting.rejectedDone')}
+                {t(rejectedNotice === 'turnOn' ? 'waiting.rejectedTurnOnDone' : rejectedNotice === 'publish' ? 'waiting.rejectedPublishDone' : 'waiting.rejectedDone')}
               </p>
             ) : null}
             {waiting.length === 0 ? (
@@ -925,7 +925,7 @@ export function GrowthPilotApp({ orgId, projectId, initial, metaConnectHref, can
                     busy={busy === proposal.id}
                     onDecide={(action, extra) => {
                       setRejectedNotice(null);
-                      void run(proposal.id, `/proposals/${proposal.id}`, { action, ...extra }).then((ok) => setRejectedNotice(ok && action === 'reject' ? (proposal.kind === 'activate' ? 'turnOn' : 'idea') : null));
+                      void run(proposal.id, `/proposals/${proposal.id}`, { action, ...extra }).then((ok) => setRejectedNotice(ok && action === 'reject' ? (proposal.kind === 'activate' ? 'turnOn' : proposal.kind === 'publish' ? 'publish' : 'idea') : null));
                     }}
                     onRevise={(text) => void run(proposal.id, `/proposals/${proposal.id}`, { action: 'revise', request: text })}
                     studio={studio}

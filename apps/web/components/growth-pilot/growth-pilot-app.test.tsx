@@ -964,6 +964,16 @@ describe('GrowthPilotApp', () => {
       expect(heMessages.GrowthPilot.waiting.rejectedTurnOnDone).toBeTruthy();
     });
 
+    it('rejecting the publish card says the ads were not sent, not "want something else"', async () => {
+      stubFetch({ body: page({ proposals: [], targets: [TARGET] }) });
+      renderWithIntl(<GrowthPilotApp orgId="o" projectId="p" initial={page({ proposals: [PUBLISH], targets: [TARGET] })} />, { locale: 'en' });
+      fireEvent.click(screen.getByTestId('growth-pilot-reject'));
+      const notice = await screen.findByTestId('growth-pilot-rejected-notice');
+      expect(notice).toHaveTextContent('The ads were not sent to Facebook and Instagram and no money was spent.');
+      expect(notice).not.toHaveTextContent('Something else to grow');
+      expect(heMessages.GrowthPilot.waiting.rejectedPublishDone).toBeTruthy();
+    });
+
     it('turning on asks once more, naming the daily spend, and sends nothing until the person says yes', async () => {
       const ACTIVATE = { ...PUBLISH, id: 'act1', kind: 'activate' as const };
       const fetchMock = stubFetch({ body: page({ proposals: [], targets: [{ ...TARGET, publishStatus: 'running' }] }) });
