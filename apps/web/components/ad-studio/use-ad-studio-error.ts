@@ -106,6 +106,7 @@ export function useAdStudioErrorMessage(): (body: AdStudioApiError) => string {
     if (body.error === 'reference_request' && body.code && REFERENCE_REQUEST_CODES.has(body.code)) return t(`references.errors.${body.code}`);
     if (body.error === 'gallery_request' && body.code && GALLERY_REQUEST_CODES.has(body.code)) return t(`mediaGallery.errors.${body.code}`);
     if (body.error === 'site_scroll' && body.code && SITE_SCROLL_CODES.has(body.code)) return t(`siteScroll.errors.${body.code}`);
+    if (body.error === 'not_awaiting_approval') return t('errorNotAwaitingApproval');
     if (body.error === 'run_active') return t('autopilot.errorRunActive');
     if (body.error === 'unauthenticated') return t('errorSignedOut');
     if (body.error === 'forbidden') return t('errorForbidden');

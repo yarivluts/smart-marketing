@@ -19,6 +19,8 @@ describe('useAdStudioErrorMessage', () => {
     ['he', 'forbidden', heMessages.AdStudio.errorForbidden],
     ['en', 'not_found', enMessages.AdStudio.errorNotFound],
     ['he', 'not_found', heMessages.AdStudio.errorNotFound],
+    ['en', 'not_awaiting_approval', enMessages.AdStudio.errorNotAwaitingApproval],
+    ['he', 'not_awaiting_approval', heMessages.AdStudio.errorNotAwaitingApproval],
   ] as const)('%s: %s says what to do, not "check your internet connection"', (locale, error, text) => {
     renderWithIntl(<Message error={error} />, { locale });
     expect(screen.getByRole('alert')).toHaveTextContent(text);
