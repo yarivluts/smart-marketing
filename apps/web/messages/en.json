@@ -529,6 +529,8 @@
     "nextFunnelDescription": "The steps people take before they buy. We suggest them, you confirm.",
     "nextBoardTitle": "Open your first dashboard",
     "nextBoardDescription": "Then invite your team and set a goal.",
+    "nextPilotTitle": "Let GrowthOS grow your website",
+    "nextPilotDescription": "Then open Growth Pilot and type your website. GrowthOS reads it and proposes what to grow - you only approve.",
     "nameHint": "Your business or website name is perfect, for example \"Dana's Bakery\".",
     "nameRequired": "Type a name for your project first - for example your business or website name."
   },

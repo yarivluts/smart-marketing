@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { can } from '@growthos/shared';
-import { FolderKanban, FolderPlus, GitMerge, LayoutDashboard, Layers, Plug } from 'lucide-react';
+import { FolderKanban, FolderPlus, GitMerge, LayoutDashboard, Layers, Plug, Sparkles } from 'lucide-react';
 import { CreateProjectForm } from '@/components/orgs/create-project-form';
 import { NextStepsCard } from '@/components/orgs/next-steps-card';
 import { OrgShell } from '@/components/orgs/org-shell';
@@ -75,6 +75,7 @@ export default async function NewProjectPage({ params }: PageProps): Promise<Rea
                 { key: 'source', icon: Plug, title: t('nextSourceTitle'), description: t('nextSourceDescription') },
                 { key: 'funnel', icon: GitMerge, title: t('nextFunnelTitle'), description: t('nextFunnelDescription') },
                 { key: 'board', icon: LayoutDashboard, title: t('nextBoardTitle'), description: t('nextBoardDescription') },
+                { key: 'pilot', icon: Sparkles, title: t('nextPilotTitle'), description: t('nextPilotDescription') },
               ]}
             />
           </div>

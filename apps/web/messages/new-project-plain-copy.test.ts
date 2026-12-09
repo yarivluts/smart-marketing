@@ -24,3 +24,13 @@ describe('new project page copy', () => {
     expect(he.NewProjectPage.nextPackDescription).not.toMatch(/סוג העסק|מאפס/);
   });
 });
+
+describe('new project page "right after" list', () => {
+  it('ends with the Growth Pilot step, so a newcomer knows the website is read for them', () => {
+    expect(en.NewProjectPage.nextPilotTitle).toMatch(/GrowthOS/);
+    expect(en.NewProjectPage.nextPilotDescription).toMatch(/type your website/);
+    expect(en.NewProjectPage.nextPilotDescription).toMatch(/only approve/);
+    expect(he.NewProjectPage.nextPilotDescription).toMatch(/\u05de\u05d0\u05e9\u05e8\u05d9\u05dd/);
+    expect(he.NewProjectPage.nextPilotDescription).toMatch(/\u05d8\u05d9\u05d9\u05e1 \u05e6\u05de\u05d9\u05d7\u05d4/);
+  });
+});
