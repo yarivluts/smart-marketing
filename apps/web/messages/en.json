@@ -6557,6 +6557,7 @@
       "title": "Waiting for your approval",
       "empty": "You are all caught up. Want more? Press \"Something else to grow\" at the top and tell the AI what.",
       "rejectedDone": "Rejected. Nothing was changed and no money was spent. Want something else? Press \"Something else to grow\" at the top.",
+      "rejectedTurnOnDone": "Okay. Your ads stay switched off and no money was spent.",
       "emptyWorking": "The AI is working on the next step. When it needs a yes or no from you, it shows up here.",
       "emptyPaused": "The pilot is paused, so nothing new will show up here. Press Resume at the top to continue.",
       "approve": "Approve",

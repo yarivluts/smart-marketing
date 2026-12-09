@@ -951,6 +951,19 @@ describe('GrowthPilotApp', () => {
       expect(screen.getByTestId('growth-pilot-reject-hint')).toHaveTextContent(heMessages.GrowthPilot.waiting.rejectHintActivate);
     });
 
+    it('rejecting the turn-on card says the ads stay off, not "want something else"', async () => {
+      const ACTIVATE = { ...PUBLISH, id: 'act1', kind: 'activate' as const };
+      const published = [{ ...TARGET, publishStatus: 'published' as const }];
+      // The first call is the results box that a published target loads on its own; the second is the Reject.
+      stubFetch({ status: 500, body: { error: 'generic' } }, { body: page({ proposals: [], targets: published }) });
+      renderWithIntl(<GrowthPilotApp orgId="o" projectId="p" initial={page({ proposals: [ACTIVATE], targets: published })} />, { locale: 'en' });
+      fireEvent.click(screen.getByTestId('growth-pilot-reject'));
+      const notice = await screen.findByTestId('growth-pilot-rejected-notice');
+      expect(notice).toHaveTextContent('Your ads stay switched off and no money was spent.');
+      expect(notice).not.toHaveTextContent('Something else to grow');
+      expect(heMessages.GrowthPilot.waiting.rejectedTurnOnDone).toBeTruthy();
+    });
+
     it('turning on asks once more, naming the daily spend, and sends nothing until the person says yes', async () => {
       const ACTIVATE = { ...PUBLISH, id: 'act1', kind: 'activate' as const };
       const fetchMock = stubFetch({ body: page({ proposals: [], targets: [{ ...TARGET, publishStatus: 'running' }] }) });
