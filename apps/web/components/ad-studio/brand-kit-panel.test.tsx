@@ -46,3 +46,21 @@ describe('BrandKitPanel save failure', () => {
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('nothing was changed. Check your internet connection'));
   });
 });
+
+describe('BrandKitPanel logo failure', () => {
+  it('says the logo was not changed, not the brand kit, when the upload fails', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
+    const { container } = renderWithIntl(<BrandKitPanel orgId="o" projectId="p" initial={EMPTY} canEdit />, { locale: 'en' });
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(['x'], 'logo.png', { type: 'image/png' })] } });
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The logo was not changed. Check your internet connection'));
+  });
+
+  it('says the logo was not changed when the server refuses it for another reason', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'invalid_logo' }), { status: 400 })));
+    const { container } = renderWithIntl(<BrandKitPanel orgId="o" projectId="p" initial={EMPTY} canEdit />, { locale: 'en' });
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(['x'], 'logo.png', { type: 'image/png' })] } });
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The logo was not changed.'));
+  });
+});

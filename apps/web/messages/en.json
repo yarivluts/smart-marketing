@@ -5571,7 +5571,8 @@
       "logoSaved": "Logo saved.",
       "logoRemoved": "Logo removed.",
       "logoTooLarge": "The logo is larger than 2MB.",
-      "logoUnsupported": "The logo must be a PNG or JPEG image."
+      "logoUnsupported": "The logo must be a PNG or JPEG image.",
+      "logoFailed": "The logo was not changed. Check your internet connection and try again."
     },
     "review": {
       "title": "Your ads",
