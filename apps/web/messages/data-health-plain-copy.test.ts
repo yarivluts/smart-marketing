@@ -23,7 +23,7 @@ describe('the Data health page speaks plainly', () => {
 
   it('Hebrew stays in Hebrew, without תזמור, צינור or Latin jargon', () => {
     for (const key of KEYS) {
-      const text = he.IngestHealth[key].replace(/\{[^}]*\}/g, '');
+      const text = he.IngestHealth[key].replace(/\{\w+, plural,(?:[^{}]|\{[^{}]*\})*\}/g, '').replace(/\{[^}]*\}/g, '');
       expect(text).toMatch(/[֐-׿]/);
       expect(text).not.toMatch(/[A-Za-z]|תזמור|צינור/);
     }

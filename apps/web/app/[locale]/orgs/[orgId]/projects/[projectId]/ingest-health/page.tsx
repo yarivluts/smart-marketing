@@ -22,6 +22,7 @@ import {
   computeIngestHealthSummary,
   formatErrorRate,
   formatMinutesAgo,
+  minutesAgoCount,
   formatThroughput,
   toIngestBatchView,
   toQuarantinedRecordView,
@@ -208,7 +209,7 @@ export default async function IngestHealthPage({ params }: PageProps): Promise<R
         <span className="text-muted-foreground">
           {rollup.freshnessMinutes === null
             ? t('neverIngestedLabel')
-            : t('freshnessLabel', { minutes: formatMinutesAgo(rollup.freshnessMinutes) })}
+            : t('freshnessLabel', { minutes: minutesAgoCount(rollup.freshnessMinutes) })}
         </span>
       </li>
     );
@@ -380,7 +381,7 @@ export default async function IngestHealthPage({ params }: PageProps): Promise<R
                     clientId: message.clientId,
                     kind: t(message.kind),
                     environment: environmentDisplayNameById.get(message.environmentId) ?? message.environmentId,
-                    minutes: formatMinutesAgo(message.minutesAgo),
+                    minutes: minutesAgoCount(message.minutesAgo),
                   })}
                 </span>
               </li>
