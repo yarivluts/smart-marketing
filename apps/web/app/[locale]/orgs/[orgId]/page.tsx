@@ -204,7 +204,7 @@ export default async function OrgDetailPage({
                   { href: 'goals', label: t('projectGoalsLink') },
                   { href: 'segments', label: t('projectSegmentsLink') },
                   { href: 'win-rules', label: tWinRules('metaTitle') },
-                  { href: 'funnel', label: t('projectFunnelLink') },
+                  { href: 'funnel', label: tShell('funnelAndGoals') },
                   { href: 'cohorts', label: t('projectCohortsLink') },
                   { href: 'insights', label: t('projectInsightsLink') },
                   { href: 'tv', label: t('projectTvLink') },
