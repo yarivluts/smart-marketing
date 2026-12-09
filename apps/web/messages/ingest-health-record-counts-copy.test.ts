@@ -3,12 +3,13 @@ import { describe, expect, it } from 'vitest';
 import en from './en.json';
 import he from './he.json';
 
-const hebrew = createTranslator({ locale: 'he', messages: he as never, namespace: 'IngestHealth' });
-const english = createTranslator({ locale: 'en', messages: en as never, namespace: 'IngestHealth' });
-const row = (t: typeof hebrew, count: number) =>
-  t('orchestrationFreshnessRow', { table: 'T', count, freshness: 'F' });
-const line = (t: typeof hebrew, count: number) =>
-  t('warehouseFreshnessLine', { latestLandedAt: 'D', count, environment: 'E' });
+type Translate = (key: string, values: Record<string, string | number>) => string;
+const hebrew = createTranslator({ locale: 'he', messages: he as never }) as unknown as Translate;
+const english = createTranslator({ locale: 'en', messages: en as never }) as unknown as Translate;
+const row = (t: Translate, count: number) =>
+  t('IngestHealth.orchestrationFreshnessRow', { table: 'T', count, freshness: 'F' });
+const line = (t: Translate, count: number) =>
+  t('IngestHealth.warehouseFreshnessLine', { latestLandedAt: 'D', count, environment: 'E' });
 
 describe('ingest health counts are grammatical in both languages', () => {
   it.each([
