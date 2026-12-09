@@ -59,6 +59,7 @@ export default async function InvitePage({ params }: PageProps): Promise<React.R
         <p className="text-muted-foreground">
           {t('description', { organizationName: invite.organizationName, email: invite.inviteeEmail })}
         </p>
+        <p className="text-sm text-muted-foreground">{t('useSameEmail', { email: invite.inviteeEmail })}</p>
         <div className="flex justify-center gap-3">
           <Button asChild size="sm">
             <Link href={{ pathname: '/login', query: { from: fromPath } }}>{t('signInToAccept')}</Link>
