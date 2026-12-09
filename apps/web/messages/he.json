@@ -5571,7 +5571,8 @@
       "logoSaved": "הלוגו נשמר.",
       "logoRemoved": "הלוגו הוסר.",
       "logoTooLarge": "הלוגו גדול מ-2MB.",
-      "logoUnsupported": "הלוגו צריך להיות תמונת PNG או JPEG."
+      "logoUnsupported": "הלוגו צריך להיות תמונת PNG או JPEG.",
+      "logoFailed": "הלוגו לא הוחלף ושום דבר לא השתנה. בדקו את החיבור לאינטרנט ונסו שוב."
     },
     "review": {
       "title": "המודעות שלכם",

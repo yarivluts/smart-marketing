@@ -48,13 +48,13 @@ export function BrandKitPanel({
       const response = await fetch(logoEndpoint, file ? { method: 'POST', body: form } : { method: 'DELETE' });
       const body = (await response.json().catch(() => ({}))) as { code?: string };
       if (!response.ok) {
-        setMessage({ tone: 'error', text: body.code === 'image_too_large' ? t('logoTooLarge') : body.code === 'unsupported_image' ? t('logoUnsupported') : t('saveFailed') });
+        setMessage({ tone: 'error', text: body.code === 'image_too_large' ? t('logoTooLarge') : body.code === 'unsupported_image' ? t('logoUnsupported') : t('logoFailed') });
         return;
       }
       setMessage({ tone: 'ok', text: file ? t('logoSaved') : t('logoRemoved') });
       router.refresh();
     } catch {
-      setMessage({ tone: 'error', text: t('saveFailed') });
+      setMessage({ tone: 'error', text: t('logoFailed') });
     } finally {
       setLogoPending(false);
     }
