@@ -11,10 +11,11 @@ vi.mock('next-intl/server', () => ({
 vi.mock('@/i18n/navigation', () => ({
   Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
 }));
+const inviteStatus = vi.hoisted(() => ({ value: 'accepted' }));
 vi.mock('@/lib/orgs/queries', () => ({
-  getInviteDetails: async () => ({ status: 'accepted', organizationName: 'Acme', inviteeEmail: 'a@b.co' }),
+  getInviteDetails: async () => ({ status: inviteStatus.value, organizationName: 'Acme', inviteeEmail: 'a@b.co' }),
 }));
-vi.mock('@/lib/auth/get-server-session', () => ({ getServerSession: vi.fn() }));
+vi.mock('@/lib/auth/get-server-session', () => ({ getServerSession: async () => null }));
 vi.mock('@/lib/orgs/session-context', () => ({ resolveOrgSessionContext: vi.fn() }));
 vi.mock('@/components/orgs/accept-invite-button', () => ({ AcceptInviteButton: () => null }));
 vi.mock('@/components/orgs/switch-account-button', () => ({ SwitchAccountButton: () => null }));
@@ -29,6 +30,20 @@ describe('InvitePage for an invite that was already used', () => {
     render(ui);
     expect(screen.getByText(/already been used/i)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Open GrowthOS' }).getAttribute('href')).toBe('/');
+  });
+
+  it('tells a signed-out visitor which email to sign in or sign up with', async () => {
+    inviteStatus.value = 'invited';
+    const ui = await InvitePage({
+      params: Promise.resolve({ locale: 'en', orgId: 'o1', membershipId: 'm1' }),
+    });
+    render(ui);
+    expect(screen.getByText(/to sign in or sign up/)).toBeTruthy();
+    inviteStatus.value = 'accepted';
+  });
+
+  it('has the hint in Hebrew with the email placeholder', () => {
+    expect(he.Invite.useSameEmail).toContain('{email}');
   });
 
   it('has the same wording in Hebrew without gendered "you"', () => {

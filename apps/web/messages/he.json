@@ -669,6 +669,7 @@
     "alreadyResolved": "ההזמנה הזו כבר נוצלה, ולכן אין מה לאשר. אם אישרתם אותה, פתחו את GrowthOS והתחברו - הצוות מופיע ברשימה שלכם.",
     "openGrowthOs": "פתיחת GrowthOS",
     "description": "הוזמנתם להצטרף אל {organizationName}. ההזמנה נשלחה אל {email}.",
+    "useSameEmail": "התחברו או הירשמו עם {email} - ההזמנה עובדת רק עבור הכתובת הזו.",
     "signInToAccept": "התחברו כדי לאשר",
     "signUpToAccept": "הירשמו כדי לאשר",
     "accept": "אישור הזמנה",
