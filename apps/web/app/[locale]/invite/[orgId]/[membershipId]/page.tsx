@@ -1,4 +1,3 @@
-import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/ui/button';
@@ -29,11 +28,21 @@ export default async function InvitePage({ params }: PageProps): Promise<React.R
   setRequestLocale(locale);
 
   const invite = await getInviteDetails(orgId, membershipId);
-  if (!invite) {
-    notFound();
-  }
-
   const t = await getTranslations('Invite');
+
+  if (!invite) {
+    return (
+      <main className="mx-auto flex w-full max-w-sm flex-col gap-4 py-16 text-center">
+        <h1 className="text-2xl font-semibold tracking-tight">{t('notFoundTitle')}</h1>
+        <p className="text-muted-foreground">{t('notFoundBody')}</p>
+        <div className="flex justify-center">
+          <Button asChild size="sm">
+            <Link href="/">{t('openGrowthOs')}</Link>
+          </Button>
+        </div>
+      </main>
+    );
+  }
 
   if (invite.status !== 'invited') {
     return (

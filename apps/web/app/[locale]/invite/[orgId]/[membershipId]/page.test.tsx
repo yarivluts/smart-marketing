@@ -11,9 +11,9 @@ vi.mock('next-intl/server', () => ({
 vi.mock('@/i18n/navigation', () => ({
   Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
 }));
-const inviteStatus = vi.hoisted(() => ({ value: 'accepted' }));
+const inviteStatus = vi.hoisted(() => ({ value: 'accepted', missing: false }));
 vi.mock('@/lib/orgs/queries', () => ({
-  getInviteDetails: async () => ({ status: inviteStatus.value, organizationName: 'Acme', inviteeEmail: 'a@b.co' }),
+  getInviteDetails: async () => inviteStatus.missing ? null : ({ status: inviteStatus.value, organizationName: 'Acme', inviteeEmail: 'a@b.co' }),
 }));
 vi.mock('@/lib/auth/get-server-session', () => ({ getServerSession: async () => null }));
 vi.mock('@/lib/orgs/session-context', () => ({ resolveOrgSessionContext: vi.fn() }));
@@ -40,6 +40,19 @@ describe('InvitePage for an invite that was already used', () => {
     render(ui);
     expect(screen.getByText(/to sign in or sign up/)).toBeTruthy();
     inviteStatus.value = 'accepted';
+  });
+
+  it('explains a wrong or cancelled link instead of a bare 404', async () => {
+    inviteStatus.missing = true;
+    const ui = await InvitePage({
+      params: Promise.resolve({ locale: 'en', orgId: 'o1', membershipId: 'bad' }),
+    });
+    render(ui);
+    inviteStatus.missing = false;
+    expect(screen.getByText(/could not find this invite/i)).toBeTruthy();
+    expect(screen.getByText(/send a new invite/i)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Open GrowthOS' }).getAttribute('href')).toBe('/');
+    expect(he.Invite.notFoundBody).toBeTruthy();
   });
 
   it('has the hint in Hebrew with the email placeholder', () => {
