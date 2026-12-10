@@ -960,8 +960,9 @@ describe('GrowthPilotApp', () => {
       fireEvent.click(screen.getByTestId('growth-pilot-reject'));
       const notice = await screen.findByTestId('growth-pilot-rejected-notice');
       expect(notice).toHaveTextContent('Your ads stay switched off and no money was spent.');
+      expect(notice).toHaveTextContent('turn them on in your Facebook and Instagram ad account');
       expect(notice).not.toHaveTextContent('Something else to grow');
-      expect(heMessages.GrowthPilot.waiting.rejectedTurnOnDone).toBeTruthy();
+      expect(heMessages.GrowthPilot.waiting.rejectedTurnOnDone).toContain(heMessages.GrowthPilot.publish.status.turnOnDeclined.split('. ')[1]);
     });
 
     it('rejecting the ads card points to "Suggestions for changes", not "Something else to grow"', async () => {
