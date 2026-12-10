@@ -3359,8 +3359,8 @@
   "SessionReplaySettings": {
     "metaTitle": "הקלטות מבקרים",
     "title": "הקלטות מבקרים — {projectName}",
-    "intro": "הפנו את הפרויקט הזה לכלי הקלטות הסשנים / מפות החום שלכם (Microsoft Clarity, Hotjar, FullStory ואחרים). שורות של דפי אינטרנט בלוחות שלכם יקשרו אליו - מסוננות לאותו דף כאשר התבנית שלכם כוללת את הסימון '{landing_page}', ואל הכלי עצמו כאשר לא.",
-    "templateLabel": "תבנית קישור",
+    "intro": "אם אתם משתמשים בכלי שמקליט איך מבקרים נעים באתר (Microsoft Clarity, Hotjar, FullStory ואחרים), הדביקו כאן את הקישור שלו. דפי אינטרנט בלוחות שלכם יקבלו קישור שפותח את ההקלטות - של אותו דף בדיוק כשהקישור כולל '{landing_page}', ושל הכלי כולו כשלא. אין כלי כזה? השאירו ריק.",
+    "templateLabel": "קישור לכלי ההקלטות שלכם",
     "templatePlaceholder": "https://clarity.microsoft.com/projects/view/PROJECT/impressions?Url='{landing_page}'",
     "templateHelp": "הדביקו כתובת מכלי ההקלטות שלכם. הסימון '{landing_page}' מוחלף בכתובת הדף - בלעדיו כל שורה תקשר לאותו דף לא מסונן. השאירו ריק כדי לא להציג קישור.",
     "save": "שמירה",
@@ -3369,7 +3369,7 @@
     "networkError": "אין לנו חיבור ל-GrowthOS. בדקו את חיבור האינטרנט ונסו שוב - שום דבר לא נשמר.",
     "savedWithoutPlaceholder": "נשמר, אך בתבנית הזו אין את הסימון '{landing_page}', ולכן כל שורת דף אינטרנט תקשר לאותו דף לא מסונן. הוסיפו את הסימון אם התכוונתם לסנן לכל דף בנפרד.",
     "eyebrow": "חיבורים",
-    "kpiTool": "כלי הקלטת סשנים",
+    "kpiTool": "כלי ההקלטות",
     "kpiFiltering": "קישור לכל עמוד",
     "filteringOn": "פעיל - כל עמוד מסונן",
     "filteringOff": "כבוי - עמוד משותף אחד",
@@ -3388,7 +3388,7 @@
     "flowTemplateSub": "'{landing_page}' מוחלף",
     "flowToolFiltered": "מסונן לעמוד הזה",
     "flowToolUnfiltered": "לא מסונן",
-    "formTitle": "תבנית קישור עומק"
+    "formTitle": "קישור לכלי ההקלטות שלכם"
   },
   "OrganizationSettings": {
     "metaTitle": "הגדרות ארגון",

@@ -36,7 +36,7 @@ describe('SessionReplaySettingsForm', () => {
     vi.mocked(fetch).mockResolvedValue({ ok: false } as Response);
     renderForm();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('http(s) URL');
+    expect(await screen.findByRole('alert')).toHaveTextContent('https://');
   });
 
   it('has the offline message in Hebrew too', () => {

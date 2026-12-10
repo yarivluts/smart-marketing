@@ -3359,17 +3359,17 @@
   "SessionReplaySettings": {
     "metaTitle": "Visitor recordings",
     "title": "Visitor recordings — {projectName}",
-    "intro": "Point this project at your session-replay / heatmap tool (Microsoft Clarity, Hotjar, FullStory, ...). Web-page rows on your boards then link into it - filtered to that page when your template includes the '{landing_page}' placeholder, and to the tool itself when it does not.",
-    "templateLabel": "Deep-link URL template",
+    "intro": "If you use a tool that records how visitors move around your website (Microsoft Clarity, Hotjar, FullStory, ...), paste its link here. Web-page rows on your boards then get a link that opens the recordings - for that exact page when your link contains '{landing_page}', and for the whole tool when it does not. No tool? Leave this empty.",
+    "templateLabel": "Link to your recordings tool",
     "templatePlaceholder": "https://clarity.microsoft.com/projects/view/PROJECT/impressions?Url='{landing_page}'",
     "templateHelp": "Paste a URL from your replay tool. '{landing_page}' is replaced with the page URL - without it, every row links to the same unfiltered page. Leave empty to show no link.",
     "save": "Save",
     "saved": "Saved.",
-    "saveError": "Could not save the template. Check that it is an http(s) URL.",
+    "saveError": "Could not save the link, so nothing was changed. Check that it starts with http:// or https://.",
     "networkError": "We cannot reach GrowthOS. Check your internet connection and try again - nothing was saved.",
     "savedWithoutPlaceholder": "Saved, but this template has no '{landing_page}' placeholder, so every web-page row will link to the same unfiltered page. Add the placeholder if you meant to filter to each page.",
     "eyebrow": "Integrations",
-    "kpiTool": "Replay tool",
+    "kpiTool": "Recordings tool",
     "kpiFiltering": "Per-page links",
     "filteringOn": "On - each page filtered",
     "filteringOff": "Off - one shared page",
@@ -3388,7 +3388,7 @@
     "flowTemplateSub": "'{landing_page}' is replaced",
     "flowToolFiltered": "filtered to that page",
     "flowToolUnfiltered": "not filtered",
-    "formTitle": "Deep-link template"
+    "formTitle": "Link to your recordings tool"
   },
   "OrganizationSettings": {
     "metaTitle": "Organization settings",
