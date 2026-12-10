@@ -6564,7 +6564,7 @@
       "title": "Waiting for your approval",
       "empty": "You are all caught up. Want more? Press \"Something else to grow\" at the top and tell the AI what.",
       "rejectedDone": "Rejected. Nothing was changed and no money was spent. Want something else? Press \"Something else to grow\" at the top.",
-      "rejectedTurnOnDone": "Okay. Your ads stay switched off and no money was spent.",
+      "rejectedTurnOnDone": "Okay. Your ads stay switched off and no money was spent. When you want them on, turn them on in your Facebook and Instagram ad account.",
       "rejectedPublishDone": "Okay. The ads were not sent to Facebook and Instagram and no money was spent.",
       "rejectedPartDone": "Okay. Nothing was published and no money was spent. Want a different one? Open this idea and use \"Suggestions for changes\".",
       "emptyWorking": "The AI is working on the next step. When it needs a yes or no from you, it shows up here.",
