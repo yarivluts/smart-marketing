@@ -349,7 +349,7 @@
     "cardProjects": "פרויקטים",
     "cardMembers": "חברים פעילים",
     "pendingInvitesDescription": "ארגונים שהזמינו אתכם להצטרף. פתחו הזמנה כדי להצטרף. אם אינכם רוצים להצטרף, פשוט השאירו אותה - לא יקרה כלום.",
-    "cardMoreProjects": "+{count} נוספים"
+    "cardMoreProjects": "{count, plural, one {+נוסף אחד} two {+# נוספים} other {+# נוספים}}"
   },
   "NewOrgPage": {
     "title": "יצירת ארגון",
@@ -1315,7 +1315,7 @@
     "sourcesTitle": "מקורות נתונים",
     "sourcesDescription": "מכמה מדדים פעילים קורא כל מקור.",
     "sourcesEmpty": "אף מדד פעיל עדיין לא קורא מהנתונים שלכם",
-    "moreRows": "+{count} נוספים",
+    "moreRows": "{count, plural, one {+נוסף אחד} two {+# נוספים} other {+# נוספים}}",
     "reuseTitle": "המדדים שנעשה בהם הכי הרבה שימוש חוזר",
     "reuseDescription": "כמה מדדים מחושבים מסתמכים על כל מדד. שינוי שלו משפיע על כולם.",
     "reuseEmpty": "אף מדד עדיין לא בנוי על מדד אחר",
