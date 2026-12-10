@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import React from 'react';
 import type { AdStudioPlan, AdStudioPlanSources } from '@growthos/shared';
+import { createTranslator } from 'next-intl';
 import { renderWithIntl } from '@/tests/e2e/helpers/test-harness';
 import { PlanningPanel } from './planning-panel';
 import { AdStudioAdminPanel } from './ad-studio-admin-panel';
@@ -66,6 +67,17 @@ describe('PlanningPanel', () => {
       expect(plan.marketDescription).not.toMatch(/model|מודל/i);
     }
     expect(en.AdStudio.plan.platform.meta_ads).toBe('Facebook and Instagram');
+  });
+
+  it('counts one visitor and one sign-up or sale in the singular, in English and Hebrew', () => {
+    const en1 = createTranslator({ locale: 'en', messages: en, namespace: 'AdStudio.plan' });
+    expect(en1('totals', { visitors: 1, conversions: 1, rate: '100%' })).toBe('1 visitor · 1 sign-up or sale · 100% overall');
+    expect(en1('pageSublabel', { conversions: 1, rate: '5%' })).toBe('1 sign-up or sale · 5% of visitors');
+    expect(en1('campaignRateSublabel', { visitors: 1, conversions: 1 })).toBe('1 visitor · 1 sign-up or sale');
+    const he1 = createTranslator({ locale: 'he', messages: he, namespace: 'AdStudio.plan' });
+    expect(he1('totals', { visitors: 1, conversions: 1, rate: '100%' })).toBe('מבקר אחד · הרשמה או מכירה אחת · 100% בסך הכול');
+    expect(he1('campaignRateSublabel', { visitors: 3, conversions: 2 })).toBe('3 מבקרים · 2 הרשמות או מכירות');
+    expect(he1('pageSublabel', { conversions: 1, rate: '5%' })).toBe('הרשמה או מכירה אחת · 5% מהמבקרים');
   });
 
   it('says the AI helper worked out the plan, without leaking the raw model id', () => {
