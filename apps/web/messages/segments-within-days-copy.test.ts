@@ -6,7 +6,7 @@ import he from './he.json';
 // The "within N days" chip on a customer group must read right for one or two days, not "in 7d" / a
 // number glued to a plural. Hebrew is written as escapes: Hebrew stays out of code files.
 const t = (locale: 'en' | 'he', messages: object, days: number) =>
-  createTranslator({ locale, messages: messages as never, namespace: 'Segments' })('eventChipWithin', { days });
+  createTranslator({ locale, messages, namespace: 'Segments' } as never)('eventChipWithin' as never, { days } as never) as string;
 
 describe('Customer group "within days" chip', () => {
   it('spells days out in English with a singular', () => {
