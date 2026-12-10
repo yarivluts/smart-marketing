@@ -3736,7 +3736,7 @@
     "effBudgetUtilization": "תקציב שנוצל",
     "effBudgetUtilizationHint": "מהתקציב הוצאתם ב-{days} ימים",
     "effMeasuredCoverage": "מודעות עם נתוני הוצאה",
-    "effMeasuredCoverageSub": "אנחנו יודעים כמה הוציאו {measured} מתוך {total, plural, one {מודעה אחת} other {# מודעות}} שלכם",
+    "effMeasuredCoverageSub": "אנחנו יודעים כמה הוצאתם על {measured} מתוך {total, plural, one {מודעה אחת} other {# מודעות}} שלכם",
     "effLiveBudget": "התקציב היומי של מודעות פעילות",
     "effLiveBudgetSub": "סכום של כל המודעות הפעילות שלכם",
     "chartsCampaignsByChannel": "מודעות לפי פלטפורמה",
