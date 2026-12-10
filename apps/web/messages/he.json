@@ -1847,7 +1847,7 @@
     "themeDigestDescription": "הערות מקובצות לפי נושא, עם דוגמאות.",
     "dimensionDescription": "משיבים ו-NPS לפי ערך, מהנתונים המחוברים שלכם.",
     "dimensionRespondents": "{count, plural, one {משיב אחד} other {# משיבים}}",
-    "dimensionMore": "+{count} נוספים"
+    "dimensionMore": "{count, plural, one {+נוסף אחד} two {+# נוספים} other {+# נוספים}}"
   },
   "Support": {
     "metaTitle": "תמיכה",
@@ -1985,7 +1985,7 @@
     "trendPartialNotice": "השבועות שלפני {from} ריקים: בפרויקט יש יותר מ-{limit} ביטולים והקריאה נעצרה שם, ולכן השבועות האלה לא ידועים - לא ריקים.",
     "themeDigestDescription": "הערות טקסט חופשי מקובצות לפי נושא, עם דוגמאות.",
     "dimensionDescription": "ביטולים לפי ערך, מהנתונים המחוברים שלכם.",
-    "dimensionMore": "+{count} נוספים"
+    "dimensionMore": "{count, plural, one {+נוסף אחד} two {+# נוספים} other {+# נוספים}}"
   },
   "IntentQuality": {
     "metaTitle": "איכות הרשמות",
@@ -2041,7 +2041,7 @@
     "byCohortDescription": "ציון האיכות הממוצע של כל חודש הרשמה.",
     "byCohortSeries": "ציון ממוצע",
     "scoreValue": "{score}",
-    "dimensionMore": "+{count} נוספים",
+    "dimensionMore": "{count, plural, one {+נוסף אחד} two {+# נוספים} other {+# נוספים}}",
     "mixAlertsDescription": "ערוצים שהציון הממוצע שלהם זז מקו הבסיס.",
     "mixAlertBaselineLabel": "בסיס",
     "mixAlertCurrentLabel": "נוכחי"
@@ -2100,7 +2100,7 @@
     "compositionDescription": "החלק מתוך החברות לצד החלק מההכנסה החודשית שלכם - כשעמודת ההכנסה גבוהה יותר, כל חברה בקבוצה הזו שווה יותר.",
     "compositionShareProfiles": "חלק מהפרופילים",
     "compositionShareMrr": "חלק מההכנסה החודשית",
-    "dimensionMore": "+{count} נוספים",
+    "dimensionMore": "{count, plural, one {+נוסף אחד} two {+# נוספים} other {+# נוספים}}",
     "alertsDescription": "ענפים שהחלק שלהם מתוך הפרופילים החדשים זז מקו הבסיס.",
     "alertBaselineLabel": "בסיס",
     "alertCurrentLabel": "נוכחי"
