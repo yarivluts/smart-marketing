@@ -2305,7 +2305,7 @@
   "AuditLog": {
     "metaTitle": "Audit log",
     "title": "Audit log",
-    "chainValid": "History checked — {count} entries, none were changed or removed.",
+    "chainValid": "History checked — {count, plural, one {1 entry, and it was not changed or removed.} other {# entries, none were changed or removed.}}",
     "chainBrokenHashMismatchTitle": "Integrity check failed: this entry was changed after it was recorded.",
     "chainBrokenHashMismatchMeaning": "What it means: the entry's stored content no longer matches the fingerprint taken when it was written. GrowthOS never edits an entry once it is recorded, so it was changed directly in the database, outside the app.",
     "chainBrokenChainBreakTitle": "Integrity check failed: the entry recorded just before this one is missing or was changed.",
