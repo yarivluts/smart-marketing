@@ -92,8 +92,8 @@ describe('RecoveredPaymentsSection', () => {
     const table = screen.getByRole('table');
     expect(within(table).getByText('cus_usd')).toBeInTheDocument();
     expect(within(table).getByText(usd)).toBeInTheDocument();
-    expect(within(table).getByText('3 d')).toBeInTheDocument();
-    expect(within(table).getByText('6 h')).toBeInTheDocument();
+    expect(within(table).getByText('3 days')).toBeInTheDocument();
+    expect(within(table).getByText('6 hours')).toBeInTheDocument();
   });
 
   it('shows the rate as not available rather than 0% when no attempt has settled yet', () => {
