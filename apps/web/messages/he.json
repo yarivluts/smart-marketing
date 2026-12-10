@@ -2926,7 +2926,7 @@
     "filterOpContains": "מכיל",
     "eventChipHas": "יש {schemaName}",
     "eventChipNo": "אין {schemaName}",
-    "eventChipWithin": "ב-{days} ימים",
+    "eventChipWithin": "{days, plural, one {ביום אחד} two {ביומיים} other {ב-# ימים}}",
     "eventChipFilters": "{count, plural, one {+מסנן אחד} other {+# מסננים}}",
     "createDescription": "בחרו סוג רשומה, ואז שלבו מסנני פרטים ותנאי אירועים."
   },

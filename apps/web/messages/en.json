@@ -2926,7 +2926,7 @@
     "filterOpContains": "contains",
     "eventChipHas": "Has {schemaName}",
     "eventChipNo": "No {schemaName}",
-    "eventChipWithin": "in {days}d",
+    "eventChipWithin": "{days, plural, one {in # day} other {in # days}}",
     "eventChipFilters": "{count, plural, one {+# filter} other {+# filters}}",
     "createDescription": "Pick a type of record, then combine detail filters and event conditions."
   },
