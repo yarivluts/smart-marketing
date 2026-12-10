@@ -22,7 +22,7 @@ export interface SupportLeaderboardView {
   sampledFrom: number | null;
 }
 
-/** The `Support` translation key whose message supplies the unit word for a {@link formatDurationSeconds} magnitude — same "helper returns a bare number/unit-key pair, the message string supplies the unit word" posture `formatMinutesAgo`/`freshnessLabel` (ingest-health) establish, so the unit itself is never a hard-coded literal outside translation resources. */
+/** The `Support` translation key whose message supplies the unit word for a {@link formatDurationSeconds} magnitude — same "helper returns a bare number/unit-key pair, the message string supplies the unit word" posture `minutesAgoCount`/`freshnessLabel` (ingest-health) establish, so the unit itself is never a hard-coded literal outside translation resources. */
 export type SupportDurationUnitKey = 'durationSeconds' | 'durationMinutes' | 'durationHours';
 
 export interface SupportDurationView {

@@ -1415,7 +1415,7 @@
     "kpiNoRateSubtext": "עדיין לא התקבלו רשומות",
     "kpiRateValue": "{percent}%",
     "kpiLastBatch": "הנתונים האחרונים התקבלו",
-    "kpiLastBatchValue": "לפני {minutes} דק׳",
+    "kpiLastBatchValue": "{minutes, plural, =0 {לפני פחות מדקה} one {לפני דקה} two {לפני שתי דקות} other {לפני # דקות}}",
     "kpiNever": "אף פעם",
     "flowTitle": "הדרך של הנתונים שלכם",
     "flowDescription": "איך רשומות עוברות מהאתר או מהאפליקציה שלכם אל הדוחות. לחיצה על שלב מובילה לפרטים שלו.",

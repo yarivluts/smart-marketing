@@ -24,6 +24,16 @@ describe('Data health minutes read right for one minute and for many', () => {
     expect(english('IngestHealth.queuedMessageSummary', queued(3))).toMatch(/3 minutes$/);
   });
 
+  it('the last-batch tile never prints "<1" or an abbreviation', () => {
+    expect(english('IngestHealth.kpiLastBatchValue', { minutes: 0 })).toBe('Under a minute ago');
+    expect(english('IngestHealth.kpiLastBatchValue', { minutes: 1 })).toBe('1 minute ago');
+    expect(english('IngestHealth.kpiLastBatchValue', { minutes: 6 })).toBe('6 minutes ago');
+    expect(hebrew('IngestHealth.kpiLastBatchValue', { minutes: 0 })).toBe('לפני פחות מדקה');
+    expect(hebrew('IngestHealth.kpiLastBatchValue', { minutes: 1 })).toBe('לפני דקה');
+    expect(hebrew('IngestHealth.kpiLastBatchValue', { minutes: 2 })).toBe('לפני שתי דקות');
+    expect(hebrew('IngestHealth.kpiLastBatchValue', { minutes: 6 })).toBe('לפני 6 דקות');
+  });
+
   it('he never glues a number to a plural noun for 1 or 2', () => {
     for (const key of ['IngestHealth.freshnessLabel', 'IngestHealth.queuedMessageSummary']) {
       expect(hebrew(key, queued(1))).not.toMatch(/1 דקות/);

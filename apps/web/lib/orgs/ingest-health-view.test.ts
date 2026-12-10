@@ -3,7 +3,6 @@ import type { PipelineMessageModel } from '@growthos/firebase-orm-models';
 import {
   computeIngestHealthSummary,
   formatErrorRate,
-  formatMinutesAgo,
   formatThroughput,
   toQueuedPipelineMessageView,
   type IngestBatchView,
@@ -108,17 +107,6 @@ describe('computeIngestHealthSummary', () => {
     ];
     const summary = computeIngestHealthSummary(batches, NOW);
     expect(summary.byKind.map((k) => k.kind)).toEqual(['event', 'measure']);
-  });
-});
-
-describe('formatMinutesAgo', () => {
-  it('shows "<1" for sub-minute freshness', () => {
-    expect(formatMinutesAgo(0.4)).toBe('<1');
-  });
-
-  it('rounds whole minutes', () => {
-    expect(formatMinutesAgo(4.6)).toBe('5');
-    expect(formatMinutesAgo(1)).toBe('1');
   });
 });
 

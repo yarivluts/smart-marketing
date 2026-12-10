@@ -220,12 +220,6 @@ export function formatErrorRate(errorRatePercent: number | null): string | null 
   return errorRatePercent === null ? null : errorRatePercent.toFixed(1);
 }
 
-/** `"<1"` below a minute, otherwise the rounded whole-minute count — used for the "last batch N min ago" display. */
-export function formatMinutesAgo(minutes: number): string {
-  if (minutes < 1) return '<1';
-  return Math.round(minutes).toString();
-}
-
 /** Whole-minute count for plural-aware messages: 0 means "less than a minute". */
 export function minutesAgoCount(minutes: number): number {
   return minutes < 1 ? 0 : Math.round(minutes);

@@ -1415,7 +1415,7 @@
     "kpiNoRateSubtext": "No records received yet",
     "kpiRateValue": "{percent}%",
     "kpiLastBatch": "Last data received",
-    "kpiLastBatchValue": "{minutes} min ago",
+    "kpiLastBatchValue": "{minutes, plural, =0 {Under a minute ago} one {1 minute ago} other {# minutes ago}}",
     "kpiNever": "Never",
     "flowTitle": "How your data travels",
     "flowDescription": "How records move from your website or app to your reports. Click a stage to jump to its details.",

@@ -21,7 +21,6 @@ import { resolveSelectedEnvironment } from '@/lib/orgs/selected-environment';
 import {
   computeIngestHealthSummary,
   formatErrorRate,
-  formatMinutesAgo,
   minutesAgoCount,
   formatThroughput,
   toIngestBatchView,
@@ -234,7 +233,7 @@ export default async function IngestHealthPage({ params }: PageProps): Promise<R
           />
           <StatCard
             title={t('kpiLastBatch')}
-            value={overall.freshnessMinutes === null ? t('kpiNever') : t('kpiLastBatchValue', { minutes: formatMinutesAgo(overall.freshnessMinutes) })}
+            value={overall.freshnessMinutes === null ? t('kpiNever') : t('kpiLastBatchValue', { minutes: minutesAgoCount(overall.freshnessMinutes) })}
             icon={Clock}
           />
         </div>
