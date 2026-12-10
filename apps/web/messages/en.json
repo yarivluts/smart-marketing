@@ -3365,7 +3365,7 @@
     "templateHelp": "Paste a URL from your replay tool. '{landing_page}' is replaced with the page URL - without it, every row links to the same unfiltered page. Leave empty to show no link.",
     "save": "Save",
     "saved": "Saved.",
-    "saveError": "Could not save the template. Check that it is an http(s) URL.",
+    "saveError": "Could not save the link, so nothing was changed. Check that it starts with http:// or https:// and try again.",
     "networkError": "We cannot reach GrowthOS. Check your internet connection and try again - nothing was saved.",
     "savedWithoutPlaceholder": "Saved, but this template has no '{landing_page}' placeholder, so every web-page row will link to the same unfiltered page. Add the placeholder if you meant to filter to each page.",
     "eyebrow": "Integrations",
