@@ -1168,7 +1168,7 @@
     "eventNeverSeen": "Not connected yet: no record received.",
     "eventNoneAccepted": "No record accepted yet.",
     "eventLastSeen": "Last seen {lastSeenAt}",
-    "eventVolumeSparklineLabel": "{total} events over the trailing 7 days",
+    "eventVolumeSparklineLabel": "{total, plural, one {# event} other {# events}} in the last 7 days",
     "eventVolumeSparklineBarTitle": "{date}: {count}",
     "trackingAlertsHeading": "Tracking alerts",
     "noTrackingAlerts": "No tracking alerts for this project yet.",

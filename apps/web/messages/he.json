@@ -1168,7 +1168,7 @@
     "eventNeverSeen": "עדיין לא מחוברת: לא התקבלה אף רשומה.",
     "eventNoneAccepted": "עדיין לא התקבלה אף רשומה תקינה.",
     "eventLastSeen": "נראה לאחרונה ב-{lastSeenAt}",
-    "eventVolumeSparklineLabel": "{total} אירועים ב-7 הימים האחרונים",
+    "eventVolumeSparklineLabel": "{total, plural, one {אירוע אחד} two {שני אירועים} other {# אירועים}} ב-7 הימים האחרונים",
     "eventVolumeSparklineBarTitle": "{date}: {count}",
     "trackingAlertsHeading": "התראות מעקב",
     "noTrackingAlerts": "עדיין אין התראות מעקב עבור פרויקט זה.",
