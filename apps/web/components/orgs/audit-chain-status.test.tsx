@@ -31,6 +31,16 @@ describe('AuditChainStatus', () => {
     expect(status).toHaveTextContent('History checked — 3 entries, none were changed or removed.');
   });
 
+  it('reads right for one entry, in English and Hebrew', () => {
+    const chain = { valid: true, entryCount: 1, forks: [] } as AuditLogChainVerification;
+    const { unmount } = renderWithIntl(<AuditChainStatus chain={chain} visibleEntryIds={new Set()} actorName={actorName} />);
+    expect(screen.getByTestId('audit-chain-status')).toHaveTextContent('History checked — 1 entry, and it was not changed or removed.');
+    unmount();
+    renderWithIntl(<AuditChainStatus chain={chain} visibleEntryIds={new Set()} actorName={actorName} />, { locale: 'he' });
+    expect(screen.getByTestId('audit-chain-status')).toHaveTextContent(/ — \S+ \S+, \S+ \S+ \S+ \S+/);
+    expect(screen.getByTestId('audit-chain-status').textContent).not.toMatch(/\b1 \S+/);
+  });
+
   it('presents concurrent-append forks as verified, explains them, and never claims tampering', () => {
     renderWithIntl(<AuditChainStatus chain={branched} visibleEntryIds={new Set(['tgYhv3hJTivCYu8rTFCV'])} actorName={actorName} />);
     const status = screen.getByTestId('audit-chain-status');
