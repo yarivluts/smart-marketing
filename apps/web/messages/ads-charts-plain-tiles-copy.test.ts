@@ -52,6 +52,9 @@ describe('Ads charts say "ad" for a single ad, not "1 ads"', () => {
     expect(fmt('en', 'chartsCampaignsByChannelDescription', { count: 1 })).toBe('How your 1 ad is split across ad platforms.');
     expect(fmt('en', 'chartsCampaignsByChannelDescription', { count: 4 })).toBe('How your 4 ads are split across ad platforms.');
     expect(fmt('he', 'effMeasuredCoverageSub', { measured: 1, total: 1 })).toContain('מודעה אחת');
+    // Hebrew says who spent ("how much you spent on 2 of your 3 ads"), not a subjectless "how much 2 spent".
+    expect(fmt('he', 'effMeasuredCoverageSub', { measured: 2, total: 3 })).toContain('הוצאתם על 2 מתוך 3 מודעות');
+    expect(fmt('he', 'effMeasuredCoverageSub', { measured: 2, total: 3 })).not.toContain('הוציאו');
     expect(fmt('he', 'chartsCampaignsByChannelDescription', { count: 1 })).toContain('המודעה שלכם');
     expect(fmt('he', 'chartsCampaignsByChannelDescription', { count: 4 })).toContain('4 המודעות');
   });
