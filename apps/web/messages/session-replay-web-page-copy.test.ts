@@ -17,3 +17,18 @@ describe('session-replay settings speak of the web page', () => {
     expect(heS[k]).not.toMatch(/נחיתה(?!\})/);
   });
 });
+
+describe('session-replay save error is plain and says nothing changed', () => {
+  const enS = (en as unknown as { SessionReplaySettings: { saveError: string } }).SessionReplaySettings;
+  const heS = (he as unknown as { SessionReplaySettings: { saveError: string } }).SessionReplaySettings;
+  it('en avoids "http(s) URL" and says nothing was changed', () => {
+    expect(enS.saveError).not.toMatch(/http\(s\)|URL/);
+    expect(enS.saveError).toMatch(/nothing was changed/i);
+    expect(enS.saveError).toContain('https://');
+  });
+  it('he avoids "http(s)" and says nothing changed', () => {
+    expect(heS.saveError).not.toContain('http(s)');
+    expect(heS.saveError).toContain('https://');
+    expect(heS.saveError).toContain('שום דבר לא השתנה');
+  });
+});

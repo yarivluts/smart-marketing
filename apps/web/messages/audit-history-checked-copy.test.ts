@@ -15,7 +15,10 @@ describe('the audit log status says the history was checked, not that a chain wa
   it('uses everyday words in Hebrew and keeps every placeholder', () => {
     for (const key of KEYS) {
       expect(he.AuditLog[key], key).not.toMatch(/שרשרת|השרשרת|מתפצל|אומתה/);
-      expect(he.AuditLog[key].match(/\{[^}]*\}/g) ?? [], key).toEqual(en.AuditLog[key].match(/\{[^}]*\}/g) ?? []);
+      // A plural block carries its own inner braces, so compare the placeholder names only.
+      expect(he.AuditLog[key].match(/\{[a-z]\w*/g)?.filter((p) => p !== '{one' && p !== '{two' && p !== '{other') ?? [], key).toEqual(
+        en.AuditLog[key].match(/\{[a-z]\w*/g)?.filter((p) => p !== '{one' && p !== '{other') ?? [],
+      );
     }
   });
 });
