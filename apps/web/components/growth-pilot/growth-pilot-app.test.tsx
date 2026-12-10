@@ -964,6 +964,18 @@ describe('GrowthPilotApp', () => {
       expect(heMessages.GrowthPilot.waiting.rejectedTurnOnDone).toBeTruthy();
     });
 
+    it('rejecting the ads card points to "Suggestions for changes", not "Something else to grow"', async () => {
+      const ADS_CARD: GrowthProposalView = { ...PROPOSAL, id: 'ad9', kind: 'ads', briefId: 'b1', previewImageIds: [], draft: { kind: 'service', name: 'Pro plan', description: '', audience: '', reason: '' } };
+      stubFetch({ body: page({ proposals: [], targets: [TARGET] }) });
+      renderWithIntl(<GrowthPilotApp orgId="o" projectId="p" initial={page({ proposals: [ADS_CARD], targets: [TARGET] })} />, { locale: 'en' });
+      fireEvent.click(screen.getByTestId('growth-pilot-reject'));
+      const notice = await screen.findByTestId('growth-pilot-rejected-notice');
+      expect(notice).toHaveTextContent('Nothing was published and no money was spent.');
+      expect(notice).toHaveTextContent('Suggestions for changes');
+      expect(notice).not.toHaveTextContent('Something else to grow');
+      expect(heMessages.GrowthPilot.waiting.rejectedPartDone).toBeTruthy();
+    });
+
     it('rejecting the publish card says the ads were not sent, not "want something else"', async () => {
       stubFetch({ body: page({ proposals: [], targets: [TARGET] }) });
       renderWithIntl(<GrowthPilotApp orgId="o" projectId="p" initial={page({ proposals: [PUBLISH], targets: [TARGET] })} />, { locale: 'en' });
