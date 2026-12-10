@@ -103,7 +103,7 @@ function EvidenceCharts({ sources }: { sources: AdStudioPlanSources }): React.Re
         icon={BarChart3}
         footer={
           results.status === 'ok'
-            ? t('plan.totals', { visitors: number.format(results.totals.visitors), conversions: number.format(results.totals.conversions), rate: rate(results.totals.conversionRate) })
+            ? t('plan.totals', { visitors: results.totals.visitors, conversions: results.totals.conversions, rate: rate(results.totals.conversionRate) })
             : undefined
         }
       >
@@ -116,7 +116,7 @@ function EvidenceCharts({ sources }: { sources: AdStudioPlanSources }): React.Re
               key: row.key,
               label: shortUrl(row.key),
               value: row.visitors,
-              sublabel: t('plan.pageSublabel', { conversions: number.format(row.conversions), rate: rate(row.conversionRate) }),
+              sublabel: t('plan.pageSublabel', { conversions: row.conversions, rate: rate(row.conversionRate) }),
             }))}
           />
         ) : null}
@@ -137,7 +137,7 @@ function EvidenceCharts({ sources }: { sources: AdStudioPlanSources }): React.Re
                 key: row.key,
                 label: row.key,
                 value: row.conversionRate ?? 0,
-                sublabel: t('plan.campaignRateSublabel', { visitors: number.format(row.visitors), conversions: number.format(row.conversions) }),
+                sublabel: t('plan.campaignRateSublabel', { visitors: row.visitors, conversions: row.conversions }),
               }))}
           />
         ) : null}
