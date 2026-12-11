@@ -21,11 +21,23 @@ export function CountryPicker({ value, onChange, label }: { value: string[]; onC
     }
   }, [locale]);
   const name = (code: string) => names?.of(code) ?? code;
+  const [other, setOther] = React.useState('');
+  const [invalid, setInvalid] = React.useState(false);
   const add = (code: string) => {
     const upper = code.trim().toUpperCase();
     if (ISO.test(upper) && !value.includes(upper)) onChange([...value, upper]);
   };
-  const [other, setOther] = React.useState('');
+  /** Two letters are a whole code, so add it right away; Enter only has to explain a code that cannot work. */
+  const typeOther = (text: string) => {
+    const upper = text.trim().toUpperCase();
+    setInvalid(false);
+    if (ISO.test(upper)) {
+      add(upper);
+      setOther('');
+    } else {
+      setOther(text);
+    }
+  };
 
   return (
     <div className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
@@ -56,21 +68,27 @@ export function CountryPicker({ value, onChange, label }: { value: string[]; onC
         </select>
         <input
           value={other}
-          onChange={(event) => setOther(event.target.value)}
+          onChange={(event) => typeOther(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Enter') {
               event.preventDefault();
-              add(other);
-              setOther('');
+              if (other.trim()) setInvalid(true);
             }
           }}
+          aria-invalid={invalid || undefined}
+          aria-describedby={invalid ? 'ad-studio-country-code-error' : undefined}
           maxLength={2}
           dir="ltr"
           placeholder={t('otherCountry')}
           aria-label={t('otherCountry')}
-          className="h-9 w-24 rounded-lg border border-input bg-background px-2 text-sm uppercase text-foreground"
+          className="h-9 w-44 rounded-lg border border-input bg-background px-2 text-sm uppercase text-foreground"
         />
       </div>
+      {invalid ? (
+        <p id="ad-studio-country-code-error" role="alert" className="text-xs font-normal text-destructive">
+          {t('otherCountryInvalid')}
+        </p>
+      ) : null}
     </div>
   );
 }
