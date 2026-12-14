@@ -245,7 +245,7 @@ export default async function ProjectLayout({
   // shortcut of their own.
   const pageShortcuts = buildOmniSearchPageShortcuts([
     ...(canUseAi ? [adStudioItem] : []),
-    // The sidebar already links /funnel as "Customer journey & goals"; keep the plain-language name searchable.
+    // The sidebar already links /funnel as "Customer path & goals"; keep the plain-language name searchable.
     ...(canViewCockpit ? [{ href: `${base}/funnel`, label: t('projectFunnelLink'), icon: 'Filter' as const }] : []),
     connectionsItem,
     ...orgItems,

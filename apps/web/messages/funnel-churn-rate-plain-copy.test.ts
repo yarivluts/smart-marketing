@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import en from './en.json';
 import he from './he.json';
 
-describe('Customer journey page cancellation-rate note', () => {
+describe('Customer path page cancellation-rate note', () => {
   it('says "canceled" instead of the word churn (English)', () => {
     expect(en.FunnelGoals.kpiChurnRate).not.toMatch(/churn/i);
     expect(en.FunnelGoals.kpiChurnRate).toMatch(/canceled/);

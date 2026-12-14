@@ -110,7 +110,7 @@
     "resourcesHint": "Shared logins, templates and the people list your organization already set up. Nothing to do here to get started.",
     "libraryHint": "Shared logins, templates and people for your whole organization, not just this project. Nothing to do here to get started.",
     "adsAndPerformance": "Ads & results",
-    "funnelAndGoals": "Customer journey & goals",
+    "funnelAndGoals": "Customer path & goals",
     "aiCopilotAndAutomation": "AI helper",
     "settings": "Settings",
     "dataSection": "Data",
@@ -181,7 +181,7 @@
         "description": "See how your ads are doing and change their daily budget"
       },
       "funnel": {
-        "title": "Customer journey",
+        "title": "Customer path",
         "description": "See where people drop off between the first visit and buying"
       },
       "goals": {
@@ -3795,8 +3795,8 @@
   },
   "FunnelGoals": {
     "noData": "No data",
-    "metaTitle": "Customer journey & goals",
-    "cockpitTitle": "Customer journey, goals & returning customers",
+    "metaTitle": "Customer path & goals",
+    "cockpitTitle": "Customer path, goals & returning customers",
     "cockpitDescription": "See the steps people take before buying, whether you are on track for your goals, and how many customers stay.",
     "tabFunnel": "Customer path",
     "tabGoals": "Goals & progress",
