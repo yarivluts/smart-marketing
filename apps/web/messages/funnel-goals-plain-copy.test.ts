@@ -20,7 +20,7 @@ const KEYS = [
   'conversionSeries',
 ] as const;
 
-describe('Customer journey & goals page headings use plain words', () => {
+describe('Customer path & goals page headings use plain words', () => {
   it('has no marketing jargon in the headings and column names (English)', () => {
     for (const key of KEYS) {
       expect(en.FunnelGoals[key], key).not.toMatch(

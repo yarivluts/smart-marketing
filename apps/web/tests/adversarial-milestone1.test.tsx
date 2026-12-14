@@ -118,7 +118,7 @@ describe('Adversarial & Edge-Case Stress Harness: Milestone 1 (App Shell & Navig
       await user.type(input, 'drop off');
       options = screen.getAllByRole('option');
       expect(options).toHaveLength(1);
-      expect(options[0]).toHaveTextContent('Customer journey');
+      expect(options[0]).toHaveTextContent('Customer path');
     });
 
     it('2.2 shows zero-state message when search yields no matches and resets selection on query change', async () => {
