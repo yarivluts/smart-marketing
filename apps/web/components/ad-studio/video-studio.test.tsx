@@ -74,7 +74,7 @@ describe('VideoStudio', () => {
     renderStudio({ initialClips: [clip('c1', 'a', 1, 'ready', fp(0))], videoSecondsLeft: 20 });
     expect(screen.getByTestId('ad-studio-video-progress')).toHaveTextContent('1 of 2 scenes made');
     expect(screen.getByRole('button', { name: 'Make all scenes (8s)' })).toBeEnabled();
-    expect(screen.getByTestId('ad-studio-render-all-cost')).toHaveTextContent('Uses 8s of the 20s of video left today.');
+    expect(screen.getByTestId('ad-studio-render-all-cost')).toHaveTextContent('Uses 8 seconds of the 20 seconds of video left today.');
     const scene1 = within(screen.getByTestId('ad-studio-video-scene-1'));
     expect(scene1.getByTestId('ad-studio-clip-player')).toHaveAttribute('src', `${BASE}/clips/c1/media#t=0.1`);
     expect(scene1.getByTestId('ad-studio-scene-video-state')).toHaveTextContent('Ready');
@@ -85,7 +85,7 @@ describe('VideoStudio', () => {
   it('refuses render-all over the daily limit and says why', () => {
     renderStudio({ videoSecondsLeft: 6 });
     expect(screen.getByRole('button', { name: 'Make all scenes (13s)' })).toBeDisabled();
-    expect(screen.getByTestId('ad-studio-render-all-cost')).toHaveTextContent('Needs 13s of video, but only 6s are left today.');
+    expect(screen.getByTestId('ad-studio-render-all-cost')).toHaveTextContent('Needs 13 seconds of video, but only 6 seconds are left today.');
     expect(within(screen.getByTestId('ad-studio-video-scene-2')).getByRole('button', { name: 'Make (8s)' })).toBeDisabled();
   });
 
@@ -236,7 +236,7 @@ describe('VideoStudio', () => {
     // Editing instructions recalculates prospective cost (13s > 10s left): confirm & run disables, Save only remains enabled.
     fireEvent.change(screen.getByTestId('ad-studio-video-instructions-input'), { target: { value: 'Israeli characters in Tel Aviv' } });
     expect(screen.getByTestId('ad-studio-video-instructions-status')).toHaveTextContent(enMessages.AdStudio.video.instructionsUnsavedBadge);
-    expect(screen.getByTestId('ad-studio-video-instructions-hint')).toHaveTextContent('Needs 13s of video across 2 scenes, but only 10s are left today.');
+    expect(screen.getByTestId('ad-studio-video-instructions-hint')).toHaveTextContent('Needs 13 seconds of video across 2 scenes, but only 10 seconds are left today.');
     expect(screen.getByTestId('ad-studio-video-instructions-run')).toBeDisabled();
     expect(screen.getByTestId('ad-studio-video-instructions-save')).toBeEnabled();
     alreadySaved.unmount();
