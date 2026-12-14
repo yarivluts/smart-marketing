@@ -58,7 +58,7 @@ describe('SetCredentialSecretForm', () => {
     fireEvent.change(screen.getByLabelText('Secret'), { target: { value: 'sk_live_abc123' } });
     fireEvent.click(screen.getByRole('button', { name: 'Set secret' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't save that secret. Please try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent("We could not save the secret, so nothing was changed. Please try again.");
     expect(refresh).not.toHaveBeenCalled();
   });
 
@@ -89,7 +89,7 @@ describe('SetCredentialSecretForm', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Rotate key' }));
 
-    expect(await screen.findByText("Couldn't rotate this secret's key. Please try again.")).toBeInTheDocument();
+    expect(await screen.findByText("We could not change this secret's key, so nothing was changed. Please try again.")).toBeInTheDocument();
     expect(refresh).not.toHaveBeenCalled();
   });
 
@@ -124,7 +124,7 @@ describe('SetCredentialSecretForm', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear secret' }));
 
-    expect(await screen.findByText("Couldn't clear this secret. Please try again.")).toBeInTheDocument();
+    expect(await screen.findByText("We could not clear the secret, so it is still saved. Please try again.")).toBeInTheDocument();
     expect(refresh).not.toHaveBeenCalled();
   });
 
