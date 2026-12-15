@@ -42,6 +42,35 @@ afterEach(() => {
 });
 
 describe('PublishPanel', () => {
+
+  it('says the planned audience in the singular for one saved audience and one interest', () => {
+    const ref = (id: string) => ({ id, name: id, sizeLower: null, sizeUpper: null });
+    const targeting = (audiences: number, interests: number) => ({
+      countries: ['IL'],
+      ageMin: 25,
+      ageMax: 65,
+      genders: [] as ('male' | 'female')[],
+      customAudiences: Array.from({ length: audiences }, (_, i) => ref(`a${i}`)),
+      interests: Array.from({ length: interests }, (_, i) => ref(`i${i}`)),
+    });
+    const one = renderPanel({ metaTargeting: targeting(1, 1) });
+    const oneText = screen.getByTestId('ad-studio-publish-audience').textContent ?? '';
+    expect(oneText).toContain('1 saved audience,');
+    expect(oneText).toContain('1 interest -');
+    expect(oneText).not.toContain('1 interests');
+    one.unmount();
+    const many = renderPanel({ metaTargeting: targeting(3, 2) });
+    expect(screen.getByTestId('ad-studio-publish-audience').textContent).toContain(
+      '3 saved audiences, 2 interests',
+    );
+    many.unmount();
+    const he = renderPanel({ metaTargeting: targeting(1, 2) }, 'he');
+    const heText = screen.getByTestId('ad-studio-publish-audience').textContent ?? '';
+    // one and two are spelled out in words, never a bare digit before a plural noun
+    expect(heText).not.toMatch(/(^|\s)[12]\s/u);
+    expect(heText).toContain('25-65');
+    he.unmount();
+  });
   it('publishes the search ad to Google Search: it switches to Google Ads, hides the feed copy and previews a results listing', async () => {
     const ad = {
       id: 'e9',

@@ -5005,7 +5005,7 @@
       "searchGoogleOnly": "A search ad runs on Google Search - choose Google Ads.",
       "searchNote": "Creates a paused Google Search ad (Google Search only, no Display) in the country and language its keywords were researched in, with the ad text, the keywords and the words you never want it to show for. The most you pay per click starts from what Google says it typically costs to show first for those keywords.",
       "kindSearch": "Search ad",
-      "audiencePlanned": "Audience from the plan: ages {ages}, {genders}, {audiences} audiences, {interests} interests - in the countries below.",
+      "audiencePlanned": "Audience from the plan: ages {ages}, {genders}, {audiences, plural, one {# saved audience} other {# saved audiences}}, {interests, plural, one {# interest} other {# interests}} - in the countries below.",
       "audienceBroad": "No audience planned: every adult in the countries below. Plan one in the Plan step.",
       "addCountry": "Add a country",
       "otherCountry": "Other country: 2-letter code, e.g. NZ",
