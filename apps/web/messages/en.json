@@ -6623,6 +6623,7 @@
     },
     "activity": {
       "failedNote": "Nothing was turned on and no money was spent. Try again from this page.",
+      "liveChangeFailedNote": "Nothing was changed - your live ads keep running as they were. Try again from this page.",
       "title": "What the pilot did",
       "empty": "Nothing yet. Every step the pilot takes - reading your site, suggesting what to grow, writing ads - will be listed here, and so will what you approve.",
       "kind": {
