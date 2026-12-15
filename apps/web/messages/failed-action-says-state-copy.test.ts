@@ -9,14 +9,21 @@ const CASES = [
   ['IngestHealth', 'dismissError'],
   ['IngestHealth', 'reexportError'],
   ['IngestHealth', 'orchestrationTriggerError'],
+  ['PushNotifications.status', 'failedToast'],
+  ['PushNotifications.preferences', 'failed'],
+  ['PushNotifications.devices', 'removeFailed'],
 ] as const;
 
-type Bundle = Record<string, Record<string, string>>;
+function lookup(bundle: unknown, ns: string, key: string): string {
+  let node = bundle as Record<string, unknown>;
+  for (const part of ns.split('.')) node = node[part] as Record<string, unknown>;
+  return node[key] as string;
+}
 
 describe('failed actions say what state things were left in', () => {
   it('English says nothing changed / is as it was, and still offers a retry', () => {
     for (const [ns, key] of CASES) {
-      const text = (en as unknown as Bundle)[ns][key];
+      const text = lookup(en, ns, key);
       expect(text, `${ns}.${key}`).toMatch(
         /nothing was (changed|sent)|as it was|still (waiting|listed)/i,
       );
@@ -26,7 +33,7 @@ describe('failed actions say what state things were left in', () => {
 
   it('Hebrew says the same in Hebrew only, and still offers a retry', () => {
     for (const [ns, key] of CASES) {
-      const text = (he as unknown as Bundle)[ns][key];
+      const text = lookup(he, ns, key);
       expect(text, `${ns}.${key}`).toMatch(/[֐-׿]/);
       expect(text, `${ns}.${key}`).not.toMatch(/[A-Za-z]/);
       expect(text, `${ns}.${key}`).toMatch(/השתנה|נשלח|כפי שהייתה|עדיין/);
