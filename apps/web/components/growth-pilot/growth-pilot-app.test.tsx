@@ -526,6 +526,16 @@ describe('GrowthPilotApp', () => {
     expect(log).not.toHaveTextContent(/target/i);
   });
 
+  it('tells the person a failed step turned nothing on and cost nothing, but not for live changes', () => {
+    const activity: GrowthActivityView[] = [
+      { id: 'f1', kind: 'analysis_failed', byPilot: true, subject: null, count: null, targetId: null, detail: null, on: '2026-10-13T10:00:00Z' },
+      { id: 'f2', kind: 'budget_change_failed', byPilot: true, subject: 'Accountants', count: null, targetId: null, detail: null, on: '2026-10-13T11:00:00Z' },
+    ];
+    renderWithIntl(<GrowthPilotApp orgId="o" projectId="p" initial={page({ activity })} />, { locale: 'en' });
+    const log = screen.getByTestId('growth-pilot-activity');
+    expect(within(log).getAllByText('Nothing was turned on and no money was spent. Try again from this page.')).toHaveLength(1);
+  });
+
   it('says what the empty activity log will fill with', () => {
     renderWithIntl(<GrowthPilotApp orgId="o" projectId="p" initial={page({ activity: [] })} />, { locale: 'en' });
     const section = screen.getByRole('region', { name: 'What the pilot did' });
