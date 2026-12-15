@@ -55,7 +55,7 @@ describe('DismissQuarantinedRecordButton', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't discard this record. Please try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't discard this record, so it is still listed. Please try again.");
     expect(refresh).not.toHaveBeenCalled();
   });
 
