@@ -92,7 +92,7 @@ describe('EditTvPairingSettingsForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not save these settings. Please try again.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('The settings were not saved - the TV still uses the previous ones. Please try again.');
     expect(refresh).not.toHaveBeenCalled();
     expect(screen.getByLabelText('TV label')).toBeInTheDocument();
   });
