@@ -83,11 +83,11 @@ describe('CreateSegmentForm', () => {
     fireEvent.change(screen.getByLabelText('Value'), { target: { value: 'pro' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create group' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not create the group. Nothing was created. Check your internet connection and try again.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not create the group. Nothing was created. Please try again in a minute.');
     expect(refresh).not.toHaveBeenCalled();
   });
 
-  it('shows the same message and does not refresh when the connection drops', async () => {
+  it('shows the internet-check message and does not refresh when the connection drops', async () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
     renderForm();
 

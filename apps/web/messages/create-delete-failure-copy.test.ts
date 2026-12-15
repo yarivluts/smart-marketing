@@ -6,13 +6,16 @@ type Copy = Record<string, Record<string, string>>;
 
 describe('Dashboard, goal and group create/delete failures', () => {
   it.each([
-    ['en', en, /Nothing was created/, /Nothing was deleted/, /internet connection/],
-    ['he', he, /שום דבר לא נוצר/, /שום דבר לא נמחק/, /חיבור לאינטרנט/],
-  ])('%s: say nothing changed and what to check', (_l, m, created, deleted, next) => {
+    ['en', en, /Nothing was created/, /Nothing was deleted/, /internet connection/, /try again in a minute/],
+    ['he', he, /שום דבר לא נוצר/, /שום דבר לא נמחק/, /חיבור לאינטרנט/, /נסו שוב בעוד דקה/],
+  ])('%s: say nothing changed and what to check', (_l, m, created, deleted, next, retry) => {
     const c = m as unknown as Copy;
     for (const ns of ['Boards', 'Goals', 'Segments']) {
       expect(c[ns].createError).toMatch(created);
-      expect(c[ns].createError).toMatch(next);
+      expect(c[ns].createError).toMatch(retry);
+      expect(c[ns].createError).not.toMatch(next);
+      expect(c[ns].createNetworkError).toMatch(created);
+      expect(c[ns].createNetworkError).toMatch(next);
       expect(c[ns].deleteError).toMatch(deleted);
       expect(c[ns].deleteError).toMatch(next);
     }

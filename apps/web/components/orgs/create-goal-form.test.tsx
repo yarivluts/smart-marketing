@@ -102,11 +102,11 @@ describe('CreateGoalForm', () => {
     fireEvent.change(screen.getByLabelText('Deadline'), { target: { value: '2026-09-30' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create goal' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not create the goal. Nothing was created. Check your internet connection and try again.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not create the goal. Nothing was created. Please try again in a minute.');
     expect(push).not.toHaveBeenCalled();
   });
 
-  it('shows the same message and does not navigate when the connection drops', async () => {
+  it('shows the internet-check message and does not navigate when the connection drops', async () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
     renderForm();
 
