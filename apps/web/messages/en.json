@@ -7409,7 +7409,7 @@
       "deniedHelp": "Notifications are blocked for this site. To allow them again, open the browser's site settings (the lock icon next to the address), set Notifications to Allow, and reload the page.",
       "enabledToast": "Notifications are on for this device.",
       "disabledToast": "Notifications are off for this device.",
-      "failedToast": "Notifications could not be changed. Try again."
+      "failedToast": "We could not change the notifications, so nothing was changed. Try again."
     },
     "install": {
       "title": "Install the app",
@@ -7444,7 +7444,7 @@
         }
       },
       "saved": "Saved.",
-      "failed": "Your choice could not be saved. Try again."
+      "failed": "We could not save your choice, so nothing was changed. Try again."
     },
     "devices": {
       "title": "Your devices",
@@ -7457,7 +7457,7 @@
       "remove": "Remove",
       "removeLabel": "Remove {device}",
       "removed": "The device was removed.",
-      "removeFailed": "The device could not be removed. Try again."
+      "removeFailed": "We could not remove the device, so it is still listed. Try again."
     },
     "test": {
       "button": "Send a test notification",
