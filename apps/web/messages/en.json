@@ -1085,6 +1085,8 @@
     "suggestSamplePayloadLabel": "Sample data to propose mappings from (JSON)",
     "runSuggest": "Suggest",
     "suggestError": "We could not get suggestions. Check your internet connection and try again.",
+    "suggestBadSample": "The sample is not valid JSON, so there is nothing to suggest from yet. Paste the data exactly as it was sent (it starts with a curly or square bracket) and try again.",
+    "suggestServerError": "We could not get suggestions just now, and nothing was changed. Try again in a minute, or add the rules by hand below.",
     "noSuggestions": "No confident suggestions for this sample — add rules by hand below.",
     "suggestionsHeading": "{count, plural, one {# suggestion} other {# suggestions}}",
     "applyAllSuggestions": "Apply all",
