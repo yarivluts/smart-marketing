@@ -2895,7 +2895,7 @@
     "crmSyncNoInstalls": "To send this list to your customer-management tool (CRM), first add a plugin for it on the Plugins page.",
     "crmSyncInstallLabel": "CRM sync destination",
     "crmSyncButton": "Sync to CRM",
-    "crmSyncError": "We could not sync this group. Check your internet connection and try again.",
+    "crmSyncError": "We could not sync this group, so nothing was sent to your CRM. Please try again; if it keeps failing, check the plugin on the Plugins page.",
     "crmSyncLastRunSucceeded": "Last synced {count, plural, one {# record} other {# records}}",
     "crmSyncLastRunFailed": "Last sync failed",
     "crmSyncLastRunRunning": "Sync in progress…",
