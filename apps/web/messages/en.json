@@ -2891,6 +2891,7 @@
     "runSuggestSegments": "Suggest",
     "suggestSegmentsClose": "Close",
     "suggestSegmentsError": "We could not get suggestions. Check your internet connection and try again.",
+    "suggestSegmentsServerError": "We could not get suggestions right now, and nothing was changed. Try again in a minute, or set up the group by hand.",
     "noSegmentSuggestions": "No confident suggestions for this type of record yet.",
     "segmentSuggestionSummary": "{name} ({confidence}% match)",
     "useSuggestionButton": "Use this",

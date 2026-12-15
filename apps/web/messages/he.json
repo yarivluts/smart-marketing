@@ -2891,6 +2891,7 @@
     "runSuggestSegments": "הצע",
     "suggestSegmentsClose": "סגרו",
     "suggestSegmentsError": "לא הצלחנו לקבל הצעות. בדקו את חיבור האינטרנט ונסו שוב.",
+    "suggestSegmentsServerError": "לא הצלחנו להביא הצעות כרגע, ושום דבר לא השתנה. נסו שוב בעוד דקה, או הגדירו את הקבוצה ידנית.",
     "noSegmentSuggestions": "אין הצעות מהימנות לסוג רשומה זה כרגע.",
     "segmentSuggestionSummary": "{name} (התאמה של {confidence}%)",
     "useSuggestionButton": "השתמשו בזה",
