@@ -64,7 +64,9 @@ export function SuggestFieldMappingsPanel({ orgId, projectId, kind, schemaName, 
         body: JSON.stringify({ kind, schemaName, samplePayload }),
       });
       if (!response.ok) {
-        setError(t('suggestError'));
+        // A sample that is not valid JSON is the person's to fix; blaming the internet would send them the wrong way.
+        const failure = (await response.json().catch(() => ({}))) as { error?: string };
+        setError(t(failure.error === 'invalid_sample_payload' ? 'suggestBadSample' : 'suggestServerError'));
         return;
       }
       const body = (await response.json()) as SuggestResponseBody;
