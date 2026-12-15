@@ -63,7 +63,7 @@ describe('OnboardingSourceContinueButton', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('We could not save this step. Check your internet connection and try again - your earlier steps are kept.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('We could not save this step, so nothing was changed - your earlier steps are kept. Try again in a minute, and check your internet connection if it keeps failing.');
     expect(refresh).not.toHaveBeenCalled();
   });
   /**

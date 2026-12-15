@@ -7,7 +7,9 @@ describe('Onboarding plain copy', () => {
     expect(en.Onboarding.genericError).not.toMatch(/something went wrong/i);
     expect(en.Onboarding.genericError).toMatch(/internet connection/i);
     expect(en.Onboarding.genericError).toMatch(/earlier steps are kept/i);
+    expect(en.Onboarding.genericError).toMatch(/nothing was changed/i);
     expect(he.Onboarding.genericError).toContain('השלבים הקודמים נשמרו');
+    expect(he.Onboarding.genericError).toContain('שום דבר לא השתנה');
   });
 
   it('does not use the words "plugin registry" or "manifest" in the data-source step', () => {
