@@ -40,7 +40,7 @@ describe('CompleteOnboardingButton', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('We could not save this step. Check your internet connection and try again - your earlier steps are kept.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('We could not save this step, so nothing was changed - your earlier steps are kept. Try again in a minute, and check your internet connection if it keeps failing.');
     expect(refresh).not.toHaveBeenCalled();
   });
 
@@ -50,7 +50,7 @@ describe('CompleteOnboardingButton', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Check your internet connection');
+    expect(await screen.findByRole('alert')).toHaveTextContent('check your internet connection');
     expect(screen.getByRole('button', { name: 'Finish' })).toBeEnabled();
     expect(refresh).not.toHaveBeenCalled();
   });
