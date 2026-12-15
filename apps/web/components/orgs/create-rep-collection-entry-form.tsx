@@ -85,7 +85,7 @@ export function CreateRepCollectionEntryForm({ orgId, projectId, people, signal 
       // which now excludes the just-linked charge) — no separate unmount signal needed.
       router.refresh();
     } catch {
-      setError(t('createError'));
+      setError(t('createNetworkError'));
     } finally {
       setSubmitting(false);
     }

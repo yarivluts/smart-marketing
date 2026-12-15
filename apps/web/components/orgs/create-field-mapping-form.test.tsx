@@ -124,6 +124,19 @@ describe('CreateFieldMappingForm', () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
+  it('says to try again in a minute, not to check the internet, when the server fails', async () => {
+    vi.mocked(fetch).mockResolvedValue({ ok: false, json: async () => ({ error: 'boom' }) } as Response);
+    renderForm();
+
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'X' } });
+    fireEvent.change(screen.getByLabelText('Where the data goes'), { target: { value: 'order_completed' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create mapping' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Nothing was created. Please try again in a minute.');
+    expect(alert).not.toHaveTextContent('internet');
+  });
+
   it('merges an applied suggestion into the rule editor without clobbering an existing rule for a different field', async () => {
     vi.mocked(fetch).mockImplementation(async (input) => {
       if (String(input).endsWith('/field-mappings/suggest')) {
