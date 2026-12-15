@@ -66,7 +66,7 @@ describe('SegmentCrmSyncControls', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Sync to CRM' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('We could not sync this group. Check your internet connection and try again.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('We could not sync this group, so nothing was sent to your CRM. Please try again; if it keeps failing, check the plugin on the Plugins page.');
     expect(refresh).not.toHaveBeenCalled();
   });
 
@@ -92,7 +92,7 @@ describe('SegmentCrmSyncControls', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Sync to CRM' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('We could not sync this group. Check your internet connection and try again.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('We could not sync this group, so nothing was sent to your CRM. Please try again; if it keeps failing, check the plugin on the Plugins page.');
     expect(screen.getByRole('button', { name: 'Sync to CRM' })).toBeEnabled();
     expect(refresh).not.toHaveBeenCalled();
   });
