@@ -719,6 +719,7 @@ Template for each entry:
 
 ## UX hourly
 
+- 2026-12-15 - (f) Create dashboard / goal / customer-group failure lines re-read. A server failure said "Check your internet connection"; now says nothing was created and to try again in a minute, and only a dropped connection mentions the internet (en + he) with tests. PR #PRNUM. Next candidates: (1) a proper "propose turning on again" action after rejecting the turn-on card (needs API); (2) rejected target has no way back; (3) same server-vs-internet split for the win-rule, field-mapping and collection-log create forms.
 - 2026-12-15 - (f) Customer-group suggestion failure re-read. When the server failed it still said "check your internet connection"; now says nothing was changed, to try again in a minute or set up the group by hand (en + he) with a test; the dropped-connection message is unchanged. PR #1676. Next candidates: (1) a proper "propose turning on again" action after rejecting the turn-on card (needs API); (2) rejected target has no way back; (3) create-organization/project failure lines.
 
 - 2026-12-15 - (e) Setup (onboarding) save failure re-read. Failed setup steps said only "check your internet connection"; now says nothing was changed, earlier steps are kept, try again in a minute (en + he) with test updates. PR #1675. Next candidates: (1) a proper "propose turning on again" action after rejecting the turn-on card (needs API); (2) rejected target has no way back; (3) create-organization/project failure lines.
