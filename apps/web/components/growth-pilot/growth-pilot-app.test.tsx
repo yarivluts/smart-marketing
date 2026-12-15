@@ -534,6 +534,7 @@ describe('GrowthPilotApp', () => {
     renderWithIntl(<GrowthPilotApp orgId="o" projectId="p" initial={page({ activity })} />, { locale: 'en' });
     const log = screen.getByTestId('growth-pilot-activity');
     expect(within(log).getAllByText('Nothing was turned on and no money was spent. Try again from this page.')).toHaveLength(1);
+    expect(within(log).getAllByText('Nothing was changed - your live ads keep running as they were. Try again from this page.')).toHaveLength(1);
   });
 
   it('says what the empty activity log will fill with', () => {
