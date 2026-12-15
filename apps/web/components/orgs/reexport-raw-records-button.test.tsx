@@ -58,6 +58,6 @@ describe('ReexportRawRecordsButton', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Send past records to your reports again' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("Could not send the past records to your reports. Please try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent("Could not send the past records to your reports, so nothing was sent. Please try again.");
   });
 });

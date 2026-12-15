@@ -42,7 +42,7 @@ describe('TriggerOrchestrationRunButton', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Refresh now' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't refresh your reports. Please try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't refresh your reports, so nothing was changed. Please try again.");
     expect(refresh).not.toHaveBeenCalled();
   });
 
