@@ -33,11 +33,11 @@ export function MetaLookalikeAudienceControls({ orgId, projectId, installId, has
   const [country, setCountry] = useState('');
   const [ratioPercent, setRatioPercent] = useState(DEFAULT_RATIO_PERCENT);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'server' | 'network' | null>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    setError(false);
+    setError(null);
     setSubmitting(true);
     try {
       const response = await fetch(`/api/orgs/${orgId}/projects/${projectId}/plugins/${installId}/lookalike-audiences`, {
@@ -46,7 +46,7 @@ export function MetaLookalikeAudienceControls({ orgId, projectId, installId, has
         body: JSON.stringify({ name, country: country.toUpperCase(), ratio: ratioPercent / 100 }),
       });
       if (!response.ok) {
-        setError(true);
+        setError('server');
         return;
       }
       setName('');
@@ -55,7 +55,7 @@ export function MetaLookalikeAudienceControls({ orgId, projectId, installId, has
       router.refresh();
     } catch {
       // A dropped connection rejects fetch; without this the button did nothing and said nothing.
-      setError(true);
+      setError('network');
     } finally {
       setSubmitting(false);
     }
@@ -118,7 +118,7 @@ export function MetaLookalikeAudienceControls({ orgId, projectId, installId, has
       ) : null}
       {error ? (
         <p role="alert" className="text-xs text-destructive">
-          {t('lookalikeCreateError')}
+          {t(error === 'network' ? 'lookalikeCreateError' : 'lookalikeCreateServerError')}
         </p>
       ) : null}
 

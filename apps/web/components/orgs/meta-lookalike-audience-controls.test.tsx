@@ -68,7 +68,8 @@ describe('MetaLookalikeAudienceControls', () => {
     fireEvent.change(screen.getByLabelText('Country code'), { target: { value: 'US' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create audience like my customers' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('The audience was not created. Check your internet connection and try again.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('The audience was not created. Check the name and country code, then try again in a minute.');
+    expect(screen.getByRole('alert')).not.toHaveTextContent('internet');
     expect(refresh).not.toHaveBeenCalled();
   });
 

@@ -2505,6 +2505,7 @@
     "lookalikeRatioLabel": "עד כמה דומים (%)",
     "lookalikeRatioHint": "מ-1 עד 20. מספר קטן קרוב יותר ללקוחות שלכם אבל מגיע לפחות אנשים. 5 היא התחלה טובה.",
     "lookalikeCreateButton": "יצירת קהל דומה ללקוחות שלי",
+    "lookalikeCreateServerError": "הקהל לא נוצר. בדקו את השם וקוד המדינה ונסו שוב בעוד דקה.",
     "lookalikeCreateError": "הקהל לא נוצר. בדקו את החיבור לאינטרנט ונסו שוב.",
     "lookalikeListHeading": "קהלים שכבר נוצרו",
     "lookalikeListEmpty": "טרם נוצרו קהלים.",
