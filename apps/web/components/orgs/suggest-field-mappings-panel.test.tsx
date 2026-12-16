@@ -114,14 +114,29 @@ describe('SuggestFieldMappingsPanel', () => {
   });
 
   it('shows an inline error when the request fails', async () => {
-    vi.mocked(fetch).mockResolvedValue({ ok: false } as Response);
+    vi.mocked(fetch).mockResolvedValue({ ok: false, json: async () => ({}) } as Response);
     renderPanel();
 
     fireEvent.click(screen.getByRole('button', { name: 'Suggest mappings' }));
     fireEvent.change(screen.getByLabelText('Sample data to propose mappings from (JSON)'), { target: { value: '{}' } });
     fireEvent.click(screen.getByRole('button', { name: 'Suggest' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('We could not get suggestions. Check your internet connection and try again.');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('We could not get suggestions just now, and nothing was changed.');
+    expect(alert).not.toHaveTextContent('internet');
+  });
+
+  it('tells the person when the pasted sample is not valid JSON', async () => {
+    vi.mocked(fetch).mockResolvedValue({ ok: false, json: async () => ({ error: 'invalid_sample_payload' }) } as Response);
+    renderPanel();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Suggest mappings' }));
+    fireEvent.change(screen.getByLabelText('Sample data to propose mappings from (JSON)'), { target: { value: 'oops' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Suggest' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('The sample is not valid JSON');
+    expect(alert).not.toHaveTextContent('internet');
   });
 
   it('says so and can be retried when the connection drops', async () => {

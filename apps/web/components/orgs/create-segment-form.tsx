@@ -86,8 +86,8 @@ export function CreateSegmentForm({ orgId, projectId, entitySchemaNames, eventSc
       setEventConditions([]);
       router.refresh();
     } catch {
-      // A dropped connection throws before any response; show the same message.
-      setError(t('createError'));
+      // A dropped connection throws before any response; say so, so the person checks their internet.
+      setError(t('createNetworkError'));
     } finally {
       setSubmitting(false);
     }

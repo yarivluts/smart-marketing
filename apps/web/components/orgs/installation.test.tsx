@@ -191,7 +191,7 @@ describe('InstallationCheck', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Check now' }));
     await waitFor(() =>
-      expect(screen.getByRole('alert')).toHaveTextContent("Couldn't run the check"),
+      expect(screen.getByRole('alert')).toHaveTextContent('The check did not run, so nothing was changed on your site'),
     );
   });
 });

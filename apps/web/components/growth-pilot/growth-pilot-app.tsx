@@ -723,6 +723,12 @@ function TargetAdsLine({ target }: { target: GrowthTargetView }): React.ReactEle
   );
 }
 
+/** Failures that happen before anything is live: the person is told nothing was turned on and nothing was spent. */
+const PRE_LAUNCH_FAILURES = new Set<string>(['analysis_failed', 'revision_failed', 'ads_failed', 'landing_failed', 'audience_failed', 'publish_failed']);
+
+/** Failures of a change to ads that are already live: the person is told the ads were left as they were. */
+const LIVE_CHANGE_FAILURES = new Set<string>(['budget_change_failed', 'audience_apply_failed']);
+
 /** The feed of what the pilot and the person did; a line about a target links to the target's details when `linkOf` gives one. */
 export function ActivityFeed({ activity, title, linkOf }: { activity: GrowthActivityView[]; title?: string; linkOf?: (row: GrowthActivityView) => string | null }): React.ReactElement {
   const t = useTranslations('GrowthPilot.activity');
@@ -751,6 +757,8 @@ export function ActivityFeed({ activity, title, linkOf }: { activity: GrowthActi
                   ) : (
                     <span dir="auto">{words}</span>
                   )}
+                  {PRE_LAUNCH_FAILURES.has(row.kind) ? <span className="text-xs text-muted-foreground">{t('failedNote')}</span> : null}
+                  {LIVE_CHANGE_FAILURES.has(row.kind) ? <span className="text-xs text-muted-foreground">{t('liveChangeFailedNote')}</span> : null}
                   <span className="text-[11px] text-muted-foreground">{when(row.on)}</span>
                 </span>
               </li>

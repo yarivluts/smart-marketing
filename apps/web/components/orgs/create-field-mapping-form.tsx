@@ -119,7 +119,7 @@ export function CreateFieldMappingForm({
       setRules([blankFieldMappingRuleRow()]);
       router.refresh();
     } catch {
-      setError(t('createError'));
+      setError(t('createNetworkError'));
     } finally {
       setSubmitting(false);
     }

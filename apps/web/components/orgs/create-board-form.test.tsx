@@ -51,11 +51,11 @@ describe('CreateBoardForm', () => {
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Marketing' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create dashboard' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not create the dashboard. Nothing was created. Check your internet connection and try again.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not create the dashboard. Nothing was created. Please try again in a minute.');
     expect(push).not.toHaveBeenCalled();
   });
 
-  it('shows the same message and does not navigate when the connection drops', async () => {
+  it('shows the internet-check message and does not navigate when the connection drops', async () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
     renderForm();
 
