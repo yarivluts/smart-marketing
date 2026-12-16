@@ -1350,7 +1350,7 @@
     "event": "אירועים",
     "measure": "מדדים",
     "noBatches": "עדיין לא הגיעו נתונים לפרויקט הזה. ברגע שהאתר או האפליקציה ישלחו משהו, זה יופיע כאן.",
-    "countsLine": "{total} רשומות התקבלו · {accepted} התקבלו בהצלחה · {quarantined} נדחו בקבלה · {duplicate} כפולות",
+    "countsLine": "{total, plural, one {רשומה אחת התקבלה} other {# רשומות התקבלו}} · {accepted} התקבלו בהצלחה · {quarantined} נדחו בקבלה · {duplicate, plural, one {כפולה אחת} other {# כפולות}}",
     "rateLine": "{percent}% נדחו בקבלה · {perMinute} רשומות לדקה",
     "rateLineNoRecords": "אין עדיין שיעור דחייה (לא התקבלו רשומות) · {perMinute} רשומות לדקה",
     "openQuarantineLine": "{open, plural, =0 {אף אחת מהרשומות שנדחו לא ממתינה עוד לטיפול - הן הופעלו מחדש או נדחו סופית.} one {רשומה אחת שנדחתה עדיין ממתינה לטיפול למטה.} other {# רשומות שנדחו עדיין ממתינות לטיפול למטה.}}",

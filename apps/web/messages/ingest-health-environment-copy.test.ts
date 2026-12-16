@@ -49,3 +49,21 @@ describe('ingest-health open-quarantine line (KAN-201)', () => {
     expect(en.IngestHealth.openQuarantineLine).toContain('still awaiting action');
   });
 });
+
+/** Data health counts: one record must not read "1 records" (en) or "1 רשומות" (he). */
+describe('ingest-health counts line plurals', () => {
+  const args = (total: number, duplicate: number) => ({ total, accepted: 0, quarantined: 0, duplicate });
+  it('en: says "1 record" for one and "2 records" for two', () => {
+    const t = createTranslator({ locale: 'en', messages: en, namespace: 'IngestHealth' });
+    expect(t('countsLine', args(1, 0))).toMatch(/^1 record received/);
+    expect(t('countsLine', args(2, 0))).toMatch(/^2 records received/);
+  });
+  it('he: uses a singular for one and the plural for many', () => {
+    const t = createTranslator({ locale: 'he', messages: he, namespace: 'IngestHealth' });
+    const one = t('countsLine', args(1, 1));
+    const many = t('countsLine', args(5, 5));
+    expect(one).not.toMatch(/\b1 /);
+    expect(one).not.toContain('IngestHealth.');
+    expect(many).toMatch(/^5 /);
+  });
+});
