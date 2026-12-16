@@ -132,7 +132,7 @@ describe('CreateRepCollectionEntryForm (manual)', () => {
     fireEvent.change(screen.getByLabelText('When'), { target: { value: '2026-08-24' } });
     fireEvent.click(screen.getByRole('button', { name: 'Log collection' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not log this collection. Nothing was saved. Check your internet connection and try again.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not log this collection. Nothing was saved. Please try again in a minute.');
     expect(refresh).not.toHaveBeenCalled();
   });
 
@@ -145,7 +145,7 @@ describe('CreateRepCollectionEntryForm (manual)', () => {
     fireEvent.change(screen.getByLabelText('When'), { target: { value: '2026-08-24' } });
     fireEvent.click(screen.getByRole('button', { name: 'Log collection' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was saved');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was saved. Check your internet connection and try again.');
     expect(refresh).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Log collection' })).toBeEnabled();
   });

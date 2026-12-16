@@ -84,8 +84,8 @@ export function CreateGoalForm({ orgId, projectId, metricCatalog, people }: Crea
       const body = (await response.json()) as { goal: { id: string } };
       router.push(`/orgs/${orgId}/projects/${projectId}/goals/${body.goal.id}`);
     } catch {
-      // A dropped connection throws before any response; show the same message.
-      setError(t('createError'));
+      // A dropped connection throws before any response; say so, so the person checks their internet.
+      setError(t('createNetworkError'));
     } finally {
       setSubmitting(false);
     }

@@ -56,7 +56,7 @@ describe('ReplayQuarantinedRecordButton', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't try this record again. Please try again in a moment.");
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't try this record again, so it is still waiting here. Please try again in a moment.");
     expect(refresh).not.toHaveBeenCalled();
   });
 

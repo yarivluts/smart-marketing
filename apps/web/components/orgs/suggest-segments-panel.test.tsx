@@ -117,7 +117,9 @@ describe('SuggestSegmentsPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Suggest groups' }));
     fireEvent.click(screen.getByRole('button', { name: 'Suggest' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('We could not get suggestions. Check your internet connection and try again.');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('We could not get suggestions right now, and nothing was changed. Try again in a minute, or set up the group by hand.');
+    expect(alert).not.toHaveTextContent('internet');
   });
 
   it('closes the panel via the close button', () => {

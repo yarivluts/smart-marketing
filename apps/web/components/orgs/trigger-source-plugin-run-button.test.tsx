@@ -63,7 +63,7 @@ describe('TriggerSourcePluginRunButton', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Run now' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't trigger a sync run. Please try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent('The sync did not start, so nothing was changed. Please try again.');
     expect(refresh).not.toHaveBeenCalled();
   });
 

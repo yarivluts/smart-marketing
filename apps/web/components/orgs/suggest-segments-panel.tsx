@@ -74,7 +74,8 @@ export function SuggestSegmentsPanel({ orgId, projectId, schemaName, onApplySugg
         body: JSON.stringify({ schemaName }),
       });
       if (!response.ok) {
-        setError(t('suggestSegmentsError'));
+        // The server answered, so the internet is fine: do not tell the person to check it.
+        setError(t('suggestSegmentsServerError'));
         return;
       }
       const body = (await response.json()) as SuggestResponseBody;
