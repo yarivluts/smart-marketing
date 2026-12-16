@@ -67,4 +67,27 @@ describe('useAdStudioErrorMessage', () => {
     renderWithIntl(<Quota kind="text" />, { locale });
     expect(screen.getByRole('alert').textContent).toBe(studio.quotaExceeded.replace('{used}', '60').replace('{limit}', '60'));
   });
+
+  it.each([
+    ['en', enMessages.AdStudio],
+    ['he', heMessages.AdStudio],
+  ] as const)('%s: a rejected form with no listed reasons still reads as a full sentence', (locale, studio) => {
+    function Empty(): React.ReactElement {
+      const errorMessage = useAdStudioErrorMessage();
+      return (
+        <div>
+          <p data-testid="brief">{errorMessage({ error: 'invalid_brief' })}</p>
+          <p data-testid="audience">{errorMessage({ error: 'invalid_targeting', issues: [] })}</p>
+          <p data-testid="search">{errorMessage({ error: 'invalid_search' })}</p>
+        </div>
+      );
+    }
+    renderWithIntl(<Empty />, { locale });
+    expect(screen.getByTestId('brief')).toHaveTextContent(studio.errorInvalidBriefNoReasons);
+    expect(screen.getByTestId('audience')).toHaveTextContent(studio.audience.errorInvalidNoReasons);
+    expect(screen.getByTestId('search')).toHaveTextContent(studio.search.errorInvalidNoReasons);
+    for (const id of ['brief', 'audience', 'search']) {
+      expect(screen.getByTestId(id).textContent ?? '').not.toMatch(/[:：]\s*\.?$/);
+    }
+  });
 });
