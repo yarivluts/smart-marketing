@@ -1347,7 +1347,7 @@
     "event": "Events",
     "measure": "Measures",
     "noBatches": "No data has arrived for this project yet. Once your website or app sends something, it shows up here.",
-    "countsLine": "{total} records received · {accepted} accepted · {quarantined} rejected on arrival · {duplicate} duplicate",
+    "countsLine": "{total, plural, one {# record} other {# records}} received · {accepted} accepted · {quarantined} rejected on arrival · {duplicate} duplicate",
     "rateLine": "{percent}% rejected on arrival · {perMinute} records/min",
     "rateLineNoRecords": "No rejection rate yet (no records received) · {perMinute} records/min",
     "openQuarantineLine": "{open, plural, =0 {None of the rejected records is still awaiting action - they were replayed or dismissed.} one {# rejected record is still awaiting action below.} other {# rejected records are still awaiting action below.}}",
