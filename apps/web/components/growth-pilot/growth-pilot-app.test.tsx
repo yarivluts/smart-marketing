@@ -994,6 +994,7 @@ describe('GrowthPilotApp', () => {
       fireEvent.click(screen.getByTestId('growth-pilot-reject'));
       const notice = await screen.findByTestId('growth-pilot-rejected-notice');
       expect(notice).toHaveTextContent('The ads were not sent to Facebook and Instagram and no money was spent.');
+      expect(notice).toHaveTextContent('Changed your mind? Open the ads in the Ad Studio and publish them from there.');
       expect(notice).not.toHaveTextContent('Something else to grow');
       expect(heMessages.GrowthPilot.waiting.rejectedPublishDone).toBeTruthy();
     });
