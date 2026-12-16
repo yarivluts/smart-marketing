@@ -4691,8 +4691,8 @@
     "exportFailure": {
       "auth_failed": "The ad platform no longer accepts the saved login. Reconnect the account in Ad platform connections.",
       "quota_exceeded": "The ad platform will not take any more uploads today. Try again tomorrow.",
-      "rejected": "The platform refused the request. Check the ad details and the connected account.",
-      "upload_failed": "The upload failed. Try again.",
+      "rejected": "The ad platform refused the upload, so nothing was uploaded. Check the video and the connected account, then try again.",
+      "upload_failed": "The upload did not go through, so nothing was uploaded. Try again in a minute.",
       "no_secret": "This connection has no login saved yet. Add it in Ad platform connections.",
       "invalid_credential": "The saved login looks incomplete or wrong. Save it again in Ad platform connections.",
       "account_action_required": "Facebook and Instagram need you to verify the account in Facebook's ad tool (Ads Manager, at adsmanager.facebook.com) before ads can be created or changed."
