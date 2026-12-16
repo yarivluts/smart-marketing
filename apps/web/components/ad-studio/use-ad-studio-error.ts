@@ -88,7 +88,10 @@ export function useAdStudioErrorMessage(): (body: AdStudioApiError) => string {
   return (body) => {
     if (body.error === 'provider_failed' && body.code && PROVIDER_CODES.has(body.code)) return t(`providerErrors.${body.code}`);
     if (body.error === 'quota_exceeded') return t(body.limitKind === 'image' ? 'images.quotaExceeded' : body.limitKind === 'video' ? 'videoQuotaExceeded' : 'quotaExceeded', { used: body.used ?? 0, limit: body.limit ?? 0 });
-    if (body.error === 'invalid_brief') return t('errorInvalidBrief', { reasons: [...new Set((body.reasons ?? []).map((reason) => t(`briefIssues.${briefIssueKey(reason)}`)))].join(' ') });
+    if (body.error === 'invalid_brief') {
+      const reasons = [...new Set((body.reasons ?? []).map((reason) => t(`briefIssues.${briefIssueKey(reason)}`)))];
+      return reasons.length > 0 ? t('errorInvalidBrief', { reasons: reasons.join(' ') }) : t('errorInvalidBriefNoReasons');
+    }
     if (body.error === 'invalid_script') return t('errorInvalidScript');
     if (body.error === 'video_request' && body.code && VIDEO_REQUEST_CODES.has(body.code)) return t(`videoRequestErrors.${body.code}`);
     if (body.error === 'assembly_failed' && body.code && ASSEMBLY_CODES.has(body.code)) return t(`assemblyErrors.${body.code}`);
@@ -97,10 +100,12 @@ export function useAdStudioErrorMessage(): (body: AdStudioApiError) => string {
     if (body.error === 'invalid_copy') return t('copy.errorInvalid');
     if (body.error === 'invalid_voice' && body.code && VOICE_CODES.has(body.code)) return t(`voice.errors.${body.code}`);
     if (body.error === 'invalid_targeting') {
-      return t('audience.errorInvalid', { reasons: (body.issues ?? []).map((issue) => t(`audience.issues.${TARGETING_CODES.has(issue.code) ? issue.code : 'unknown'}`)).join('; ') });
+      const reasons = (body.issues ?? []).map((issue) => t(`audience.issues.${TARGETING_CODES.has(issue.code) ? issue.code : 'unknown'}`));
+      return reasons.length > 0 ? t('audience.errorInvalid', { reasons: reasons.join('; ') }) : t('audience.errorInvalidNoReasons');
     }
     if (body.error === 'invalid_search') {
-      return t('search.errorInvalid', { reasons: (body.issues ?? []).map((issue) => t(`search.issues.${SEARCH_CODES.has(issue.code) ? issue.code : 'unknown'}`, { index: issue.index ?? 0 })).join('; ') });
+      const reasons = (body.issues ?? []).map((issue) => t(`search.issues.${SEARCH_CODES.has(issue.code) ? issue.code : 'unknown'}`, { index: issue.index ?? 0 }));
+      return reasons.length > 0 ? t('search.errorInvalid', { reasons: reasons.join('; ') }) : t('search.errorInvalidNoReasons');
     }
     if (body.error === 'invalid_video_settings' && body.code && VIDEO_SETTINGS_CODES.has(body.code)) return t(`advanced.errors.${body.code}`);
     if (body.error === 'reference_request' && body.code && REFERENCE_REQUEST_CODES.has(body.code)) return t(`references.errors.${body.code}`);

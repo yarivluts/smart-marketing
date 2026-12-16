@@ -4281,6 +4281,7 @@
     "quotaExceeded": "You have used today's AI allowance ({used} of {limit}). It starts again tomorrow. Daily limits come from your GrowthOS plan - contact us if you need more.",
     "videoQuotaExceeded": "You have used today's video allowance ({used} of {limit} seconds of video). It starts again tomorrow. Daily limits come from your GrowthOS plan - contact us if you need more.",
     "errorInvalidBrief": "Check what the ad is about: {reasons}",
+    "errorInvalidBriefNoReasons": "Something in the ad details needs a change, so nothing was saved. Check the fields and try again.",
     "briefIssues": {
       "name": "Give the ad a short name (up to 120 characters).",
       "objective": "Say what you want this ad to achieve (up to 2000 characters).",
@@ -5392,6 +5393,7 @@
       "adSaved": "Search ad saved.",
       "adWritten": "The AI wrote the search ad - review and edit it.",
       "errorInvalid": "The search ad was not saved: {reasons}.",
+      "errorInvalidNoReasons": "The search ad was not saved. Check the keywords and texts, then try again.",
       "issues": {
         "invalid_targeting": "choose a country and a language",
         "too_many_keywords": "at most 50 keywords",
@@ -5495,6 +5497,7 @@
       "save": "Save audience",
       "saved": "Audience saved. Your Facebook and Instagram ad will target it.",
       "errorInvalid": "The audience was not saved: {reasons}.",
+      "errorInvalidNoReasons": "The audience was not saved. Check the countries, ages and interests, then try again.",
       "issues": {
         "no_countries": "choose at least one country",
         "too_many_countries": "at most 25 countries",
