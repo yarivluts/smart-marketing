@@ -79,7 +79,7 @@ export function ShareLinksPanel({
   const [allowAudioSuggestions, setAllowAudioSuggestions] = React.useState(defaultAllowAudioSuggestions);
   const [pending, setPending] = React.useState(false);
   const [togglingId, setTogglingId] = React.useState<string | null>(null);
-  const [failed, setFailed] = React.useState<'create' | 'revoke' | 'toggle' | null>(null);
+  const [failed, setFailed] = React.useState<'create' | 'createOffline' | 'revoke' | 'revokeOffline' | 'toggle' | null>(null);
   const [created, setCreated] = React.useState<string | null>(null);
   const [copied, setCopied] = React.useState(false);
   const [confirming, setConfirming] = React.useState<string | null>(null);
@@ -133,8 +133,9 @@ export function ShareLinksPanel({
       updateLinks((current) => [body.link, ...current]);
       setCreated(shareUrl(window.location.origin, locale, body.token));
       setLabel('');
-    } catch {
-      setFailed('create');
+    } catch (error) {
+      // fetch rejects with a TypeError only when the request never reached GrowthOS.
+      setFailed(error instanceof TypeError ? 'createOffline' : 'create');
     } finally {
       setPending(false);
     }
@@ -157,8 +158,8 @@ export function ShareLinksPanel({
       if (!response.ok) throw new Error(String(response.status));
       const body = (await response.json()) as { link: ShareLinkRow };
       updateLinks((current) => current.map((link) => (link.id === id ? body.link : link)));
-    } catch {
-      setFailed('revoke');
+    } catch (error) {
+      setFailed(error instanceof TypeError ? 'revokeOffline' : 'revoke');
     } finally {
       setConfirming(null);
     }
@@ -332,7 +333,7 @@ export function ShareLinksPanel({
 
       {failed ? (
         <p role="alert" className="text-xs text-destructive">
-          {t(failed === 'create' ? 'createError' : failed === 'toggle' ? 'audioToggleFailed' : 'revokeError')}
+          {t(failed === 'toggle' ? 'audioToggleFailed' : `${failed}Error`)}
         </p>
       ) : null}
 

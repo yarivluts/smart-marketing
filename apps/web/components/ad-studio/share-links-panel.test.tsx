@@ -109,12 +109,40 @@ describe('ShareLinksPanel', () => {
     vi.stubGlobal('fetch', vi.fn(async () => json({ error: 'forbidden' }, 403)));
     renderWithIntl(<ShareLinksPanel orgId="o" projectId="p" briefs={BRIEFS} initialLinks={[]} />);
     fireEvent.click(screen.getByRole('button', { name: 'Create link' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('No link was made');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('No link was made. Try again in a minute.');
+    expect(alert).not.toHaveTextContent('internet');
     expect(screen.queryByTestId('ad-share-created')).toBeNull();
   });
 
+  it('only mentions the internet when the link request never reached GrowthOS', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
+    renderWithIntl(<ShareLinksPanel orgId="o" projectId="p" briefs={BRIEFS} initialLinks={[]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Create link' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('No link was made. Check your internet connection');
+  });
+
+  it('does not blame the internet when the server refuses to turn a link off', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({ error: 'boom' }, 500)));
+    renderWithIntl(<ShareLinksPanel orgId="o" projectId="p" briefs={BRIEFS} initialLinks={[row()]} />);
+    const [active] = screen.getAllByTestId('ad-share-link-row');
+    fireEvent.click(within(active).getByRole('button', { name: 'Turn off' }));
+    fireEvent.click(within(active).getByRole('button', { name: 'Turn off' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('still active');
+    expect(alert).not.toHaveTextContent('internet');
+  });
+
+  it('has server and offline wording for both link failures in Hebrew', () => {
+    const m = heMessages.AdShare.manage;
+    expect(m.createError).not.toContain('אינטרנט');
+    expect(m.createOfflineError).toContain('אינטרנט');
+    expect(m.revokeError).not.toContain('אינטרנט');
+    expect(m.revokeOfflineError).toContain('אינטרנט');
+  });
+
   it('says the link is still active when turning it off fails', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
     renderWithIntl(<ShareLinksPanel orgId="o" projectId="p" briefs={BRIEFS} initialLinks={[row()]} />);
     const [active] = screen.getAllByTestId('ad-share-link-row');
     fireEvent.click(within(active).getByRole('button', { name: 'Turn off' }));
