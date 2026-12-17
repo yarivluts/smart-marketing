@@ -61,9 +61,9 @@ describe('AutomationKillSwitchPanel', () => {
   });
 
   it.each([
-    ['server error', () => Promise.resolve({ ok: false } as Response)],
-    ['dropped connection', () => Promise.reject(new TypeError('Failed to fetch'))],
-  ])('says automation is still running when pausing fails (%s)', async (_label, respond) => {
+    ['server error', () => Promise.resolve({ ok: false } as Response), 'killSwitchEngageServerError'],
+    ['dropped connection', () => Promise.reject(new TypeError('Failed to fetch')), 'killSwitchEngageError'],
+  ] as const)('says automation is still running when pausing fails (%s)', async (_label, respond, key) => {
     vi.stubGlobal('fetch', vi.fn(respond));
     render(
       <NextIntlClientProvider locale="en" messages={enMessages}>
@@ -72,10 +72,24 @@ describe('AutomationKillSwitchPanel', () => {
     );
     fireEvent.change(screen.getByLabelText(enMessages.Automation.killSwitchReasonLabel), { target: { value: 'Audit' } });
     fireEvent.click(screen.getByRole('button', { name: enMessages.Automation.killSwitchEngageButton }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(enMessages.Automation.killSwitchEngageError);
+    expect(await screen.findByRole('alert')).toHaveTextContent(enMessages.Automation[key]);
     await waitFor(() =>
       expect(screen.getByRole('button', { name: enMessages.Automation.killSwitchEngageButton })).not.toBeDisabled(),
     );
+  });
+
+  it('does not blame the internet when the server refuses to resume or pause', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: false } as Response)));
+    render(
+      <NextIntlClientProvider locale="en" messages={enMessages}>
+        <AutomationKillSwitchPanel orgId="o1" status={{ engaged: true, reason: 'Audit' } as never} />
+      </NextIntlClientProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: enMessages.Automation.killSwitchDisengageButton }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(enMessages.Automation.killSwitchServerError);
+    expect(alert).not.toHaveTextContent(/internet/i);
+    expect(enMessages.Automation.killSwitchEngageServerError).not.toMatch(/internet/i);
   });
 
   it('says automation is still paused when resuming fails on a dropped connection', async () => {
@@ -92,5 +106,7 @@ describe('AutomationKillSwitchPanel', () => {
   it('has Hebrew copy for both failure messages', () => {
     expect(heMessages.Automation.killSwitchEngageError).toBeTruthy();
     expect(heMessages.Automation.killSwitchError).toContain('מושהית');
+    expect(heMessages.Automation.killSwitchServerError).toContain('מושהית');
+    expect(heMessages.Automation.killSwitchEngageServerError).toBeTruthy();
   });
 });
