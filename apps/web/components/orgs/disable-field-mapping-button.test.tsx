@@ -40,7 +40,7 @@ describe('DisableFieldMappingButton', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Disable' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("The mapping was not turned off and is still in use. Check your internet connection and try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent("The mapping was not turned off and is still in use. Try again in a minute.");
     expect(refresh).not.toHaveBeenCalled();
   });
 

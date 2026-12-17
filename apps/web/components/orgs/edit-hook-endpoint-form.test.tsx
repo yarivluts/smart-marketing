@@ -110,7 +110,7 @@ describe('EditHookEndpointForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save endpoint' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Nothing was changed: the data link was not saved. Check your internet connection and try again.',
+      'Nothing was changed: the data link was not saved. Try again in a minute.',
     );
     expect(refresh).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Name')).toBeInTheDocument();
