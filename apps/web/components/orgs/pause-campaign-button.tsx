@@ -16,22 +16,22 @@ export function PauseCampaignButton({ orgId, projectId, activationActionId }: Pa
   const t = useTranslations('Campaigns');
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'server' | 'offline' | null>(null);
 
   async function handleClick(): Promise<void> {
-    setError(false);
+    setError(null);
     setSubmitting(true);
     try {
       const response = await fetch(`/api/orgs/${orgId}/projects/${projectId}/automation/actions/${activationActionId}/rollback`, {
         method: 'POST',
       });
       if (!response.ok) {
-        setError(true);
+        setError('server');
         return;
       }
       router.refresh();
     } catch {
-      setError(true);
+      setError('offline');
     } finally {
       setSubmitting(false);
     }
@@ -42,9 +42,9 @@ export function PauseCampaignButton({ orgId, projectId, activationActionId }: Pa
       <Button type="button" variant="outline" size="sm" onClick={handleClick} disabled={submitting}>
         {t('pauseButton')}
       </Button>
-      {error ? (
+      {error !== null ? (
         <p role="alert" className="text-xs text-destructive">
-          {t('pauseError')}
+          {t(error === 'offline' ? 'pauseOfflineError' : 'pauseError')}
         </p>
       ) : null}
     </div>

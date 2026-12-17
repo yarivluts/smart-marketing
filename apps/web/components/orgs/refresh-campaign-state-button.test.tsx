@@ -36,7 +36,9 @@ describe('RefreshCampaignStateButton', () => {
     vi.mocked(fetch).mockResolvedValue({ ok: false } as Response);
     renderButton();
     fireEvent.click(screen.getByRole('button'));
-    expect((await screen.findByRole('alert')).textContent).toMatch(/Nothing was changed/);
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toMatch(/Nothing was changed/);
+    expect(alert.textContent).not.toMatch(/internet/);
     expect(refresh).not.toHaveBeenCalled();
   });
 

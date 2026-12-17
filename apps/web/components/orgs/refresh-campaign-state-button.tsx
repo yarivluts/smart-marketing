@@ -16,10 +16,10 @@ export function RefreshCampaignStateButton({ orgId, projectId, targetId }: Refre
   const t = useTranslations('Campaigns');
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'server' | 'offline' | null>(null);
 
   async function handleClick(): Promise<void> {
-    setError(false);
+    setError(null);
     setSubmitting(true);
     try {
       const response = await fetch(
@@ -27,12 +27,12 @@ export function RefreshCampaignStateButton({ orgId, projectId, targetId }: Refre
         { method: 'POST' },
       );
       if (!response.ok) {
-        setError(true);
+        setError('server');
         return;
       }
       router.refresh();
     } catch {
-      setError(true);
+      setError('offline');
     } finally {
       setSubmitting(false);
     }
@@ -43,9 +43,9 @@ export function RefreshCampaignStateButton({ orgId, projectId, targetId }: Refre
       <Button type="button" variant="outline" size="sm" onClick={handleClick} disabled={submitting}>
         {submitting ? t('refreshStateInProgress') : t('refreshStateButton')}
       </Button>
-      {error ? (
+      {error !== null ? (
         <p role="alert" className="text-xs text-destructive">
-          {t('refreshStateError')}
+          {t(error === 'offline' ? 'refreshStateOfflineError' : 'refreshStateError')}
         </p>
       ) : null}
     </div>

@@ -37,15 +37,16 @@ describe('PauseCampaignButton', () => {
     vi.mocked(fetch).mockResolvedValue({ ok: false } as Response);
     renderButton();
     fireEvent.click(screen.getByRole('button', { name: 'Pause ad' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('The ad was not paused and is still running. Check your internet connection');
+    expect(await screen.findByRole('alert')).toHaveTextContent('The ad was not paused and is still running. Try again in a minute.');
+    expect(screen.getByRole('alert')).not.toHaveTextContent('internet');
     expect(refresh).not.toHaveBeenCalled();
   });
 
-  it('shows the same message when the connection drops and allows retry', async () => {
+  it('blames the connection only when it drops, and allows retry', async () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
     renderButton();
     fireEvent.click(screen.getByRole('button', { name: 'Pause ad' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('still running');
+    expect(await screen.findByRole('alert')).toHaveTextContent('still running. Check your internet connection');
     expect(screen.getByRole('button', { name: 'Pause ad' })).toBeEnabled();
     expect(refresh).not.toHaveBeenCalled();
   });
