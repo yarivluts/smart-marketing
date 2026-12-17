@@ -48,7 +48,7 @@ export function ChangeRoleControl({ orgId, membershipId, role }: ChangeRoleContr
       }
       router.refresh();
     } catch {
-      setError(t('changeRoleError'));
+      setError(t('changeRoleNetworkError'));
       setValue(previousValue);
     } finally {
       setPending(false);

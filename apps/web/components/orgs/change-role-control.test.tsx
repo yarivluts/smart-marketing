@@ -49,8 +49,18 @@ describe('ChangeRoleControl', () => {
 
     fireEvent.change(screen.getByRole('combobox', { name: 'Role' }), { target: { value: 'viewer' } });
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("Nothing was changed; the member's role is the same as before. Check your internet connection and try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent("Nothing was changed; the member's role is the same as before. Try again in a minute.");
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Role' })).toHaveValue('org_admin'));
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('blames the connection only when the request never reached GrowthOS', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderControl('org_admin');
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Role' }), { target: { value: 'viewer' } });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Check your internet connection');
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Role' })).toHaveValue('org_admin'));
   });
 });

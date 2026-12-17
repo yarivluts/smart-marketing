@@ -481,7 +481,8 @@
     "status_active": "Active",
     "status_suspended": "Suspended",
     "changeRoleLabel": "Role",
-    "changeRoleError": "Nothing was changed; the member's role is the same as before. Check your internet connection and try again.",
+    "changeRoleNetworkError": "Nothing was changed; the member's role is the same as before. Check your internet connection and try again.",
+    "changeRoleError": "Nothing was changed; the member's role is the same as before. Try again in a minute.",
     "inviteEmailLabel": "Email",
     "inviteRoleLabel": "Role",
     "inviteRoleHint": {
@@ -499,13 +500,16 @@
     "inviteErrorAlreadyMember": "This person is already a member, or already has an invite waiting. Nothing more to do.",
     "projectRoleAndStatus": "{role} · {project} – status: {status}",
     "remove": "Remove",
-    "removeError": "Nothing was changed; the member is still here. Check your internet connection and try again.",
+    "removeNetworkError": "Nothing was changed; the member is still here. Check your internet connection and try again.",
+    "removeError": "Nothing was changed; the member is still here. Try again in a minute.",
     "removeLastOwnerError": "An organization must always have at least one owner.",
     "suspend": "Suspend",
-    "suspendError": "Nothing was changed; the member can still use GrowthOS. Check your internet connection and try again.",
+    "suspendNetworkError": "Nothing was changed; the member can still use GrowthOS. Check your internet connection and try again.",
+    "suspendError": "Nothing was changed; the member can still use GrowthOS. Try again in a minute.",
     "suspendLastOwnerError": "An organization must always have at least one owner.",
     "reactivate": "Reactivate",
-    "reactivateError": "Nothing was changed; the member is still suspended. Check your internet connection and try again."
+    "reactivateNetworkError": "Nothing was changed; the member is still suspended. Check your internet connection and try again.",
+    "reactivateError": "Nothing was changed; the member is still suspended. Try again in a minute."
   },
   "NewProjectPage": {
     "title": "Create a project",

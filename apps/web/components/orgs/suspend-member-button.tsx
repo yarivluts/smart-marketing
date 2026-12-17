@@ -37,7 +37,7 @@ export function SuspendMemberButton({ orgId, membershipId }: SuspendMemberButton
       router.refresh();
     } catch {
       // A dropped connection rejects fetch; without this the button did nothing and said nothing.
-      setError(t('suspendError'));
+      setError(t('suspendNetworkError'));
     } finally {
       setSubmitting(false);
     }
