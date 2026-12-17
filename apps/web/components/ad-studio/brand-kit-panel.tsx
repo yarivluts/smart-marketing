@@ -54,7 +54,7 @@ export function BrandKitPanel({
       setMessage({ tone: 'ok', text: file ? t('logoSaved') : t('logoRemoved') });
       router.refresh();
     } catch {
-      setMessage({ tone: 'error', text: t('logoFailed') });
+      setMessage({ tone: 'error', text: t('logoNetworkFailed') });
     } finally {
       setLogoPending(false);
     }
@@ -88,7 +88,7 @@ export function BrandKitPanel({
       setMessage({ tone: 'ok', text: t('saved') });
       router.refresh();
     } catch {
-      setMessage({ tone: 'error', text: t('saveFailed') });
+      setMessage({ tone: 'error', text: t('saveNetworkFailed') });
     } finally {
       setPending(false);
     }

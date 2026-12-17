@@ -5572,7 +5572,8 @@
       "addColor": "Add a colour",
       "save": "Save brand kit",
       "saved": "Brand kit saved. New AI writing follows it.",
-      "saveFailed": "The brand kit was not saved, and nothing was changed. Check your internet connection and try again.",
+      "saveFailed": "The brand kit was not saved, and nothing was changed. Try again in a minute.",
+      "saveNetworkFailed": "The brand kit was not saved, and nothing was changed. Check your internet connection and try again.",
       "readOnly": "Only project admins can change the brand kit.",
       "leaveUnsaved": "You have unsaved changes to the brand kit. Leave without saving?",
       "issue": {
@@ -5594,7 +5595,8 @@
       "logoRemoved": "Logo removed.",
       "logoTooLarge": "The logo is larger than 2MB.",
       "logoUnsupported": "The logo must be a PNG or JPEG image.",
-      "logoFailed": "The logo was not changed. Check your internet connection and try again."
+      "logoFailed": "The logo was not changed. Try again in a minute.",
+      "logoNetworkFailed": "The logo was not changed. Check your internet connection and try again."
     },
     "review": {
       "title": "Your ads",
