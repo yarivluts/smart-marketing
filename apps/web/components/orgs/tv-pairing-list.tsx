@@ -20,7 +20,7 @@ export function TvPairingList({ orgId, projectId, pairings, boards }: TvPairingL
   const t = useTranslations('TvPairing');
   const router = useRouter();
   const [revokingId, setRevokingId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ id: string; serverRefused: boolean } | null>(null);
   const boardNameById = new Map(boards.map((board) => [board.id, board.name]));
 
   async function handleRevoke(pairingId: string): Promise<void> {
@@ -29,12 +29,12 @@ export function TvPairingList({ orgId, projectId, pairings, boards }: TvPairingL
     try {
       const response = await fetch(`/api/orgs/${orgId}/projects/${projectId}/tv-pairing/${pairingId}`, { method: 'DELETE' });
       if (!response.ok) {
-        setError(pairingId);
+        setError({ id: pairingId, serverRefused: true });
         return;
       }
       router.refresh();
     } catch {
-      setError(pairingId);
+      setError({ id: pairingId, serverRefused: false });
     } finally {
       setRevokingId(null);
     }
@@ -53,9 +53,9 @@ export function TvPairingList({ orgId, projectId, pairings, boards }: TvPairingL
               <span className="text-muted-foreground">
                 {pairing.lastSeenAt ? t('lastSeenLabel', { lastSeenAt: pairing.lastSeenAt }) : t('neverSeenLabel')}
               </span>
-              {error === pairing.id ? (
+              {error?.id === pairing.id ? (
                 <span role="alert" className="text-xs text-destructive">
-                  {t('revokeError')}
+                  {t(error.serverRefused ? 'revokeServerError' : 'revokeError')}
                 </span>
               ) : null}
             </div>
