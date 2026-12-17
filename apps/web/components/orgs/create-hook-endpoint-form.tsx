@@ -41,11 +41,11 @@ export function CreateHookEndpointForm({
   const [signatureMode, setSignatureMode] = useState<HookSignatureMode>('none');
   const [signatureHeaderName, setSignatureHeaderName] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'network' | 'server' | null>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    setError(false);
+    setError(null);
     setSubmitting(true);
     try {
       let response: Response;
@@ -61,11 +61,11 @@ export function CreateHookEndpointForm({
           }),
         });
       } catch {
-        setError(true);
+        setError('network');
         return;
       }
       if (!response.ok) {
-        setError(true);
+        setError('server');
         return;
       }
       setName('');
@@ -145,7 +145,7 @@ export function CreateHookEndpointForm({
 
       {error ? (
         <p role="alert" className="text-sm text-destructive">
-          {t('createEndpointError')}
+          {t(error === 'server' ? 'createEndpointServerError' : 'createEndpointError')}
         </p>
       ) : null}
       <Button type="submit" disabled={submitting || environments.length === 0}>
