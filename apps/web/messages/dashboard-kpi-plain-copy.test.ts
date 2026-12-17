@@ -63,3 +63,13 @@ describe('dashboard project card wording', () => {
     expect(page.cardStatus_error.startsWith('תקלה:')).toBe(true);
   });
 });
+
+describe('dashboard average-health empty line', () => {
+  it('says why it is empty and what fills it in, in both languages', () => {
+    const en_ = (en as unknown as Copy).DashboardPage.kpiAverageHealthEmpty;
+    const he_ = (he as unknown as Copy).DashboardPage.kpiAverageHealthEmpty;
+    expect(en_).toMatch(/website/i);
+    expect(en_).not.toMatch(/setup you can view/i);
+    expect(he_).toContain('האתר');
+  });
+});

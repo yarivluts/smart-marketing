@@ -40,7 +40,7 @@ describe('EnableHookEndpointButton', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Enable' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("The data link was not turned on and is still off. Check your internet connection and try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent("The data link was not turned on and is still off. Try again in a minute.");
     expect(refresh).not.toHaveBeenCalled();
   });
 

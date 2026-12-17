@@ -42,7 +42,8 @@ export function AutomationKillSwitchPanel({
         body: JSON.stringify({ engaged, reason: engaged ? reason.trim() : undefined }),
       });
       if (!response.ok) {
-        setError(t(engaged ? 'killSwitchEngageError' : 'killSwitchError'));
+        // The server answered but refused: the internet is fine, so do not blame it.
+        setError(t(engaged ? 'killSwitchEngageServerError' : 'killSwitchServerError'));
         return;
       }
       setReason('');

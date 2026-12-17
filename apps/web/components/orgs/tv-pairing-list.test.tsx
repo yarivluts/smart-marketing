@@ -60,11 +60,14 @@ describe('TvPairingList', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Unpair' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('The TV was not unpaired');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('The TV was not unpaired');
+    expect(alert).toHaveTextContent('Try again in a minute');
+    expect(alert).not.toHaveTextContent(/internet/i);
     expect(refresh).not.toHaveBeenCalled();
   });
 
-  it('shows the same message when the connection drops', async () => {
+  it('blames the connection only when it drops', async () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
     renderList();
 

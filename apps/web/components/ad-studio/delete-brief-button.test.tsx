@@ -17,7 +17,16 @@ describe('DeleteBriefButton failure', () => {
       renderWithIntl(<DeleteBriefButton orgId="o" projectId="p" briefId="b" afterDeleteHref="/s" />, { locale });
       fireEvent.click(screen.getByRole('button', { name: messages.AdStudio.deleteAd }));
       fireEvent.click(screen.getAllByRole('button', { name: messages.AdStudio.deleteAd })[0]);
+      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(messages.AdStudio.deleteOfflineFailed));
+    });
+
+    it(`does not blame the internet when the server refuses (${locale})`, async () => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500 }));
+      renderWithIntl(<DeleteBriefButton orgId="o" projectId="p" briefId="b" afterDeleteHref="/s" />, { locale });
+      fireEvent.click(screen.getByRole('button', { name: messages.AdStudio.deleteAd }));
+      fireEvent.click(screen.getAllByRole('button', { name: messages.AdStudio.deleteAd })[0]);
       await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(messages.AdStudio.deleteFailed));
+      expect(messages.AdStudio.deleteFailed).not.toMatch(/internet|אינטרנט/);
     });
   }
 });
