@@ -40,7 +40,7 @@ describe('RemoveMemberButton', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("Nothing was changed; the member is still here. Check your internet connection and try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent("Nothing was changed; the member is still here. Try again in a minute.");
     expect(refresh).not.toHaveBeenCalled();
   });
 
@@ -51,5 +51,15 @@ describe('RemoveMemberButton', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('An organization must always have at least one owner.');
+  });
+
+  it('blames the connection only when the request never reached GrowthOS', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderButton();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Check your internet connection');
+    expect(refresh).not.toHaveBeenCalled();
   });
 });

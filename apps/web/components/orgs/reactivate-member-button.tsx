@@ -29,7 +29,7 @@ export function ReactivateMemberButton({ orgId, membershipId }: ReactivateMember
       router.refresh();
     } catch {
       // A dropped connection rejects fetch; without this the button did nothing and said nothing.
-      setError(t('reactivateError'));
+      setError(t('reactivateNetworkError'));
     } finally {
       setSubmitting(false);
     }

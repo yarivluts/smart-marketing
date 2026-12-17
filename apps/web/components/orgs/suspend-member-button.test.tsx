@@ -40,7 +40,7 @@ describe('SuspendMemberButton', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Suspend' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("Nothing was changed; the member can still use GrowthOS. Check your internet connection and try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent("Nothing was changed; the member can still use GrowthOS. Try again in a minute.");
     expect(refresh).not.toHaveBeenCalled();
   });
 

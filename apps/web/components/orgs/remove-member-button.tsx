@@ -27,6 +27,9 @@ export function RemoveMemberButton({ orgId, membershipId }: RemoveMemberButtonPr
         return;
       }
       router.refresh();
+    } catch {
+      // A dropped connection rejects fetch; without this the button did nothing and said nothing.
+      setError(t('removeNetworkError'));
     } finally {
       setSubmitting(false);
     }

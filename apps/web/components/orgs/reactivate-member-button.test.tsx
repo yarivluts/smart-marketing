@@ -40,7 +40,7 @@ describe('ReactivateMemberButton', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Reactivate' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("Nothing was changed; the member is still suspended. Check your internet connection and try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent("Nothing was changed; the member is still suspended. Try again in a minute.");
     expect(refresh).not.toHaveBeenCalled();
   });
 
