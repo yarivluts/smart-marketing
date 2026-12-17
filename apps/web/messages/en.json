@@ -4382,7 +4382,8 @@
     },
     "deleteConfirm": "Delete this ad and its script?",
     "deleteAd": "Delete ad",
-    "deleteFailed": "The ad was not deleted. Check your internet connection and try again.",
+    "deleteFailed": "The ad was not deleted and is still there. Try again in a minute.",
+    "deleteOfflineFailed": "The ad was not deleted and is still there. Check your internet connection and try again.",
     "stageVideoValue": "{rendered} of {total} scenes made",
     "stageVideoAssembled": "Assembled · {seconds}s",
     "video": {
