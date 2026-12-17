@@ -47,6 +47,17 @@ describe('BrandKitPanel save failure', () => {
   });
 });
 
+describe('BrandKitPanel save server refusal', () => {
+  it('says try again in a minute, without blaming the internet, when the server refuses', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 500 })));
+    renderWithIntl(<BrandKitPanel orgId="o" projectId="p" initial={EMPTY} canEdit />, { locale: 'en' });
+    fireEvent.change(screen.getByLabelText(/^Brand name/), { target: { value: 'EasySign' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save brand kit' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('nothing was changed. Try again in a minute.'));
+    expect(screen.getByRole('status')).not.toHaveTextContent('internet');
+  });
+});
+
 describe('BrandKitPanel logo failure', () => {
   it('says the logo was not changed, not the brand kit, when the upload fails', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
@@ -61,6 +72,7 @@ describe('BrandKitPanel logo failure', () => {
     const { container } = renderWithIntl(<BrandKitPanel orgId="o" projectId="p" initial={EMPTY} canEdit />, { locale: 'en' });
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File(['x'], 'logo.png', { type: 'image/png' })] } });
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The logo was not changed.'));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The logo was not changed. Try again in a minute.'));
+    expect(screen.getByRole('status')).not.toHaveTextContent('internet');
   });
 });
