@@ -11,20 +11,21 @@ export function DeleteBriefButton({ orgId, projectId, briefId, afterDeleteHref }
   const router = useRouter();
   const [confirming, setConfirming] = React.useState(false);
   const [pending, setPending] = React.useState(false);
-  const [failed, setFailed] = React.useState(false);
+  const [failed, setFailed] = React.useState<'server' | 'offline' | null>(null);
 
   async function remove(): Promise<void> {
     setPending(true);
-    setFailed(false);
+    setFailed(null);
     try {
       const response = await fetch(`/api/orgs/${orgId}/projects/${projectId}/ad-studio/briefs/${briefId}`, { method: 'DELETE' });
       if (response.ok) {
         router.push(afterDeleteHref);
         return;
       }
-      setFailed(true);
-    } catch {
-      setFailed(true);
+      setFailed('server');
+    } catch (error) {
+      // fetch rejects with a TypeError only when the request never reached GrowthOS.
+      setFailed(error instanceof TypeError ? 'offline' : 'server');
     } finally {
       setPending(false);
     }
@@ -43,7 +44,7 @@ export function DeleteBriefButton({ orgId, projectId, briefId, afterDeleteHref }
         </button>
         {failed ? (
           <span role="alert" className="text-xs text-destructive">
-            {t('deleteFailed')}
+            {t(failed === 'offline' ? 'deleteOfflineFailed' : 'deleteFailed')}
           </span>
         ) : null}
       </span>
