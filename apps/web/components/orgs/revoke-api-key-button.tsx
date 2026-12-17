@@ -15,21 +15,21 @@ export function RevokeApiKeyButton({ orgId, projectId, apiKeyId }: RevokeApiKeyB
   const t = useTranslations('ApiKeys');
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'server' | 'network' | null>(null);
 
   async function handleClick(): Promise<void> {
-    setError(false);
+    setError(null);
     setSubmitting(true);
     try {
       const response = await fetch(`/api/orgs/${orgId}/projects/${projectId}/keys/${apiKeyId}`, { method: 'DELETE' });
       if (!response.ok) {
-        setError(true);
+        setError('server');
         return;
       }
       router.refresh();
     } catch {
-      // A dropped connection rejects fetch; without this the button did nothing and said nothing.
-      setError(true);
+      // A dropped connection rejects fetch; only this case blames the internet.
+      setError('network');
     } finally {
       setSubmitting(false);
     }
@@ -42,7 +42,7 @@ export function RevokeApiKeyButton({ orgId, projectId, apiKeyId }: RevokeApiKeyB
       </Button>
       {error ? (
         <p role="alert" className="text-xs text-destructive">
-          {t('revokeError')}
+          {t(error === 'network' ? 'revokeNetworkError' : 'revokeError')}
         </p>
       ) : null}
     </div>
