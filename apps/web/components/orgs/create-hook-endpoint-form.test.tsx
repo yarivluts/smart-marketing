@@ -87,20 +87,24 @@ describe('CreateHookEndpointForm', () => {
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'X' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create endpoint' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'The data link was not created. Check your internet connection and try again.',
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(
+      'The data link was not created. Check the name and try again in a minute.',
     );
+    expect(alert).not.toHaveTextContent('internet');
     expect(refresh).not.toHaveBeenCalled();
   });
 
-  it('shows the same error when the connection drops while creating', async () => {
+  it('mentions the internet only when the connection drops while creating', async () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
     renderForm();
 
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'X' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create endpoint' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('not created');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The data link was not created. Check your internet connection and try again.',
+    );
     expect(refresh).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Create endpoint' })).toBeEnabled();
   });

@@ -984,6 +984,7 @@
     "signatureHeaderNameHint": "כותרת ה-HTTP שבה השירות השולח מציב את חתימת ה-HMAC-SHA256 שלו, למשל X-Hub-Signature-256.",
     "createEndpoint": "יצירת נקודת קצה",
     "createEndpointError": "הקישור לא נוצר. בדקו את חיבור האינטרנט ונסו שוב.",
+    "createEndpointServerError": "הקישור לא נוצר. בדקו את השם ונסו שוב בעוד דקה.",
     "queueHeading": "תור בדיקה",
     "noDeliveries": "עדיין לא התקבלו משלוחים.",
     "deliverySummary": "התקבל {receivedAt} — {status}",
