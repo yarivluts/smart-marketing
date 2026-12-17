@@ -286,7 +286,7 @@
     "kpiOrganizations": "ארגונים",
     "kpiProjectsSubtext": "{count, plural, one {פרויקט אחד} other {# פרויקטים}}",
     "kpiAverageHealth": "עד כמה הנתונים שלכם מוגדרים היטב (ממוצע)",
-    "kpiAverageHealthEmpty": "עדיין אין הגדרת נתונים פעילה שאפשר לראות",
+    "kpiAverageHealthEmpty": "עדיין אין נתונים חיים - זה יתמלא כשהאתר שלכם יתחיל לשלוח נתונים",
     "kpiAverageHealthSubtext": "{count, plural, one {נתונים פעילים, על פני פרויקט אחד} other {נתונים פעילים, על פני # פרויקטים}}",
     "kpiAccepted": "נתונים שהתקבלו",
     "kpiAcceptedSubtext": "{days} הימים האחרונים, כל הפרויקטים",

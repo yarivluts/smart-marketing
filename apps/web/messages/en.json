@@ -286,7 +286,7 @@
     "kpiOrganizations": "Organizations",
     "kpiProjectsSubtext": "{count, plural, one {# project} other {# projects}}",
     "kpiAverageHealth": "How well your data is set up (average)",
-    "kpiAverageHealthEmpty": "No live data setup you can view yet",
+    "kpiAverageHealthEmpty": "No live data yet - this fills in once your website starts sending data",
     "kpiAverageHealthSubtext": "Live data, across {count, plural, one {# project} other {# projects}}",
     "kpiAccepted": "Data received",
     "kpiAcceptedSubtext": "Last {days} days, all projects",
