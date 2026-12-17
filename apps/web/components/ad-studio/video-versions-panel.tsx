@@ -54,6 +54,13 @@ export interface VideoVersionsPanelProps {
 
 type SuggestionTab = 'pending' | 'rejected';
 
+/** The server answered but refused; a dropped connection is a TypeError from fetch instead. */
+class ServerRefusedError extends Error {}
+
+function failureMessageKey(error: unknown): 'actionError' | 'actionServerError' {
+  return error instanceof ServerRefusedError ? 'actionServerError' : 'actionError';
+}
+
 function suggestionMediaFallback(
   orgId: string,
   projectId: string,
@@ -168,7 +175,7 @@ export function VideoVersionsPanel({
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ chosen: true }),
       });
-      if (!response.ok) throw new Error('activate_failed');
+      if (!response.ok) throw new ServerRefusedError();
       const data = (await response.json()) as { video?: AdStudioVersionedVideoView };
       const nextVideos = videos.map((video) => {
         if (video.id === videoId) {
@@ -180,8 +187,8 @@ export function VideoVersionsPanel({
       onPreviewVideo(null);
       setFeedback({ tone: 'ok', text: t('actionSuccess') });
       router.refresh();
-    } catch {
-      setFeedback({ tone: 'error', text: t('actionError') });
+    } catch (error) {
+      setFeedback({ tone: 'error', text: t(failureMessageKey(error)) });
     } finally {
       setActivatingId(null);
     }
@@ -198,7 +205,7 @@ export function VideoVersionsPanel({
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ label }),
       });
-      if (!response.ok) throw new Error('rename_failed');
+      if (!response.ok) throw new ServerRefusedError();
       const data = (await response.json()) as { video?: AdStudioVersionedVideoView };
       const nextVideos = videos.map((video) =>
         video.id === videoId ? { ...video, ...(data.video ?? {}), label } : video,
@@ -208,8 +215,8 @@ export function VideoVersionsPanel({
       setRenameDraft('');
       setFeedback({ tone: 'ok', text: t('actionSuccess') });
       router.refresh();
-    } catch {
-      setFeedback({ tone: 'error', text: t('actionError') });
+    } catch (error) {
+      setFeedback({ tone: 'error', text: t(failureMessageKey(error)) });
     } finally {
       setSavingRenameId(null);
     }
@@ -238,7 +245,7 @@ export function VideoVersionsPanel({
           }),
         },
       );
-      if (!response.ok) throw new Error('decide_failed');
+      if (!response.ok) throw new ServerRefusedError();
       const data = (await response.json()) as {
         suggestion: AdShareAudioSuggestionView;
         video?: AdStudioVersionedVideoView;
@@ -283,8 +290,8 @@ export function VideoVersionsPanel({
 
       setFeedback({ tone: 'ok', text: t('actionSuccess') });
       router.refresh();
-    } catch {
-      setFeedback({ tone: 'error', text: t('actionError') });
+    } catch (error) {
+      setFeedback({ tone: 'error', text: t(failureMessageKey(error)) });
     } finally {
       setDecidingId(null);
     }

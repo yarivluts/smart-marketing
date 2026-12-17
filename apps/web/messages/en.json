@@ -6011,7 +6011,8 @@
       "speedFitBadge": "Speed-fit {rate}x",
       "decidingState": "Applying decision...",
       "actionSuccess": "Video version updated.",
-      "actionError": "Could not update the video version, so nothing was changed. Check your internet connection and try again."
+      "actionError": "Could not update the video version, so nothing was changed. Check your internet connection and try again.",
+      "actionServerError": "Could not update the video version, so nothing was changed. Try again in a minute."
     }
   },
   "Connections": {

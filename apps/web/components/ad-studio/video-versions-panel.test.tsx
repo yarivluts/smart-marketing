@@ -221,6 +221,30 @@ describe('VideoVersionsPanel', () => {
     expect(screen.queryByTestId('video-version-active-badge-v2')).toBeNull();
   });
 
+  it('does not blame the internet when the server refuses to set the active version', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 500 })));
+    renderWithIntl(
+      <VideoVersionsPanel
+        orgId="o"
+        projectId="p"
+        briefId="b1"
+        videos={VIDEOS}
+        initialSuggestions={[]}
+        previewVideoId={null}
+        onPreviewVideo={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByTestId('video-version-activate-v2'));
+    await waitFor(() =>
+      expect(screen.getByText(enMessages.AdStudio.videoVersions.actionServerError)).toBeInTheDocument(),
+    );
+    expect(enMessages.AdStudio.videoVersions.actionServerError).toMatch(/nothing was changed/);
+    expect(enMessages.AdStudio.videoVersions.actionServerError).not.toMatch(/internet/);
+    expect(heMessages.AdStudio.videoVersions.actionServerError).toMatch(/לא השתנה דבר/);
+    expect(heMessages.AdStudio.videoVersions.actionServerError).not.toMatch(/אינטרנט/);
+    expect(screen.queryByTestId('video-version-active-badge-v2')).toBeNull();
+  });
+
   it('reviews pending audio suggestions with approve_active, create_version, reject, and reopen from archive', async () => {
     const onPreviewVideo = vi.fn();
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
