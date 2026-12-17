@@ -173,7 +173,7 @@ describe('GoalThermometerCard with unmeasured progress', () => {
     fireEvent.click(screen.getByTestId('save-target-btn-goal-1'));
 
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent(enMessages.Goals.targetUpdateError);
+      expect(screen.getByRole('alert')).toHaveTextContent(enMessages.Goals.targetUpdateServerError);
     });
     expect(handleTargetUpdated).not.toHaveBeenCalled();
   });

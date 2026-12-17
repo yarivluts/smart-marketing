@@ -112,14 +112,14 @@ export function GoalThermometerCard({
       // Only reflect the new target once it was actually saved - a failed PATCH used to update
       // the card anyway, showing a target that exists nowhere.
       if (!res.ok) {
-        setSaveError(t('targetUpdateError'));
+        setSaveError(t('targetUpdateServerError'));
         return;
       }
 
       onTargetUpdated?.(goal.id, payload);
       setIsEditingTarget(false);
     } catch {
-      setSaveError(t('targetUpdateError'));
+      setSaveError(t('targetUpdateOfflineError'));
     } finally {
       setIsSaving(false);
     }
