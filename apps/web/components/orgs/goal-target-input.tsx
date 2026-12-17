@@ -62,15 +62,15 @@ export function GoalTargetInput(props: GoalTargetInputProps): React.ReactElement
         body: JSON.stringify(body),
       });
       if (!response.ok) {
-        setError(t('targetUpdateError'));
+        setError(t('targetUpdateServerError'));
         return false;
       }
       router.refresh();
       return true;
     } catch {
-      // Network failure (offline, DNS, etc.) — treat the same as a non-ok response rather than
+      // Network failure (offline, DNS, etc.) — treat it like a non-ok response rather than
       // letting the rejection propagate unhandled and leave the input silently un-reverted.
-      setError(t('targetUpdateError'));
+      setError(t('targetUpdateOfflineError'));
       return false;
     } finally {
       setPending(false);
