@@ -15,23 +15,23 @@ export function DisableHookEndpointButton({ orgId, projectId, hookEndpointId }: 
   const t = useTranslations('Hooks');
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'server' | 'network' | null>(null);
 
   async function handleClick(): Promise<void> {
-    setError(false);
+    setError(null);
     setSubmitting(true);
     try {
       const response = await fetch(`/api/orgs/${orgId}/projects/${projectId}/hook-endpoints/${hookEndpointId}`, {
         method: 'DELETE',
       });
       if (!response.ok) {
-        setError(true);
+        setError('server');
         return;
       }
       router.refresh();
     } catch {
       // A dropped connection rejects fetch; without this the button did nothing and said nothing.
-      setError(true);
+      setError('network');
     } finally {
       setSubmitting(false);
     }
@@ -44,7 +44,7 @@ export function DisableHookEndpointButton({ orgId, projectId, hookEndpointId }: 
       </Button>
       {error ? (
         <p role="alert" className="text-xs text-destructive">
-          {t('disableEndpointError')}
+          {t(error === 'server' ? 'disableEndpointServerError' : 'disableEndpointError')}
         </p>
       ) : null}
     </div>

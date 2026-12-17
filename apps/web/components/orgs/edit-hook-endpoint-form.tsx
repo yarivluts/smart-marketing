@@ -74,7 +74,7 @@ export function EditHookEndpointForm({
         if (body?.error === 'missing_signature_header_name') {
           setError(t('signatureHeaderNameRequiredError'));
         } else {
-          setError(t('editEndpointError'));
+          setError(t('editEndpointServerError'));
         }
         return;
       }
