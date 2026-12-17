@@ -59,19 +59,20 @@ describe('EditApiKeyNameForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save name' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('nothing was changed. Check your internet connection');
+    expect(await screen.findByRole('alert')).toHaveTextContent('nothing was changed. Try again in a minute.');
+    expect(screen.getByRole('alert')).not.toHaveTextContent('internet');
     expect(refresh).not.toHaveBeenCalled();
     expect(screen.getByDisplayValue('Original name')).toBeInTheDocument();
   });
 
-  it('shows the same message when the connection drops', async () => {
+  it('blames the internet only when the connection drops', async () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
     renderForm();
 
     fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save name' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('keeps its old name');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Check your internet connection');
     expect(refresh).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Save name' })).toBeEnabled();
   });

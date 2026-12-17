@@ -40,17 +40,18 @@ describe('RevokeApiKeyButton', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Revoke' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("The key was not revoked and still works. Check your internet connection and try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent('The key was not revoked and still works. Try again in a minute.');
+    expect(screen.getByRole('alert')).not.toHaveTextContent('internet');
     expect(refresh).not.toHaveBeenCalled();
   });
 
-  it('shows the same message when the connection drops', async () => {
+  it('blames the internet only when the connection drops', async () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
     renderButton();
 
     fireEvent.click(screen.getByRole('button', { name: 'Revoke' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('still works');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Check your internet connection');
     expect(refresh).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Revoke' })).toBeEnabled();
   });

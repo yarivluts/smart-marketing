@@ -27,17 +27,17 @@ export function EditApiKeyNameForm({ orgId, projectId, apiKeyId, initialName }: 
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(initialName);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'server' | 'network' | null>(null);
 
   function startEditing(): void {
     setName(initialName);
-    setError(false);
+    setError(null);
     setEditing(true);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    setError(false);
+    setError(null);
     setSubmitting(true);
     try {
       const response = await fetch(`/api/orgs/${orgId}/projects/${projectId}/keys/${apiKeyId}`, {
@@ -46,14 +46,14 @@ export function EditApiKeyNameForm({ orgId, projectId, apiKeyId, initialName }: 
         body: JSON.stringify({ name }),
       });
       if (!response.ok) {
-        setError(true);
+        setError('server');
         return;
       }
       setEditing(false);
       router.refresh();
     } catch {
-      // A dropped connection rejects fetch; without this the button did nothing and said nothing.
-      setError(true);
+      // A dropped connection rejects fetch; only this case blames the internet.
+      setError('network');
     } finally {
       setSubmitting(false);
     }
@@ -89,7 +89,7 @@ export function EditApiKeyNameForm({ orgId, projectId, apiKeyId, initialName }: 
       </div>
       {error ? (
         <p role="alert" className="text-xs text-destructive">
-          {t('renameError')}
+          {t(error === 'network' ? 'renameNetworkError' : 'renameError')}
         </p>
       ) : null}
     </form>
