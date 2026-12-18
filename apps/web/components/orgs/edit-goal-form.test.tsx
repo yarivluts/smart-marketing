@@ -140,7 +140,7 @@ describe('EditGoalForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit goal' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save goal' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('The goal was not changed. Check your internet connection and try again.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('The goal was not changed - GrowthOS could not save it. Try again in a minute.');
     expect(refresh).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Name')).toBeInTheDocument();
   });

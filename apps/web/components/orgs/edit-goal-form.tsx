@@ -60,7 +60,7 @@ export function EditGoalForm(props: EditGoalFormProps): React.ReactElement {
   const [rhythm, setRhythm] = useState<GoalRhythm>(props.initialRhythm);
   const [ownerPersonId, setOwnerPersonId] = useState(props.initialOwnerPersonId);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'server' | 'offline' | null>(null);
 
   function startEditing(): void {
     setName(props.initialName);
@@ -74,7 +74,7 @@ export function EditGoalForm(props: EditGoalFormProps): React.ReactElement {
     setDeadline(props.initialDeadline);
     setRhythm(props.initialRhythm);
     setOwnerPersonId(props.initialOwnerPersonId);
-    setError(false);
+    setError(null);
     setEditing(true);
   }
 
@@ -88,7 +88,7 @@ export function EditGoalForm(props: EditGoalFormProps): React.ReactElement {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    setError(false);
+    setError(null);
     const typed = direction === 'range' ? [Number(rangeMin), Number(rangeMax)] : [Number(targetValue)];
     const outOfRange = targetEntryError(typed, metricUnit);
     setUnitError(outOfRange);
@@ -114,14 +114,14 @@ export function EditGoalForm(props: EditGoalFormProps): React.ReactElement {
         }),
       });
       if (!response.ok) {
-        setError(true);
+        setError('server');
         return;
       }
       setEditing(false);
       router.refresh();
     } catch {
-      // A dropped connection throws before any response; show the same message.
-      setError(true);
+      // A dropped connection throws before any response; it is the only case that blames the internet.
+      setError('offline');
     } finally {
       setSubmitting(false);
     }
@@ -296,7 +296,7 @@ export function EditGoalForm(props: EditGoalFormProps): React.ReactElement {
       </div>
       {unitError || error ? (
         <p role="alert" className="text-sm text-destructive">
-          {unitError ?? t('editGoalError')}
+          {unitError ?? (error === 'server' ? t('editGoalServerError') : t('editGoalError'))}
         </p>
       ) : null}
     </form>

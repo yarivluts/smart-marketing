@@ -17,4 +17,13 @@ describe('goal target failure lines blame the right thing', () => {
     expect(en.Goals.targetUpdateError).not.toMatch(/internet/i);
     expect(he.Goals.targetUpdateError).not.toContain('אינטרנט');
   });
+  it('goal pause/resume and edit server refusals do not blame the internet (en + he)', () => {
+    for (const key of ['statusUpdateServerError', 'editGoalServerError'] as const) {
+      expect(en.Goals[key]).toMatch(/not changed/);
+      expect(en.Goals[key]).not.toMatch(/internet/i);
+      expect(he.Goals[key]).not.toContain('אינטרנט');
+    }
+    expect(en.Goals.statusUpdateError).toMatch(/internet/);
+    expect(en.Goals.editGoalError).toMatch(/internet/);
+  });
 });

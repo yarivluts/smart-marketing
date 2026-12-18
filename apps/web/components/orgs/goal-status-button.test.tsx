@@ -54,11 +54,12 @@ describe('GoalStatusButton', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Pause goal' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("The goal was not changed. Check your internet connection and try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent("The goal was not changed - GrowthOS could not save it. Try again in a minute.");
+    expect(screen.getByRole('alert')).not.toHaveTextContent(/internet/);
     expect(refresh).not.toHaveBeenCalled();
   });
 
-  it('shows the same message when the connection drops and re-enables the button', async () => {
+  it('blames the internet only when the connection drops and re-enables the button', async () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
     renderButton('active');
 
