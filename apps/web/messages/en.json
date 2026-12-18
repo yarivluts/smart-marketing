@@ -3677,6 +3677,7 @@
     "undoButton": "Undo",
     "undoSuccessToast": "Action undone successfully.",
     "undoError": "Could not undo that. The ad stays as it was after your change - check your internet connection and try again.",
+    "undoServerError": "Could not undo that. The ad stays as it was after your change. Try again in a minute.",
     "guardrailMaxChange": "That is a bigger change than your safety limit allows in one day. Try a smaller step.",
     "guardrailSpendCeiling": "That budget is above the spending limit set for this project. Try a lower amount.",
     "guardrailProtected": "This ad is protected, so quick changes are switched off for it.",

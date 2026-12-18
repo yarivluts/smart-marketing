@@ -145,9 +145,40 @@ describe('CampaignStatusToggle', () => {
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent(/The ad stays as it was/);
+      expect(screen.getByRole('alert')).toHaveTextContent(/Try again in a minute/);
+      expect(screen.getByRole('alert')).not.toHaveTextContent(/internet/i);
       expect(screen.getByRole('alert')).not.toHaveTextContent(/campaign/i);
     });
     expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'false');
     expect(mockRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('undo that cannot reach GrowthOS still mentions the internet connection', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ id: 'action-1', status: 'executed' }),
+      })
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    global.fetch = fetchMock;
+
+    renderWithIntl(
+      <CampaignStatusToggle
+        orgId="org-1"
+        projectId="proj-1"
+        targetId="target-1"
+        campaignLabel="Summer Sale"
+        initialStatus="enabled"
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('switch'));
+    fireEvent.click(await screen.findByRole('button', { name: /undo/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(/internet connection/i);
+    });
   });
 });

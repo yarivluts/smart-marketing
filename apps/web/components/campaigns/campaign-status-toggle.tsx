@@ -158,7 +158,7 @@ export function CampaignStatusToggle({
       if (!undoResponse.ok) {
         // The undo did not happen: show the state the campaign is really in.
         setCurrentStatus(statusBeforeUndo);
-        setErrorMessage(t('undoError'));
+        setErrorMessage(t('undoServerError'));
         return;
       }
 
