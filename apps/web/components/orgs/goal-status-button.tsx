@@ -18,11 +18,11 @@ export function GoalStatusButton({ orgId, projectId, goalId, status }: GoalStatu
   const t = useTranslations('Goals');
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'server' | 'offline' | null>(null);
   const nextStatus = status === 'paused' ? 'active' : 'paused';
 
   async function handleClick(): Promise<void> {
-    setError(false);
+    setError(null);
     setSubmitting(true);
     try {
       const response = await fetch(`/api/orgs/${orgId}/projects/${projectId}/goals/${goalId}/status`, {
@@ -31,12 +31,12 @@ export function GoalStatusButton({ orgId, projectId, goalId, status }: GoalStatu
         body: JSON.stringify({ status: nextStatus }),
       });
       if (!response.ok) {
-        setError(true);
+        setError('server');
         return;
       }
       router.refresh();
     } catch {
-      setError(true);
+      setError('offline');
     } finally {
       setSubmitting(false);
     }
@@ -49,7 +49,7 @@ export function GoalStatusButton({ orgId, projectId, goalId, status }: GoalStatu
       </Button>
       {error ? (
         <p role="alert" className="text-xs text-destructive">
-          {t('statusUpdateError')}
+          {error === 'server' ? t('statusUpdateServerError') : t('statusUpdateError')}
         </p>
       ) : null}
     </div>
