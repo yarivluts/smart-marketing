@@ -4405,7 +4405,7 @@
     "deleteAd": "מחיקת המודעה",
     "deleteFailed": "המודעה לא נמחקה והיא עדיין כאן. נסו שוב בעוד דקה.",
     "deleteOfflineFailed": "המודעה לא נמחקה והיא עדיין כאן. בדקו את חיבור האינטרנט ונסו שוב.",
-    "stageVideoValue": "{rendered} מתוך {total} סצנות נוצרו",
+    "stageVideoValue": "{rendered} מתוך {total, plural, one {סצנה אחת} other {# סצנות}} נוצרו",
     "stageVideoAssembled": "הורכב · {seconds} שנ׳",
     "video": {
       "title": "וידאו",
@@ -4413,7 +4413,7 @@
       "textNote": "מילים על המסך לא נכנסות לסרטון עצמו: ה-AI מצייר אותיות גרוע, ועברית גרוע מכול. הוסיפו אותן ככיתוב או כטקסט מעל הסרטון כשמגדירים את המודעה.",
       "notConfigured": "יצירת קליפים עדיין לא הופעלה, ולכן אי אפשר ליצור קליפים חדשים. אפשר לבקש מעוזר ה-AI או ממנהל החשבון להפעיל. קליפים שכבר יש לכם עדיין זמינים לצפייה ולחיבור.",
       "saveScriptFirst": "שמרו קודם תסריט. אחר כך אפשר ליצור קליפ מכל סצנה שמורה.",
-      "progress": "{rendered} מתוך {total} סצנות נוצרו",
+      "progress": "{rendered} מתוך {total, plural, one {סצנה אחת} other {# סצנות}} נוצרו",
       "rulerLabel": "מצב הווידאו של כל סצנה על סרגל הדקה",
       "legend": {
         "needsLook": "דורש בדיקה",
@@ -5640,7 +5640,7 @@
       "imagesEmptyTitle": "רעיונות לתמונות",
       "imagesEmpty": "עדיין אין רעיונות לתמונות - כתבו אותם עם AI או הוסיפו בעצמכם.",
       "videoTitle": "סרטון",
-      "videoScenes": "{rendered} מתוך {scenes} סצנות נוצרו",
+      "videoScenes": "{rendered} מתוך {scenes, plural, one {סצנה אחת} other {# סצנות}} נוצרו",
       "videoNoScript": "עדיין אין תסריט",
       "videoAssembled": "הורכב, {seconds} שניות",
       "searchTitle": "מודעת חיפוש בגוגל",
