@@ -102,9 +102,18 @@ describe('AuditChainStatus', () => {
     expect(status).toHaveTextContent('(older than the entries shown below)');
   });
 
+  it('says two entries in words in Hebrew and keeps the English plural', () => {
+    const two: AuditLogChainVerification = { ...branched, entryCount: 2 };
+    const { unmount } = renderWithIntl(<AuditChainStatus chain={two} visibleEntryIds={new Set()} actorName={actorName} />);
+    expect(screen.getByTestId('audit-chain-status')).toHaveTextContent('History checked - 2 entries, none were changed');
+    unmount();
+    renderWithIntl(<AuditChainStatus chain={two} visibleEntryIds={new Set()} actorName={actorName} />, { locale: 'he' });
+    expect(screen.getByTestId('audit-chain-status')).toHaveTextContent('שתי רשומות, אף אחת לא שונתה או הוסרה מהאמצע.');
+  });
+
   it('renders every state from the Hebrew translation file', () => {
     const { unmount } = renderWithIntl(<AuditChainStatus chain={branched} visibleEntryIds={new Set()} actorName={actorName} />, { locale: 'he' });
-    expect(screen.getByTestId('audit-chain-status')).toHaveTextContent(he.AuditLog.chainBranchedTitle.replace('{count}', '717'));
+    expect(screen.getByTestId('audit-chain-status')).toHaveTextContent('717 רשומות, אף אחת לא שונתה או הוסרה מהאמצע.');
     expect(screen.getByTestId('audit-chain-status')).toHaveTextContent(he.AuditLog.chainBranchedDetails);
     unmount();
 

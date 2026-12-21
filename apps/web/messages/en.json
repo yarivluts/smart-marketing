@@ -2332,7 +2332,7 @@
     "chainEntryActor": "By",
     "chainEntryTime": "{time} UTC",
     "chainEntryNotShown": "(older than the entries shown below)",
-    "chainBranchedTitle": "History checked - {count} entries, none were changed or removed from the middle.",
+    "chainBranchedTitle": "History checked - {count, plural, one {1 entry, and it was not changed or removed from the middle.} other {# entries, none were changed or removed from the middle.}}",
     "chainBranchedBody": "{forks, plural, one {At one point} other {At # points}}, several changes were saved at the same moment and each linked to the same earlier entry, so the log branches there ({branched, plural, one {# entry sits} other {# entries sit}} on a side branch). This happens when many changes are made at once, for example a plugin registering its metrics, and is not a sign of tampering. Every branched entry still verifies on its own; as with the newest entry, removing an entry at the end of a side branch would not be detectable.",
     "chainBranchedDetails": "Show where entries were saved at the same time",
     "chainForkAfter": "After {action} ({time}): {count} entries saved at once",
