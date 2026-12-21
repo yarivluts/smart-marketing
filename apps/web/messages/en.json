@@ -4405,7 +4405,7 @@
     "deleteAd": "Delete ad",
     "deleteFailed": "The ad was not deleted and is still there. Try again in a minute.",
     "deleteOfflineFailed": "The ad was not deleted and is still there. Check your internet connection and try again.",
-    "stageVideoValue": "{rendered} of {total} scenes made",
+    "stageVideoValue": "{rendered} of {total, plural, one {# scene} other {# scenes}} made",
     "stageVideoAssembled": "Assembled · {seconds}s",
     "video": {
       "title": "Video",
@@ -4413,7 +4413,7 @@
       "textNote": "Words on the screen are not put into the video itself: AI draws letters badly, and Hebrew worst of all. Add them as a caption or as text on top of the video when you set up the ad.",
       "notConfigured": "Making video clips is not switched on yet, so new clips cannot be made. Ask the AI helper or your account admin to turn it on. Clips you already have can still be watched and joined.",
       "saveScriptFirst": "Save a script first. Each saved scene can then be turned into a clip.",
-      "progress": "{rendered} of {total} scenes made",
+      "progress": "{rendered} of {total, plural, one {# scene} other {# scenes}} made",
       "rulerLabel": "Video status of each scene on the one-minute ruler",
       "legend": {
         "needsLook": "Needs a look",
@@ -5640,7 +5640,7 @@
       "imagesEmptyTitle": "Image ideas",
       "imagesEmpty": "No image ideas yet - write them with AI or add your own.",
       "videoTitle": "Video",
-      "videoScenes": "{rendered} of {scenes} scenes made",
+      "videoScenes": "{rendered} of {scenes, plural, one {# scene} other {# scenes}} made",
       "videoNoScript": "No script yet",
       "videoAssembled": "Assembled, {seconds} seconds",
       "searchTitle": "Google search ad",
