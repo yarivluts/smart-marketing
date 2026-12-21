@@ -1810,7 +1810,7 @@
     "setupIntro": "התקינו את חבילת המשוב ו-NPS כדי להתחיל לאסוף סקרי NPS ולנקד אותם.",
     "npsHeading": "ציון NPS",
     "npsEmpty": "טרם התקבלו דירוגים מלקוחות עבור הפרויקט הזה.",
-    "npsBreakdownLine": "{promoters} מקדמים (מרוצים מאוד), {passives} ניטרליים, {detractors} מלעיזים (לא מרוצים) - {total} תגובות בסך הכול",
+    "npsBreakdownLine": "{promoters, plural, one {מקדם אחד} other {# מקדמים}} (מרוצים מאוד), {passives, plural, one {ניטרלי אחד} other {# ניטרליים}}, {detractors, plural, one {מלעיז אחד} other {# מלעיזים}} (לא מרוצים) - {total, plural, one {תגובה אחת} other {# תגובות}} בסך הכול",
     "trendSparklineLabel": "מגמת NPS יומית",
     "trendPointEmpty": "אין תגובות",
     "themeDigestHeading": "נושאי המשוב המובילים החודש",
