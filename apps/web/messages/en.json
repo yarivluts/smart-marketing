@@ -6902,7 +6902,7 @@
       "percent": "{percent}%",
       "progressLabel": "Progress",
       "progressTitle": "How far it got",
-      "progressExplain": "{done} of {total} steps done. Steps that do not apply to this item are not counted.",
+      "progressExplain": "{done} of {total, plural, one {# step} other {# steps}} done. Steps that do not apply to this item are not counted.",
       "missing": {
         "title": "This item is not here any more",
         "body": "It may belong to an earlier start of Growth Pilot. Go back to see what the pilot is promoting now."
