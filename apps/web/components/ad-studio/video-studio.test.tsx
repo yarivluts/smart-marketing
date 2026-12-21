@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
-import { NextIntlClientProvider } from 'next-intl';
+import { NextIntlClientProvider, createTranslator } from 'next-intl';
 import enMessages from '@/messages/en.json';
 import { sceneFingerprint, type AdStudioScene } from '@growthos/shared';
 import { renderWithIntl } from '@/tests/e2e/helpers/test-harness';
@@ -382,7 +382,7 @@ describe('VideoStudio', () => {
     expect(screen.getByRole('button', { name: 'Make all scenes (13s)' })).toBeDisabled();
     second.unmount();
     renderStudio({}, 'he');
-    expect(screen.getByTestId('ad-studio-video-progress')).toHaveTextContent(heMessages.AdStudio.video.progress.replace('{rendered}', '0').replace('{total}', '2'));
+    expect(screen.getByTestId('ad-studio-video-progress')).toHaveTextContent(createTranslator({ locale: 'he', messages: heMessages as any, namespace: 'AdStudio' })('video.progress', { rendered: 0, total: 2 }));
   });
 });
 
