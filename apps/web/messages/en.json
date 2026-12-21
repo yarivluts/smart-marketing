@@ -4732,7 +4732,7 @@
     },
     "exportOpen": "Open",
     "stageExportValue": "{count, plural, one {# upload} other {# uploads}}",
-    "stageImagesValue": "{current} of {total} images",
+    "stageImagesValue": "{current} of {total, plural, one {# image} other {# images}}",
     "autopilot": {
       "title": "Create everything automatically",
       "description": "One click takes this ad from your idea to finished ads: a plan, the script, image ad ideas and images in every size, the video scenes and the assembled video. Everything it makes is editable below, and anything you already have or changed is kept.",

@@ -4732,7 +4732,7 @@
     },
     "exportOpen": "פתיחה",
     "stageExportValue": "{count, plural, one {העלאה אחת} other {# העלאות}}",
-    "stageImagesValue": "{current} מתוך {total} תמונות",
+    "stageImagesValue": "{current} מתוך {total, plural, one {תמונה אחת} other {# תמונות}}",
     "autopilot": {
       "title": "ליצור הכול אוטומטית",
       "description": "לחיצה אחת לוקחת את המודעה מהרעיון עד למודעות מוכנות: תכנון, תסריט, רעיונות למודעות תמונה ותמונות בכל גודל, סצנות הווידאו והסרטון המחובר. כל מה שנוצר ניתן לעריכה למטה, וכל מה שכבר יש לכם או ששיניתם נשמר.",
