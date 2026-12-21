@@ -1810,7 +1810,7 @@
     "setupIntro": "Install the Feedback & NPS pack to start collecting NPS surveys and scoring them.",
     "npsHeading": "NPS score",
     "npsEmpty": "No customer ratings have come in for this project yet.",
-    "npsBreakdownLine": "{promoters} promoters (very happy), {passives} passives (neutral), {detractors} detractors (unhappy) - {total} responses in all",
+    "npsBreakdownLine": "{promoters, plural, one {# promoter} other {# promoters}} (very happy), {passives, plural, one {# passive} other {# passives}} (neutral), {detractors, plural, one {# detractor} other {# detractors}} (unhappy) - {total, plural, one {# response} other {# responses}} in all",
     "trendSparklineLabel": "Daily NPS trend",
     "trendPointEmpty": "no responses",
     "themeDigestHeading": "Top feedback themes this month",

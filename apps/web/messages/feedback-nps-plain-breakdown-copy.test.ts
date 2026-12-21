@@ -10,7 +10,7 @@ describe.each([
 ])('NPS page breakdown is understandable to a newcomer (%s)', (_l, m) => {
   it('the breakdown line says in words how each group feels, and keeps the placeholders', () => {
     for (const p of ['{promoters}', '{passives}', '{detractors}', '{total}']) {
-      expect(m.npsBreakdownLine).toContain(p);
+      expect(m.npsBreakdownLine).toContain(p.replace('}', ','));
     }
     expect(m.npsBreakdownLine).toMatch(/\([^)]+\)/);
   });
