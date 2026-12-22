@@ -36,7 +36,7 @@ export function ArchiveMetricDefButton({ orgId, projectId, name }: ArchiveMetric
         return;
       }
       if (!response.ok) {
-        setError(t('archiveError'));
+        setError(t('archiveServerError'));
         return;
       }
       router.refresh();

@@ -59,6 +59,18 @@ describe('ArchiveMetricDefButton', () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
+  it('blames the server, not the internet, when the server refuses', async () => {
+    vi.mocked(fetch).mockResolvedValue({ ok: false, status: 500, json: async () => ({}) } as Response);
+    renderButton();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Archive' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Nothing was changed - GrowthOS could not archive the metric. Try again in a minute.');
+    expect(alert).not.toHaveTextContent('internet');
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
   it('says nothing was changed when the connection drops, and can be retried', async () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
     renderButton();

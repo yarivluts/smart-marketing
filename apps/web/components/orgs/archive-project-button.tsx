@@ -16,13 +16,13 @@ export function ArchiveProjectButton({ orgId, projectId, archived }: ArchiveProj
   const t = useTranslations('ProjectSettings');
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'offline' | 'server' | null>(null);
 
   async function handleClick(): Promise<void> {
     if (!archived && !window.confirm(t('archiveConfirm'))) {
       return;
     }
-    setError(false);
+    setError(null);
     setSubmitting(true);
     try {
       const response = await fetch(`/api/orgs/${orgId}/projects/${projectId}/archive`, {
@@ -31,12 +31,12 @@ export function ArchiveProjectButton({ orgId, projectId, archived }: ArchiveProj
         body: JSON.stringify({ archived: !archived }),
       });
       if (!response.ok) {
-        setError(true);
+        setError('server');
         return;
       }
       router.refresh();
     } catch {
-      setError(true);
+      setError('offline');
     } finally {
       setSubmitting(false);
     }
@@ -49,7 +49,7 @@ export function ArchiveProjectButton({ orgId, projectId, archived }: ArchiveProj
       </Button>
       {error ? (
         <p role="alert" className="text-xs text-destructive">
-          {t('archiveError')}
+          {t(error === 'server' ? 'archiveServerError' : 'archiveError')}
         </p>
       ) : null}
     </div>
