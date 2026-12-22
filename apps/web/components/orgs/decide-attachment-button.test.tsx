@@ -57,8 +57,9 @@ describe('DecideAttachmentButton', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Nothing was changed - your decision was not saved. Check your internet connection and try again.',
+      'Nothing was changed - GrowthOS could not save your decision. Try again in a minute.',
     );
+    expect(screen.getByRole('alert')).not.toHaveTextContent('internet');
     expect(refresh).not.toHaveBeenCalled();
   });
 
@@ -68,7 +69,7 @@ describe('DecideAttachmentButton', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was changed');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Check your internet connection');
     expect(refresh).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Reject' })).not.toBeDisabled();
   });
