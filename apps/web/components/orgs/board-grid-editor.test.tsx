@@ -166,13 +166,25 @@ describe('BoardGridEditor', () => {
     expect(screen.getAllByLabelText('Tile title')).toHaveLength(2);
   });
 
+  it('says the layout was not saved and blames nothing else when the server refuses it', async () => {
+    vi.mocked(fetch).mockResolvedValue({ ok: false, json: async () => ({ error: 'server_error' }) } as Response);
+    renderEditor();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit layout' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save layout' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('The layout was not saved, and your changes are still on screen. Try again in a minute.');
+    expect(alert).not.toHaveTextContent('internet');
+    expect(screen.getAllByLabelText('Tile title')).toHaveLength(2);
+  });
+
   it('says the layout was not saved, and stays in edit mode, when the connection is down', async () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
     renderEditor();
     fireEvent.click(screen.getByRole('button', { name: 'Edit layout' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save layout' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('The layout was not saved');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Check your internet connection');
     expect(screen.getAllByLabelText('Tile title')).toHaveLength(2);
   });
 

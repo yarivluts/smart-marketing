@@ -16,8 +16,10 @@ describe('Dashboard, goal and group create/delete failures', () => {
       expect(c[ns].createError).not.toMatch(next);
       expect(c[ns].createNetworkError).toMatch(created);
       expect(c[ns].createNetworkError).toMatch(next);
-      expect(c[ns].deleteError).toMatch(deleted);
-      expect(c[ns].deleteError).toMatch(next);
+      // Boards already split server refusals from a dropped connection; Goals and Segments still share one line.
+      const deleteLine = ns === 'Boards' ? c[ns].deleteNetworkError : c[ns].deleteError;
+      expect(deleteLine).toMatch(deleted);
+      expect(deleteLine).toMatch(next);
     }
   });
 });

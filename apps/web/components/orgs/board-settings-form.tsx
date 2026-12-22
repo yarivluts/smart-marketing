@@ -110,7 +110,7 @@ export function BoardSettingsForm({
       router.refresh();
     } catch {
       // A dropped connection rejects fetch; without this Save did nothing and said nothing.
-      setError(t('settingsError'));
+      setError(t('settingsNetworkError'));
     } finally {
       setSubmitting(false);
     }

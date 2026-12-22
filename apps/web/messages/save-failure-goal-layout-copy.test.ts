@@ -18,3 +18,20 @@ describe('goal target and dashboard layout failures say nothing was lost', () =>
     expect(he.Boards.saveLayoutError).not.toBe(en.Boards.saveLayoutError);
   });
 });
+
+describe('dashboard failures blame the internet only when offline', () => {
+  for (const [server, network] of [
+    ['deleteError', 'deleteNetworkError'],
+    ['settingsError', 'settingsNetworkError'],
+    ['saveLayoutError', 'saveLayoutNetworkError'],
+  ] as const) {
+    it(`${server}: server refusals say try again, offline lines keep the internet hint (en + he)`, () => {
+      expect(en.Boards[server]).toMatch(/Try again in a minute/);
+      expect(en.Boards[server]).not.toMatch(/internet/);
+      expect(en.Boards[network]).toMatch(/internet/);
+      expect(he.Boards[server]).toMatch(/בעוד דקה/);
+      expect(he.Boards[server]).not.toMatch(/אינטרנט/);
+      expect(he.Boards[network]).toMatch(/אינטרנט/);
+    });
+  }
+});
