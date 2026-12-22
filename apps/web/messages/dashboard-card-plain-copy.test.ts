@@ -38,3 +38,13 @@ describe('dashboard project card with no data yet', () => {
     expect(text).toMatch(pilot);
   });
 });
+
+describe('dashboard card data-source count', () => {
+  it.each([
+    ['en', en, /\{total, plural, one \{data source\} other \{data sources\}\}/],
+    ['he', he, /\{total, plural, one \{[^}]+\} other \{[^}]+\}\}/],
+  ] as const)('%s: has a singular form for a single data source', (_l, messages, pattern) => {
+    const page = (messages as unknown as Copy).DashboardPage;
+    expect(page.cardStreams).toMatch(pattern);
+  });
+});
