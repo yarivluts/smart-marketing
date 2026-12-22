@@ -198,6 +198,7 @@ export default async function ResourceLibraryPage({
                         archiveLabel={t('archive')}
                         unarchiveLabel={t('unarchive')}
                         errorLabel={credential.archived_at ? t('unarchiveError') : t('archiveError')}
+                        serverErrorLabel={credential.archived_at ? t('unarchiveServerError') : t('archiveServerError')}
                       />
                     ) : null}
                     {canManageResources && !credential.archived_at ? (
@@ -259,6 +260,7 @@ export default async function ResourceLibraryPage({
                             archiveLabel={t('archive')}
                             unarchiveLabel={t('unarchive')}
                             errorLabel={template.archived_at ? t('unarchiveError') : t('archiveError')}
+                            serverErrorLabel={template.archived_at ? t('unarchiveServerError') : t('archiveServerError')}
                           />
                           {!template.archived_at ? (
                             <PushAttachmentForm orgId={orgId} resourceKind="template" resourceId={template.id} projects={pushTargets} />
@@ -309,6 +311,7 @@ export default async function ResourceLibraryPage({
                             archiveLabel={t('archive')}
                             unarchiveLabel={t('unarchive')}
                             errorLabel={person.archived_at ? t('unarchiveError') : t('archiveError')}
+                            serverErrorLabel={person.archived_at ? t('unarchiveServerError') : t('archiveServerError')}
                           />
                           {!person.archived_at ? (
                             <PushAttachmentForm orgId={orgId} resourceKind="person" resourceId={person.id} projects={pushTargets} />

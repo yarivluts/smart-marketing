@@ -14,6 +14,7 @@ const baseProps = {
   archiveLabel: 'Archive',
   unarchiveLabel: 'Restore',
   errorLabel: "Couldn't do that. Please try again.",
+  serverErrorLabel: 'GrowthOS could not do that. Try again in a minute.',
 };
 
 describe('ArchiveToggleButton', () => {
@@ -53,13 +54,13 @@ describe('ArchiveToggleButton', () => {
     expect(screen.getByRole('button', { name: 'Archive' })).not.toBeDisabled();
   });
 
-  it('shows an inline error and does not refresh when the request fails', async () => {
+  it('shows the server message, not the connection one, when the server refuses', async () => {
     vi.mocked(fetch).mockResolvedValue({ ok: false } as Response);
     render(<ArchiveToggleButton {...baseProps} archived={false} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Archive' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't do that. Please try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent('GrowthOS could not do that. Try again in a minute.');
     expect(refresh).not.toHaveBeenCalled();
   });
 });
