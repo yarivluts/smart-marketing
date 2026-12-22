@@ -31,7 +31,7 @@ export function DeleteBoardButton({ orgId, projectId, boardId }: DeleteBoardButt
       }
       router.push(`/orgs/${orgId}/projects/${projectId}/boards`);
     } catch {
-      setError(t('deleteError'));
+      setError(t('deleteNetworkError'));
     } finally {
       setSubmitting(false);
     }

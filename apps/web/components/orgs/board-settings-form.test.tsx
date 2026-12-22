@@ -121,11 +121,13 @@ describe('BoardSettingsForm', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was changed; the dashboard keeps its old settings. Check your internet connection and try again.');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Nothing was changed; the dashboard keeps its old settings. Try again in a minute.');
+    expect(alert).not.toHaveTextContent('internet');
     expect(refresh).not.toHaveBeenCalled();
   });
 
-  it('shows the same message when the connection drops (fetch rejects)', async () => {
+  it('mentions the internet only when the connection drops (fetch rejects)', async () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
     renderForm();
 

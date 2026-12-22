@@ -53,11 +53,13 @@ describe('DeleteBoardButton', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete dashboard' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete the dashboard. Nothing was deleted. Check your internet connection and try again.');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Could not delete the dashboard. Nothing was deleted. Try again in a minute.');
+    expect(alert).not.toHaveTextContent('internet');
     expect(push).not.toHaveBeenCalled();
   });
 
-  it('shows the same inline error when the connection drops', async () => {
+  it('mentions the internet only when the connection drops', async () => {
     vi.mocked(window.confirm).mockReturnValue(true);
     vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
     renderButton();
