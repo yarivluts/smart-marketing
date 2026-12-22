@@ -15,10 +15,10 @@ export function DecideAttachmentButton({ orgId, attachmentId, approve }: DecideA
   const t = useTranslations('ResourceLibrary');
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'network' | 'server' | null>(null);
 
   async function handleClick(): Promise<void> {
-    setError(false);
+    setError(null);
     setSubmitting(true);
     try {
       const response = await fetch(`/api/orgs/${orgId}/resource-attachments/${attachmentId}`, {
@@ -27,13 +27,14 @@ export function DecideAttachmentButton({ orgId, attachmentId, approve }: DecideA
         body: JSON.stringify({ approve }),
       });
       if (!response.ok) {
-        setError(true);
+        // The server answered and refused: a connection check would send the person the wrong way.
+        setError('server');
         return;
       }
       router.refresh();
     } catch {
       // A dropped connection rejects fetch; without this the button did nothing and said nothing.
-      setError(true);
+      setError('network');
     } finally {
       setSubmitting(false);
     }
@@ -52,7 +53,7 @@ export function DecideAttachmentButton({ orgId, attachmentId, approve }: DecideA
       </Button>
       {error ? (
         <p role="alert" className="text-xs text-destructive">
-          {t('decideError')}
+          {t(error === 'server' ? 'decideServerError' : 'decideError')}
         </p>
       ) : null}
     </div>

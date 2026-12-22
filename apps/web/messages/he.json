@@ -754,6 +754,7 @@
     "approve": "אישור",
     "reject": "דחייה",
     "decideError": "דבר לא השתנה - ההחלטה שלכם לא נשמרה. בדקו את חיבור האינטרנט ונסו שוב.",
+    "decideServerError": "דבר לא השתנה - GrowthOS לא הצליח לשמור את ההחלטה שלכם. נסו שוב בעוד דקה.",
     "pushToProject": "צירוף לפרויקט",
     "pushProjectLabel": "פרויקט לצירוף",
     "pushScopeSelectionLabel": "חשבונות לשיתוף (מופרדים בפסיק)",
