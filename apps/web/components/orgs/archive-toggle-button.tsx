@@ -12,7 +12,10 @@ export interface ArchiveToggleButtonProps {
   archived: boolean;
   archiveLabel: string;
   unarchiveLabel: string;
+  /** Shown when the connection dropped before any answer. */
   errorLabel: string;
+  /** Shown when the server answered and refused: a connection check would mislead. */
+  serverErrorLabel: string;
 }
 
 /**
@@ -31,24 +34,25 @@ export function ArchiveToggleButton({
   archiveLabel,
   unarchiveLabel,
   errorLabel,
+  serverErrorLabel,
 }: ArchiveToggleButtonProps): React.ReactElement {
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'network' | 'server' | null>(null);
 
   async function handleClick(): Promise<void> {
-    setError(false);
+    setError(null);
     setSubmitting(true);
     try {
       const response = await fetch(archived ? unarchivePath : archivePath, { method: archived ? 'POST' : 'DELETE' });
       if (!response.ok) {
-        setError(true);
+        setError('server');
         return;
       }
       router.refresh();
     } catch {
-      // A dropped connection throws before any response; show the same message.
-      setError(true);
+      // A dropped connection throws before any response.
+      setError('network');
     } finally {
       setSubmitting(false);
     }
@@ -61,7 +65,7 @@ export function ArchiveToggleButton({
       </Button>
       {error ? (
         <p role="alert" className="text-xs text-destructive">
-          {errorLabel}
+          {error === 'server' ? serverErrorLabel : errorLabel}
         </p>
       ) : null}
     </div>
