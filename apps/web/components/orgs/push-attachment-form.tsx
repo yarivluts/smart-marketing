@@ -34,7 +34,7 @@ export function PushAttachmentForm({
   const [projectId, setProjectId] = useState(projects[0]?.id ?? '');
   const [scopes, setScopes] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'network' | 'server' | null>(null);
 
   if (projects.length === 0) {
     return null;
@@ -42,7 +42,7 @@ export function PushAttachmentForm({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    setError(false);
+    setError(null);
     setSubmitting(true);
     try {
       const scopeSelection =
@@ -58,12 +58,13 @@ export function PushAttachmentForm({
         body: JSON.stringify({ projectId, resourceKind, resourceId, scopeSelection }),
       });
       if (!response.ok) {
-        setError(true);
+        // The server answered and refused: a connection check would send the person the wrong way.
+        setError('server');
         return;
       }
       router.refresh();
     } catch {
-      setError(true);
+      setError('network');
     } finally {
       setSubmitting(false);
     }
@@ -99,7 +100,7 @@ export function PushAttachmentForm({
       </Button>
       {error ? (
         <p role="alert" className="text-xs text-destructive">
-          {t('pushError')}
+          {t(error === 'server' ? 'pushServerError' : 'pushError')}
         </p>
       ) : null}
     </form>

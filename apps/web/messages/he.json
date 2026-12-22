@@ -759,6 +759,7 @@
     "pushProjectLabel": "פרויקט לצירוף",
     "pushScopeSelectionLabel": "חשבונות לשיתוף (מופרדים בפסיק)",
     "pushError": "דבר לא השתנה; המשאב לא נוסף לפרויקט. בדקו את חיבור האינטרנט ונסו שוב.",
+    "pushServerError": "דבר לא השתנה - GrowthOS לא הצליח להוסיף את המשאב לפרויקט. נסו שוב בעוד דקה.",
     "archivedBadge": "בארכיון",
     "archive": "העברה לארכיון",
     "unarchive": "שחזור",

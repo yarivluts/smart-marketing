@@ -759,6 +759,7 @@
     "pushProjectLabel": "Project to push to",
     "pushScopeSelectionLabel": "Accounts to share (separate with commas)",
     "pushError": "Nothing was changed; the resource was not added to that project. Check your internet connection and try again.",
+    "pushServerError": "Nothing was changed - GrowthOS could not add the resource to that project. Try again in a minute.",
     "archivedBadge": "Archived",
     "archive": "Archive",
     "unarchive": "Restore",

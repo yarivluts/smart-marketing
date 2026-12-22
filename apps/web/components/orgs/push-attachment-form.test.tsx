@@ -49,18 +49,19 @@ describe('PushAttachmentForm', () => {
     fireEvent.click(screen.getByRole('button', { name: messages.ResourceLibrary.pushToProject }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Nothing was changed; the resource was not added to that project. Check your internet connection and try again.',
+      'Nothing was changed - GrowthOS could not add the resource to that project. Try again in a minute.',
     );
+    expect(screen.getByRole('alert')).not.toHaveTextContent('internet');
     expect(refresh).not.toHaveBeenCalled();
   });
 
-  it('shows the same message, and re-enables the button, when the connection drops', async () => {
+  it('asks to check the internet, and re-enables the button, when the connection drops', async () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
     renderForm();
 
     fireEvent.click(screen.getByRole('button', { name: messages.ResourceLibrary.pushToProject }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was changed; the resource was not added');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Check your internet connection');
     expect(screen.getByRole('button', { name: messages.ResourceLibrary.pushToProject })).toBeEnabled();
     expect(refresh).not.toHaveBeenCalled();
   });
