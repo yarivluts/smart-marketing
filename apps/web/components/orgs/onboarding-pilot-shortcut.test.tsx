@@ -25,8 +25,18 @@ describe('OnboardingPilotShortcut', () => {
     expect(screen.getByText(/reads your website/i)).toBeInTheDocument();
   });
 
+  it('explains instead of vanishing when the person has no AI access', () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={en}>
+        <OnboardingPilotShortcut orgId="org-1" projectId="project-1" canUse={false} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.getByTestId('onboarding-pilot-unavailable')).toHaveTextContent(/not turned on for your account/i);
+  });
+
   it('has Hebrew copy for every line', () => {
-    const keys = ['pilotShortcutTitle', 'pilotShortcutBody', 'pilotShortcutButton'] as const;
+    const keys = ['pilotShortcutTitle', 'pilotShortcutBody', 'pilotShortcutButton', 'pilotUnavailable'] as const;
     for (const key of keys) {
       expect(en.Onboarding[key]).toBeTruthy();
       expect(he.Onboarding[key]).toBeTruthy();

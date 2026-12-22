@@ -553,6 +553,7 @@
     "pilotShortcutTitle": "Prefer not to set anything up?",
     "pilotShortcutBody": "Growth Pilot reads your website, suggests what to promote and writes the ads for you. You only approve or say no. Nothing goes live without you.",
     "pilotShortcutButton": "Let the AI do it for me",
+    "pilotUnavailable": "The AI that does the setup for you (Growth Pilot) is not turned on for your account. Follow the steps below, or ask the project owner to give you access.",
     "packStepHeading": "Pick a starting point",
     "packStepIntro": "Not sure? Pick the first one - it suits most businesses. It is just a set of numbers we keep an eye on for you, and you can change it later.",
     "packSaasMarketingTitle": "Ads, sign-ups and sales",

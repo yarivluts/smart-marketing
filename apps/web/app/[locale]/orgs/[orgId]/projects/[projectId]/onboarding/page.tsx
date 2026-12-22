@@ -150,7 +150,8 @@ export default async function OnboardingPage({ params, searchParams }: PageProps
   );
 
   // Growth Pilot needs `ai.use`; without it the shortcut would lead to a page the person cannot open.
-  const pilotShortcut = can(bindings, { type: 'user', id: user.id }, 'ai.use', { orgId, projectId }) ? <OnboardingPilotShortcut orgId={orgId} projectId={projectId} /> : null;
+  const canUsePilot = can(bindings, { type: 'user', id: user.id }, 'ai.use', { orgId, projectId });
+  const pilotShortcut = <OnboardingPilotShortcut orgId={orgId} projectId={projectId} canUse={canUsePilot} />;
   const orgScope = { orgId };
   const canManageOrgPlugins = can(bindings, { type: 'user', id: user.id }, 'plugin.install', orgScope);
   const hero = (
@@ -237,7 +238,7 @@ export default async function OnboardingPage({ params, searchParams }: PageProps
 
       {view.step === 'board' || view.step === 'done' ? (
         <StepCard>
-          <FinalStep orgId={orgId} projectId={projectId} done={view.step === 'done'} canUsePilot={pilotShortcut !== null} />
+          <FinalStep orgId={orgId} projectId={projectId} done={view.step === 'done'} canUsePilot={canUsePilot} />
         </StepCard>
       ) : null}
     </div>
