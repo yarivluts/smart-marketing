@@ -24,11 +24,11 @@ export function WriteTierSelector({ orgId, attachmentId, tier, disabled }: Write
   const t = useTranslations('ProjectResources');
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'network' | 'server' | null>(null);
 
   async function handleChange(event: React.ChangeEvent<HTMLSelectElement>): Promise<void> {
     const nextTier = event.target.value;
-    setError(false);
+    setError(null);
     setSubmitting(true);
     try {
       const response = await fetch(`/api/orgs/${orgId}/resource-attachments/${attachmentId}/write-tier`, {
@@ -37,13 +37,13 @@ export function WriteTierSelector({ orgId, attachmentId, tier, disabled }: Write
         body: JSON.stringify({ tier: nextTier }),
       });
       if (!response.ok) {
-        setError(true);
+        setError('server');
         return;
       }
       router.refresh();
     } catch {
       // A dropped connection rejects fetch; without this the menu snapped back and said nothing.
-      setError(true);
+      setError('network');
     } finally {
       setSubmitting(false);
     }
@@ -69,7 +69,7 @@ export function WriteTierSelector({ orgId, attachmentId, tier, disabled }: Write
       </select>
       {error ? (
         <p role="alert" className="text-xs text-destructive">
-          {t('writeTierError')}
+          {t(error === 'server' ? 'writeTierServerError' : 'writeTierError')}
         </p>
       ) : null}
     </div>

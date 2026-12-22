@@ -27,11 +27,11 @@ export function RequestAttachmentForm({
   const router = useRouter();
   const [scopes, setScopes] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'network' | 'server' | null>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    setError(false);
+    setError(null);
     setSubmitting(true);
     try {
       const scopeSelection =
@@ -47,12 +47,12 @@ export function RequestAttachmentForm({
         body: JSON.stringify({ resourceKind, resourceId, scopeSelection }),
       });
       if (!response.ok) {
-        setError(true);
+        setError('server');
         return;
       }
       router.refresh();
     } catch {
-      setError(true);
+      setError('network');
     } finally {
       setSubmitting(false);
     }
@@ -73,7 +73,7 @@ export function RequestAttachmentForm({
       </Button>
       {error ? (
         <p role="alert" className="text-xs text-destructive">
-          {t('requestError')}
+          {t(error === 'server' ? 'requestServerError' : 'requestError')}
         </p>
       ) : null}
     </form>

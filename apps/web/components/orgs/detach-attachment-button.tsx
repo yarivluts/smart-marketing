@@ -14,22 +14,22 @@ export function DetachAttachmentButton({ orgId, attachmentId }: DetachAttachment
   const t = useTranslations('ProjectResources');
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'network' | 'server' | null>(null);
   const [confirming, setConfirming] = useState(false);
 
   async function handleClick(): Promise<void> {
-    setError(false);
+    setError(null);
     setSubmitting(true);
     try {
       const response = await fetch(`/api/orgs/${orgId}/resource-attachments/${attachmentId}`, { method: 'DELETE' });
       if (!response.ok) {
-        setError(true);
+        setError('server');
         return;
       }
       setConfirming(false);
       router.refresh();
     } catch {
-      setError(true);
+      setError('network');
     } finally {
       setSubmitting(false);
     }
@@ -56,7 +56,7 @@ export function DetachAttachmentButton({ orgId, attachmentId }: DetachAttachment
       )}
       {error ? (
         <p role="alert" className="text-xs text-destructive">
-          {t('detachError')}
+          {t(error === 'server' ? 'detachServerError' : 'detachError')}
         </p>
       ) : null}
     </div>

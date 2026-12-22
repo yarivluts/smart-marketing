@@ -53,11 +53,14 @@ describe('WriteTierSelector', () => {
       expect(screen.getByRole('combobox')).toHaveValue('read');
     });
 
-    it('says the same when the server refuses', async () => {
+    it('does not blame the internet when the server refuses', async () => {
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }));
       setup();
       fireEvent.change(screen.getByRole('combobox'), { target: { value: 'optimize' } });
-      expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was changed');
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent('Nothing was changed');
+      expect(alert).toHaveTextContent('Try again in a minute');
+      expect(alert).not.toHaveTextContent('internet');
     });
 
     it('has the Hebrew message say nothing changed', () => {
