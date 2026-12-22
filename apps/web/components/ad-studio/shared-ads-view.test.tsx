@@ -286,7 +286,7 @@ describe('SharedAdsView — failed feedback send', () => {
     vi.unstubAllGlobals();
   });
 
-  it('tells the client nothing was sent and to check the connection, then keeps their note', async () => {
+  it('tells the client nothing was sent and to retry in a minute (no internet blame) when the server refuses, then keeps their note', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 500 })));
     const page: SharedAdsPage = {
       brandName: 'Acme Clinic',
@@ -311,10 +311,27 @@ describe('SharedAdsView — failed feedback send', () => {
       target: { value: 'Make it shorter' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Send to agency' }));
-    const alert = await screen.findByText(/was not sent, nothing was saved/);
-    expect(alert).toHaveTextContent(/internet connection/);
-    expect(alert.textContent).not.toMatch(/fields/);
+    const alert = await screen.findByText(/was not sent and nothing was saved/);
+    expect(alert).toHaveTextContent(/try again in a minute/);
+    expect(alert.textContent).not.toMatch(/internet/);
     expect(screen.getByDisplayValue('Make it shorter')).toBeInTheDocument();
+  });
+
+  it('only mentions the internet when the connection itself dropped', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
+    const page = {
+      brandName: 'Acme Clinic',
+      logoSrc: null,
+      expiresOn: '2026-12-06T00:00:00.000Z',
+      token: 'T-OFFLINE',
+      allowFeedback: true,
+      briefs: [{ id: 'b1', name: 'Spring launch', language: 'en', landingPageUrl: 'https://acme.example', images: [], video: null }],
+    } as SharedAdsPage;
+    renderWithIntl(<SharedAdsView page={page} />);
+    fireEvent.click(screen.getByTestId('shared-brief-note-toggle-b1'));
+    fireEvent.change(screen.getByPlaceholderText(/Tell the agency what works well/), { target: { value: 'Shorter please' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send to agency' }));
+    expect(await screen.findByText(/Check your internet connection/)).toBeInTheDocument();
   });
 });
 

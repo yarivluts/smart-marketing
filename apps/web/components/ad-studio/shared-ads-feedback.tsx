@@ -79,7 +79,7 @@ function FeedbackInlineForm({
         }),
       });
       if (!response.ok) {
-        setError(t('feedbackSendError'));
+        setError(t('feedbackSendServerError'));
         return;
       }
       const data = (await response.json()) as { item: AdShareFeedbackItem };

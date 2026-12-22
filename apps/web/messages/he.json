@@ -7337,6 +7337,7 @@
       "cancelFeedbackButton": "סגרו",
       "feedbackSentSuccess": "המשוב נשלח לצוות השיווק.",
       "feedbackSendError": "הפנייה לא נשלחה ושום דבר לא נשמר. בדקו את החיבור לאינטרנט ונסו שוב.",
+      "feedbackSendServerError": "הפנייה לא נשלחה ושום דבר לא נשמר. המערכת לא הצליחה לקבל אותה - נסו שוב בעוד דקה.",
       "commentRequiredError": "כתבו הערה או בקשה לפני השליחה.",
       "clientNotesHeading": "הערות שכבר נשלחו",
       "defaultClientAuthor": "לקוח",
