@@ -313,7 +313,7 @@
     "cardSetupHealthIn": "הגדרת נתונים · {environment}",
     "cardSetupHealth": "הגדרת נתונים",
     "cardEnvironments": "לפי סביבה: {list}",
-    "cardStreams": "{connected}/{total} מקורות נתונים מחוברים",
+    "cardStreams": "{connected}/{total} {total, plural, one {מקור נתונים מחובר} other {מקורות נתונים מחוברים}}",
     "cardRequirementsLabel": "מקורות נתונים",
     "cardLastIngest": "נתונים התקבלו לאחרונה",
     "cardAccepted": "התקבלו (14 ימים)",

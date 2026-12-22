@@ -313,7 +313,7 @@
     "cardSetupHealthIn": "Data setup · {environment}",
     "cardSetupHealth": "Data setup",
     "cardEnvironments": "By environment: {list}",
-    "cardStreams": "{connected}/{total} data sources connected",
+    "cardStreams": "{connected}/{total} {total, plural, one {data source} other {data sources}} connected",
     "cardRequirementsLabel": "Data sources",
     "cardLastIngest": "Last data received",
     "cardAccepted": "Received (last 14 days)",
