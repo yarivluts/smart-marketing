@@ -57,7 +57,8 @@ describe('ArchiveProjectButton', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Archive project' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was changed - the project is still as it was. Check your internet connection and try again.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was changed - GrowthOS could not archive the project, so it is still as it was. Try again in a minute.');
+    expect(screen.getByRole('alert')).not.toHaveTextContent('internet');
     expect(refresh).not.toHaveBeenCalled();
   });
 
@@ -67,7 +68,7 @@ describe('ArchiveProjectButton', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Archive project' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Check your internet connection');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was changed - the project is still as it was. Check your internet connection and try again.');
     expect(screen.getByRole('button', { name: 'Archive project' })).toBeEnabled();
     expect(refresh).not.toHaveBeenCalled();
   });
