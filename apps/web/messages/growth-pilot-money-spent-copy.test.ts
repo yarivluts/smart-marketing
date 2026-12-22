@@ -11,3 +11,13 @@ describe('Growth Pilot results tile names the money in plain words', () => {
     expect(he.GrowthPilot.performance.kpi.spend).toBe('כסף שהוצא');
   });
 });
+
+describe('Growth Pilot per-idea results tile names the money in plain words', () => {
+  it('says "Money spent" in English', () => {
+    expect(en.GrowthPilot.detail.results.spend).toBe('Money spent');
+  });
+
+  it('says "כסף שהוצא" in Hebrew', () => {
+    expect(he.GrowthPilot.detail.results.spend).toBe('כסף שהוצא');
+  });
+});
