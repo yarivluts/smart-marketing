@@ -64,7 +64,7 @@ describe('RequestAttachmentForm', () => {
     );
   });
 
-  it('shows an inline error when the request fails', async () => {
+  it('does not blame the internet when the server refuses', async () => {
     vi.mocked(fetch).mockResolvedValue({ ok: false } as Response);
     render(
       <NextIntlClientProvider locale="en" messages={messages}>
@@ -74,7 +74,7 @@ describe('RequestAttachmentForm', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Request' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Your request was not sent. Check your internet connection and try again.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your request was not sent - GrowthOS could not take it. Try again in a minute.');
     expect(refresh).not.toHaveBeenCalled();
   });
 

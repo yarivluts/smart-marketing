@@ -35,16 +35,17 @@ describe('DetachAttachmentButton', () => {
     expect(fetch).toHaveBeenCalledWith('/api/orgs/org-1/resource-attachments/attach-1', { method: 'DELETE' });
   });
 
-  it('shows an inline error when detaching fails', async () => {
+  it('does not blame the internet when the server refuses', async () => {
     vi.mocked(fetch).mockResolvedValue({ ok: false } as Response);
     renderButton();
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove from this project' }));
     fireEvent.click(screen.getByRole('button', { name: 'Yes, remove' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Nothing was changed - this is still part of the project. Check your internet connection and try again.',
-    );
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Nothing was changed - this is still part of the project.');
+    expect(alert).toHaveTextContent('Try again in a minute');
+    expect(alert).not.toHaveTextContent('internet');
     expect(refresh).not.toHaveBeenCalled();
   });
 
