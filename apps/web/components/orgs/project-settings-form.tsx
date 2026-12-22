@@ -116,7 +116,7 @@ export function ProjectSettingsForm({
       router.refresh();
     } catch {
       // The request never reached us (offline, dropped connection): say so instead of failing silently.
-      setError(t('saveError'));
+      setError(t('saveNetworkError'));
     } finally {
       setSubmitting(false);
     }
