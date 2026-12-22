@@ -10,10 +10,11 @@ describe('new project page copy', () => {
     expect(he.NewProjectPage.formDescription).not.toMatch(/תחום/);
   });
 
-  it('tells a newcomer they can let the AI do the setup guide, matching the guide button', () => {
-    expect(en.NewProjectPage.nextDescription).toMatch(/AI do it/);
-    expect(he.NewProjectPage.nextDescription).toMatch(/AI/);
-    expect(he.NewProjectPage.nextDescription).not.toMatch(/הזן|בחר|לחץ/);
+  it('names the setup guide button by its real label, so a newcomer can find it', () => {
+    expect(en.NewProjectPage.nextDescription).toContain(`\u201c${en.Onboarding.pilotShortcutButton}\u201d`.replace(/[\u201c\u201d]/g, '"'));
+    expect(he.NewProjectPage.nextDescription).toContain(he.Onboarding.pilotShortcutButton);
+    expect(en.NewProjectPage.nextDescription).not.toMatch(/first button/);
+    expect(he.NewProjectPage.nextDescription).not.toMatch(/הכפתור הראשון/);
   });
 
   it('previews the first setup step by the name and meaning it really has', () => {
