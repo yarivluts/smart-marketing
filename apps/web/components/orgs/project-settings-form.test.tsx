@@ -115,17 +115,18 @@ describe('ProjectSettingsForm', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('We could not save these settings, and nothing was changed. Check your internet connection and try again.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('We could not save these settings, so nothing was changed. Try again in a minute.');
+    expect(screen.getByRole('alert')).not.toHaveTextContent('internet');
     expect(refresh).not.toHaveBeenCalled();
   });
 
-  it('shows the same message when the request never reaches the server (offline)', async () => {
+  it('mentions the internet only when the request never reaches the server (offline)', async () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
     renderForm();
 
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('nothing was changed');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Check your internet connection');
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
     expect(refresh).not.toHaveBeenCalled();
   });
