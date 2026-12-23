@@ -23,11 +23,11 @@ export function RetryFailedPipelineMessagesButton({
   const t = useTranslations('IngestHealth');
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'refused' | 'offline' | null>(null);
   const [result, setResult] = useState<RetryResponse | null>(null);
 
   async function handleClick(): Promise<void> {
-    setError(false);
+    setError(null);
     setResult(null);
     setSubmitting(true);
     try {
@@ -35,7 +35,7 @@ export function RetryFailedPipelineMessagesButton({
         method: 'POST',
       });
       if (!response.ok) {
-        setError(true);
+        setError('refused');
         return;
       }
       const body = (await response.json()) as RetryResponse;
@@ -44,7 +44,7 @@ export function RetryFailedPipelineMessagesButton({
         router.refresh();
       }
     } catch {
-      setError(true);
+      setError('offline');
     } finally {
       setSubmitting(false);
     }
@@ -57,7 +57,7 @@ export function RetryFailedPipelineMessagesButton({
       </Button>
       {error ? (
         <p role="alert" className="text-xs text-destructive">
-          {t('retryFailedDeliveriesError')}
+          {t(error === 'offline' ? 'retryFailedDeliveriesOffline' : 'retryFailedDeliveriesError')}
         </p>
       ) : null}
       {result ? (
