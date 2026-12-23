@@ -125,7 +125,7 @@
     "userMenu": "Account menu",
     "signedInAs": "Signed in as",
     "myAccount": "My account",
-    "signOutFailed": "You are still signed in - we could not sign you out. Check your internet connection and try again.",
+    "signOutFailed": "You are still signed in - we could not sign you out. Try again in a minute. If it keeps failing, check your internet connection.",
     "signOut": "Sign out",
     "developersLink": "Developers",
     "developersHint": "For the people who build your website. You can skip this.",
@@ -261,7 +261,7 @@
     "resetError": "We could not send a reset link just now. Nothing was changed - please try again in a minute."
   },
   "AccountStatus": {
-    "signOutFailed": "You are still signed in - we could not sign you out. Check your internet connection and try again.",
+    "signOutFailed": "You are still signed in - we could not sign you out. Try again in a minute. If it keeps failing, check your internet connection.",
     "signedInAs": "Signed in as {email}",
     "goToDashboard": "Go to dashboard",
     "signOut": "Sign out",
@@ -269,7 +269,7 @@
     "signUp": "Sign up"
   },
   "DashboardPage": {
-    "signOutFailed": "You are still signed in - we could not sign you out. Check your internet connection and try again.",
+    "signOutFailed": "You are still signed in - we could not sign you out. Try again in a minute. If it keeps failing, check your internet connection.",
     "title": "Dashboard",
     "welcome": "Welcome back, {email}",
     "welcomeFirst": "Welcome, {email}",
@@ -671,7 +671,7 @@
     "globalJourneyAllDone": "Every project you administer is set up. Showing {project} in {org}."
   },
   "Invite": {
-    "signOutFailed": "You are still signed in - we could not sign you out. Check your internet connection and try again.",
+    "signOutFailed": "You are still signed in - we could not sign you out. Try again in a minute. If it keeps failing, check your internet connection.",
     "title": "You are invited to join a team",
     "notFoundTitle": "We could not find this invite",
     "notFoundBody": "The link may be incomplete, or the invite may have been cancelled. Ask the person who invited you to send a new invite, or open GrowthOS if you already have an account.",
