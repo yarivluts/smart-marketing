@@ -32,20 +32,20 @@ export function EditPersonForm({
   const [title, setTitle] = useState(initialTitle ?? '');
   const [photoUrl, setPhotoUrl] = useState(initialPhotoUrl ?? '');
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'server' | 'network' | null>(null);
 
   function startEditing(): void {
     setName(initialName);
     setEmail(initialEmail ?? '');
     setTitle(initialTitle ?? '');
     setPhotoUrl(initialPhotoUrl ?? '');
-    setError(false);
+    setError(null);
     setEditing(true);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    setError(false);
+    setError(null);
     setSubmitting(true);
     try {
       const response = await fetch(`/api/orgs/${orgId}/resources/people/${personId}`, {
@@ -59,14 +59,14 @@ export function EditPersonForm({
         }),
       });
       if (!response.ok) {
-        setError(true);
+        setError('server');
         return;
       }
       setEditing(false);
       router.refresh();
     } catch {
       // A dropped connection rejects fetch; without this the button did nothing and said nothing.
-      setError(true);
+      setError('network');
     } finally {
       setSubmitting(false);
     }
@@ -125,7 +125,7 @@ export function EditPersonForm({
       </Button>
       {error ? (
         <p role="alert" className="w-full text-sm text-destructive">
-          {t('editPersonError')}
+          {t(error === 'network' ? 'editPersonError' : 'editPersonServerError')}
         </p>
       ) : null}
     </form>
