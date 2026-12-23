@@ -26,7 +26,7 @@ export function DeleteGoalButton({ orgId, projectId, goalId }: DeleteGoalButtonP
     try {
       const response = await fetch(`/api/orgs/${orgId}/projects/${projectId}/goals/${goalId}`, { method: 'DELETE' });
       if (!response.ok) {
-        setError(t('deleteError'));
+        setError(t('deleteServerError'));
         return;
       }
       router.push(`/orgs/${orgId}/projects/${projectId}/goals`);

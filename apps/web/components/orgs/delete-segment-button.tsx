@@ -27,7 +27,7 @@ export function DeleteSegmentButton({ orgId, projectId, segmentId }: DeleteSegme
     try {
       const response = await fetch(`/api/orgs/${orgId}/projects/${projectId}/segments/${segmentId}`, { method: 'DELETE' });
       if (!response.ok) {
-        setError(t('deleteError'));
+        setError(t('deleteServerError'));
         return;
       }
       router.refresh();
