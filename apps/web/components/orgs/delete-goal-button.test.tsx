@@ -53,11 +53,11 @@ describe('DeleteGoalButton', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete goal' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete the goal. Nothing was deleted. Check your internet connection and try again.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete the goal. Nothing was deleted - GrowthOS could not do it. Try again in a minute.');
     expect(push).not.toHaveBeenCalled();
   });
 
-  it('shows the same inline error when the connection drops', async () => {
+  it('blames the internet only when the connection drops', async () => {
     vi.mocked(window.confirm).mockReturnValue(true);
     vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
     renderButton();

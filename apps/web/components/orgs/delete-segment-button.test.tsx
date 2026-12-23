@@ -53,11 +53,11 @@ describe('DeleteSegmentButton', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete the group. Nothing was deleted. Check your internet connection and try again.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete the group. Nothing was deleted - GrowthOS could not do it. Try again in a minute.');
     expect(refresh).not.toHaveBeenCalled();
   });
 
-  it('shows the same inline error when the connection drops', async () => {
+  it('blames the internet only when the connection drops', async () => {
     vi.mocked(window.confirm).mockReturnValue(true);
     vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
     renderButton();
