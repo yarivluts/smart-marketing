@@ -21,11 +21,11 @@ function VerifyControls({ orgId, projectId, actionId }: { orgId: string; project
   const [guardedMetricBefore, setGuardedMetricBefore] = useState('');
   const [guardedMetricAfter, setGuardedMetricAfter] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<'server' | 'offline' | null>(null);
 
   async function handleVerify(): Promise<void> {
     setSubmitting(true);
-    setFailed(false);
+    setFailed(null);
     try {
       const before = guardedMetricBefore.trim().length > 0 ? Number(guardedMetricBefore) : undefined;
       const after = guardedMetricAfter.trim().length > 0 ? Number(guardedMetricAfter) : undefined;
@@ -35,13 +35,13 @@ function VerifyControls({ orgId, projectId, actionId }: { orgId: string; project
         body: JSON.stringify({ guardedMetricBefore: before, guardedMetricAfter: after }),
       });
       if (!response.ok) {
-        setFailed(true);
+        setFailed('server');
         return;
       }
       router.refresh();
     } catch {
       // Dropped connection: say so instead of leaving the button looking dead.
-      setFailed(true);
+      setFailed('offline');
     } finally {
       setSubmitting(false);
     }
@@ -78,7 +78,7 @@ function VerifyControls({ orgId, projectId, actionId }: { orgId: string; project
       </Button>
       {failed ? (
         <p role="alert" className="w-full text-destructive">
-          {t('actionTransitionError')}
+          {t(failed === 'server' ? 'actionTransitionServerError' : 'actionTransitionError')}
         </p>
       ) : null}
     </div>
@@ -90,21 +90,21 @@ export function AutomationActionList({ orgId, projectId, actions, canApprove, ca
   const t = useTranslations('Automation');
   const router = useRouter();
   const [pendingActionId, setPendingActionId] = useState<string | null>(null);
-  const [failedActionId, setFailedActionId] = useState<string | null>(null);
+  const [failedAction, setFailedAction] = useState<{ id: string; kind: 'server' | 'offline' } | null>(null);
 
   async function runTransition(actionId: string, transition: 'approve' | 'reject' | 'execute' | 'rollback'): Promise<void> {
     setPendingActionId(actionId);
-    setFailedActionId(null);
+    setFailedAction(null);
     try {
       const response = await fetch(`/api/orgs/${orgId}/projects/${projectId}/automation/actions/${actionId}/${transition}`, { method: 'POST' });
       if (!response.ok) {
-        setFailedActionId(actionId);
+        setFailedAction({ id: actionId, kind: 'server' });
         return;
       }
       router.refresh();
     } catch {
       // Dropped connection: say so instead of leaving the button looking dead.
-      setFailedActionId(actionId);
+      setFailedAction({ id: actionId, kind: 'offline' });
     } finally {
       setPendingActionId(null);
     }
@@ -216,9 +216,9 @@ export function AutomationActionList({ orgId, projectId, actions, canApprove, ca
               </Button>
             ) : null}
           </div>
-          {failedActionId === action.id ? (
+          {failedAction?.id === action.id ? (
             <p role="alert" className="text-destructive">
-              {t('actionTransitionError')}
+              {t(failedAction.kind === 'server' ? 'actionTransitionServerError' : 'actionTransitionError')}
             </p>
           ) : null}
         </li>
