@@ -96,7 +96,8 @@ describe('AutomationActionList failed button press', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }));
     renderWithIntl(<AutomationActionList orgId="o" projectId="p" actions={[awaiting]} canApprove />);
     await userEvent.click(screen.getByRole('button', { name: enMessages.Automation.approveButton }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('still as it was');
+    expect(await screen.findByRole('alert')).toHaveTextContent(enMessages.Automation.actionTransitionServerError);
+    expect(screen.getByRole('alert')).not.toHaveTextContent(/internet/);
     expect(screen.getByRole('button', { name: enMessages.Automation.approveButton })).toBeEnabled();
   });
 
@@ -105,6 +106,18 @@ describe('AutomationActionList failed button press', () => {
     renderWithIntl(<AutomationActionList orgId="o" projectId="p" actions={[awaiting]} canApprove />, { locale: 'he' });
     await userEvent.click(screen.getByRole('button', { name: heMessages.Automation.approveButton }));
     expect(await screen.findByRole('alert')).toHaveTextContent(heMessages.Automation.actionTransitionError);
+  });
+});
+
+describe('AutomationActionList refusal wording (he)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('uses the try-again-in-a-minute line, not the internet line, for a refusal', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }));
+    const awaiting: AutomationActionView = { ...failed, status: 'awaiting_approval', failureReason: undefined };
+    renderWithIntl(<AutomationActionList orgId="o" projectId="p" actions={[awaiting]} canApprove />, { locale: 'he' });
+    await userEvent.click(screen.getByRole('button', { name: heMessages.Automation.approveButton }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(heMessages.Automation.actionTransitionServerError);
   });
 });
 
@@ -117,7 +130,8 @@ describe('AutomationActionList check-the-result failure', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }));
     renderWithIntl(<AutomationActionList orgId="o" projectId="p" actions={[executed]} canApprove />);
     await userEvent.click(screen.getByRole('button', { name: enMessages.Automation.verifyButton }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('still as it was');
+    expect(await screen.findByRole('alert')).toHaveTextContent(enMessages.Automation.actionTransitionServerError);
+    expect(screen.getByRole('alert')).not.toHaveTextContent(/internet/);
     expect(screen.getByRole('button', { name: enMessages.Automation.verifyButton })).toBeEnabled();
   });
 

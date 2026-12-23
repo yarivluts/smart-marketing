@@ -3138,6 +3138,7 @@
     "killSwitchEngageButton": "Pause all automation",
     "killSwitchDisengageButton": "Resume automation",
     "actionTransitionError": "That didn't go through, so this change is still as it was. Check your internet connection and try again.",
+    "actionTransitionServerError": "That didn't go through, so this change is still as it was. GrowthOS could not do it right now - try again in a minute.",
     "killSwitchError": "Automation is still paused, nothing was changed. Check your internet connection and try again.",
     "killSwitchServerError": "Automation is still paused, nothing was changed. Try again in a minute.",
     "killSwitchEngageError": "Automation was not paused and is still running. Check your internet connection and try again.",
