@@ -2922,6 +2922,7 @@
       "done": "Done"
     },
     "workListUpdateError": "Nothing was changed. Check your internet connection and try again.",
+    "workListUpdateServerError": "Nothing was changed - GrowthOS could not save it. Try again in a minute.",
     "suggestSegmentsButton": "Suggest groups",
     "runSuggestSegments": "Suggest",
     "suggestSegmentsClose": "Close",
@@ -2941,6 +2942,7 @@
     "saveSegment": "Save",
     "cancelEditSegment": "Cancel",
     "editSegmentError": "Nothing was changed; the group still has its old details. Check your internet connection and try again.",
+    "editSegmentServerError": "Nothing was changed; the group still has its old details - GrowthOS could not save it. Try again in a minute.",
     "crmSyncLastRunSucceededUnknownCount": "Last sync succeeded. The destination did not report how many records it accepted.",
     "eyebrow": "Growth",
     "description": "Saved groups of customers, built from your types of record, each with its live member count, its filters, and who owns the follow-up.",

@@ -2922,6 +2922,7 @@
       "done": "הושלם"
     },
     "workListUpdateError": "לא שינינו כלום. בדקו את החיבור לאינטרנט ונסו שוב.",
+    "workListUpdateServerError": "לא שינינו כלום - GrowthOS לא הצליח לשמור. נסו שוב בעוד דקה.",
     "suggestSegmentsButton": "הצע קבוצות",
     "runSuggestSegments": "הצע",
     "suggestSegmentsClose": "סגרו",
@@ -2941,6 +2942,7 @@
     "saveSegment": "שמרו",
     "cancelEditSegment": "ביטול",
     "editSegmentError": "שום דבר לא השתנה, והקבוצה נשארה כמו שהייתה. בדקו את חיבור האינטרנט ונסו שוב.",
+    "editSegmentServerError": "שום דבר לא השתנה, והקבוצה נשארה כמו שהייתה - GrowthOS לא הצליח לשמור. נסו שוב בעוד דקה.",
     "crmSyncLastRunSucceededUnknownCount": "הסנכרון האחרון הצליח. היעד לא דיווח כמה רשומות קיבל.",
     "eyebrow": "צמיחה",
     "description": "קבוצות לקוחות שמורות, מתוך סוגי הרשומות שלכם, כל אחד עם מספר החברים העדכני שלו, המסננים שלו ומי אחראי על ההמשך.",

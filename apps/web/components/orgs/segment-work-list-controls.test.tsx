@@ -89,11 +89,12 @@ describe('SegmentWorkListControls', () => {
 
     fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'done' } });
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was changed. Check your internet connection and try again.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was changed - GrowthOS could not save it. Try again in a minute.');
+    expect(screen.getByRole('alert')).not.toHaveTextContent('internet');
     expect(refresh).not.toHaveBeenCalled();
   });
 
-  it('shows the same error when the connection drops', async () => {
+  it('blames the internet only when the connection drops', async () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
     renderControls();
 
