@@ -89,12 +89,13 @@ describe('EditPersonForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was changed');
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not save the edit right now');
+    expect(screen.getByRole('alert')).not.toHaveTextContent('internet');
     expect(refresh).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Name')).toBeInTheDocument();
   });
 
-  it('shows the same message when the connection drops, and can be retried', async () => {
+  it('mentions the internet only when the connection drops, and can be retried', async () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
     renderForm();
 
