@@ -72,7 +72,7 @@ export function BackfillPanel({ orgId, projectId, environmentId, environmentLabe
       });
       const body = (await response.json().catch(() => ({}))) as { signingSecret?: string; reasons?: string[] };
       if (!response.ok) {
-        setMessage({ tone: 'error', text: body.reasons?.length ? t('saveErrorReasons', { reasons: body.reasons.join('; ') }) : t('saveError') });
+        setMessage({ tone: 'error', text: body.reasons?.length ? t('saveErrorReasons', { reasons: body.reasons.join('; ') }) : t('saveServerError') });
         return;
       }
       setSecret(body.signingSecret ?? null);
@@ -96,7 +96,7 @@ export function BackfillPanel({ orgId, projectId, environmentId, environmentLabe
       });
       const body = (await response.json().catch(() => ({}))) as { backfill?: { status: string; failureReason?: string } };
       if (!response.ok || !body.backfill) {
-        setMessage({ tone: 'error', text: t('requestError') });
+        setMessage({ tone: 'error', text: t('requestServerError') });
       } else if (body.backfill.status === 'failed') {
         setMessage({ tone: 'error', text: t('requestFailed', { reason: reasonText(body.backfill.failureReason) }) });
       } else {

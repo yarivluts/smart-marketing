@@ -118,6 +118,19 @@ describe('BackfillPanel', () => {
     expect(await screen.findByText(/We could not save the address\. Nothing was changed\. Check your internet connection/)).toBeInTheDocument();
   });
 
+  it('blames the internet only when the connection drops, not when the server refuses', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 500 })));
+    renderWithIntl(<BackfillPanel {...baseProps} endpoint={{ url: 'https://x.example/hook', schemas: [{ kind: 'entity', name: 'customer' }] }} />, { locale: 'en' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Request backfill' }));
+    expect(await screen.findByText(/The request was not sent - GrowthOS could not take it, so nothing was resent\. Try again in a minute\./)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('Change endpoint'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save endpoint' }));
+    expect(await screen.findByText(/GrowthOS could not take it\. Nothing was changed\. Try again in a minute\./)).toBeInTheDocument();
+    expect(screen.queryByText(/internet/)).toBeNull();
+  });
+
   it('is read-only without project.configure', () => {
     renderWithIntl(<BackfillPanel {...baseProps} canConfigure={false} endpoint={{ url: 'https://x.example/hook', schemas: [{ kind: 'entity', name: 'customer' }] }} />, {
       locale: 'en',
