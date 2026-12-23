@@ -53,17 +53,17 @@ describe('RetryFailedPipelineMessagesButton', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry failed deliveries' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('The failed deliveries were not retried, so nothing was changed. Check your internet connection and try again.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('The failed deliveries were not retried, so nothing was changed. Please try again in a minute.');
     expect(refresh).not.toHaveBeenCalled();
   });
 
-  it('shows the same error when the connection drops', async () => {
+  it('blames the internet only when the connection drops', async () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
     renderButton();
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry failed deliveries' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('The failed deliveries were not retried, so nothing was changed. Check your internet connection and try again.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('We could not reach GrowthOS, so the failed deliveries were not retried. Check your internet connection and try again.');
     expect(refresh).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Retry failed deliveries' })).toBeEnabled();
   });
