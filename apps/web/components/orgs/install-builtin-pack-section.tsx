@@ -57,7 +57,8 @@ export function InstallBuiltinPackSection({ orgId, projectId, packs, canInstall 
         body: JSON.stringify({ pluginId }),
       });
       if (!response.ok) {
-        setError(t('builtinPackInstallError'));
+        // The server answered, so the internet is fine: do not tell the person to check it.
+        setError(t('builtinPackInstallServerError'));
         return;
       }
       router.refresh();
