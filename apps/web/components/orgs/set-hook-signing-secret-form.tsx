@@ -19,12 +19,12 @@ export function SetHookSigningSecretForm({ orgId, projectId, hookEndpointId, has
   const router = useRouter();
   const [signingSecret, setSigningSecret] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'network' | 'server' | null>(null);
   const [success, setSuccess] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    setError(false);
+    setError(null);
     setSuccess(false);
     setSubmitting(true);
     try {
@@ -34,14 +34,14 @@ export function SetHookSigningSecretForm({ orgId, projectId, hookEndpointId, has
         body: JSON.stringify({ signingSecret }),
       });
       if (!response.ok) {
-        setError(true);
+        setError('server');
         return;
       }
       setSigningSecret('');
       setSuccess(true);
       router.refresh();
     } catch {
-      setError(true);
+      setError('network');
     } finally {
       setSubmitting(false);
     }
@@ -67,7 +67,7 @@ export function SetHookSigningSecretForm({ orgId, projectId, hookEndpointId, has
       </Button>
       {error ? (
         <p role="alert" className="text-xs text-destructive">
-          {t('setSigningSecretError')}
+          {t(error === 'server' ? 'setSigningSecretServerError' : 'setSigningSecretError')}
         </p>
       ) : null}
       {success ? <p className="text-xs text-muted-foreground">{t('setSigningSecretSuccess')}</p> : null}
