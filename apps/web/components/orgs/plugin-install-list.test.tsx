@@ -106,17 +106,18 @@ describe('PluginInstallList', () => {
     expect(screen.queryByRole('button', { name: 'Edit config' })).not.toBeInTheDocument();
   });
 
-  it('shows an inline error and does not refresh when the action request fails', async () => {
+  it('says GrowthOS could not do it, without blaming the internet, when the server refuses', async () => {
     vi.mocked(fetch).mockResolvedValue({ ok: false } as Response);
     renderList([install({ status: 'installed' })]);
 
     fireEvent.click(screen.getByRole('button', { name: 'Uninstall' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(messages.ProjectPlugins.actionError);
-    expect(messages.ProjectPlugins.actionError).toMatch(/nothing was changed.*internet connection/);
+    expect(await screen.findByRole('alert')).toHaveTextContent(messages.ProjectPlugins.actionServerError);
+    expect(messages.ProjectPlugins.actionServerError).toMatch(/nothing was changed.*try again in a minute/);
+    expect(messages.ProjectPlugins.actionServerError).not.toMatch(/internet/i);
     expect(refresh).not.toHaveBeenCalled();
   });
 
-  it('shows the same message when the connection drops and re-enables the buttons', async () => {
+  it('blames the connection only when it drops and re-enables the buttons', async () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
     renderList([install({ status: 'installed' })]);
 

@@ -2462,6 +2462,7 @@
     "enableButton": "הפעילו",
     "uninstallButton": "הסירו",
     "actionError": "הפעולה לא הושלמה, ולכן שום דבר לא השתנה. בדקו את החיבור לאינטרנט ונסו שוב בעוד רגע.",
+    "actionServerError": "הפעולה לא הושלמה, ולכן שום דבר לא השתנה. GrowthOS לא הצליח לבצע אותה כרגע - נסו שוב בעוד דקה.",
     "editConfigButton": "ערכו הגדרות",
     "saveConfigButton": "שמרו הגדרות",
     "cancelEditConfigButton": "ביטול",
