@@ -2501,6 +2501,7 @@
     "builtinPackInstallButton": "התקנה",
     "builtinPackInstalling": "מתקין…",
     "builtinPackInstallError": "לא הצלחנו להוסיף את הסט הזה. שום דבר לא השתנה. בדקו את חיבור האינטרנט ונסו שוב.",
+    "builtinPackInstallServerError": "לא הצלחנו להוסיף את הסט הזה כרגע, ושום דבר לא השתנה. נסו שוב בעוד דקה.",
     "allBuiltinPacksInstalled": "כל החבילות המובנות כבר מותקנות בפרויקט הזה.",
     "builtinPackSaasTitle": "מדדי SaaS ושיווק",
     "builtinPackSaasDescription": "הוצאות פרסום, הרשמות, כמה עולה כל לקוח חדש, הכנסה חודשית, וכמה מההרשמות הופכות ללקוחות משלמים.",

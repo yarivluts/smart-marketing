@@ -60,17 +60,19 @@ describe('InstallBuiltinPackSection', () => {
 
     fireEvent.click(screen.getByText('Engagement Pack'));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not add this set. Nothing was changed. Check your internet connection and try again.');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('GrowthOS could not add this set just now, and nothing was changed. Try again in a minute.');
+    expect(alert).not.toHaveTextContent('internet');
     expect(refresh).not.toHaveBeenCalled();
   });
 
-  it('shows the same plain error when the connection drops before any answer', async () => {
+  it('only mentions the internet when the connection drops before any answer', async () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
     renderSection();
 
     fireEvent.click(screen.getByText('Engagement Pack'));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was changed');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was changed. Check your internet connection and try again.');
     expect(refresh).not.toHaveBeenCalled();
   });
 
