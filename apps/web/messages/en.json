@@ -2462,6 +2462,7 @@
     "enableButton": "Enable",
     "uninstallButton": "Uninstall",
     "actionError": "That did not go through, so nothing was changed. Check your internet connection and try again in a moment.",
+    "actionServerError": "That did not go through, so nothing was changed. GrowthOS could not do it just now - try again in a minute.",
     "editConfigButton": "Edit config",
     "saveConfigButton": "Save config",
     "cancelEditConfigButton": "Cancel",

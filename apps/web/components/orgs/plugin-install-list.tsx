@@ -34,7 +34,8 @@ export function PluginInstallList({ orgId, projectId, installs, manifests }: Plu
     try {
       const response = await fetch(`/api/orgs/${orgId}/projects/${projectId}/plugins/${installId}/${action}`, { method: 'POST' });
       if (!response.ok) {
-        setError(t('actionError'));
+        // The server answered and refused: the internet is fine, so do not blame it.
+        setError(t('actionServerError'));
         return;
       }
       router.refresh();
