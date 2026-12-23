@@ -7416,6 +7416,7 @@
       "updatedLinkReady": "Updated client review link ready:",
       "copyUpdatedLink": "Copy client link",
       "actionError": "That did not go through, so nothing was changed. Check your internet connection and try again in a moment.",
+      "actionServerError": "That did not go through, so nothing was changed. GrowthOS could not do it just now - try again in a minute.",
       "statusOpen": "Open",
       "statusProposed": "Proposal ready",
       "statusApplied": "Applied",

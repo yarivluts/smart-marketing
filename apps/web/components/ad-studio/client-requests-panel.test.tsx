@@ -250,3 +250,45 @@ describe('ShareLinksPanel — results & feedback toggles', () => {
     });
   });
 });
+
+describe('ClientRequestsPanel — failures', () => {
+  function renderPanel(): void {
+    renderWithIntl(
+      <ClientRequestsPanel
+        orgId="org-1"
+        projectId="proj-1"
+        projectName="Acme Solar"
+        briefs={BRIEFS}
+        initialFeedback={[]}
+        initialProposals={[]}
+        shareLinks={LINKS}
+        canCreateShareLink
+        aiAvailable
+      />,
+    );
+  }
+
+  function logRequest(): void {
+    fireEvent.click(screen.getByTestId('toggle-manual-request-btn'));
+    fireEvent.change(screen.getByPlaceholderText(/Create a vertical reel highlighting free delivery/), {
+      target: { value: 'Add a promo video.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save client request' }));
+  }
+
+  it('does not blame the internet when GrowthOS refuses the request', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({ error: 'boom' }, 500)));
+    renderPanel();
+    logRequest();
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('try again in a minute');
+    expect(alert).not.toHaveTextContent('internet');
+  });
+
+  it('points to the internet connection only when the request never left', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
+    renderPanel();
+    logRequest();
+    expect(await screen.findByRole('alert')).toHaveTextContent('internet connection');
+  });
+});
