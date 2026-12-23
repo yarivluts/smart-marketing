@@ -899,6 +899,7 @@
     "mcpConnectionGrantedLabel": "Granted {createdAt}",
     "revokeMcpConnection": "Revoke",
     "revokeMcpConnectionError": "The connection was not revoked and still works. Check your internet connection and try again.",
+    "revokeMcpConnectionServerError": "The connection was not revoked and still works. GrowthOS could not revoke it right now - try again in a minute.",
     "eyebrow": "Access",
     "heroDescription": "Every credential that can send data to or read from this project, where it works, what it may do, and when it was last used.",
     "kpiActive": "Active keys",
