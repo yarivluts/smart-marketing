@@ -41,7 +41,7 @@ export function SegmentWorkListControls({ orgId, projectId, segmentId, ownerPers
         body: JSON.stringify(body),
       });
       if (!response.ok) {
-        setError(t('workListUpdateError'));
+        setError(t('workListUpdateServerError'));
         return;
       }
       router.refresh();

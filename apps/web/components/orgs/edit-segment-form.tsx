@@ -64,7 +64,7 @@ export function EditSegmentForm({
   const [filters, setFilters] = useState<FilterRow[]>(() => filterRowsFromDefinitions(initialFilters));
   const [eventConditions, setEventConditions] = useState<EventConditionRow[]>(() => eventConditionRowsFromDefinitions(initialEventConditions));
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<'save' | null>(null);
+  const [error, setError] = useState<'save' | 'saveServer' | null>(null);
 
   function startEditing(): void {
     setName(initialName);
@@ -94,7 +94,7 @@ export function EditSegmentForm({
         }),
       });
       if (!response.ok) {
-        setError('save');
+        setError('saveServer');
         return;
       }
       setEditing(false);
@@ -157,9 +157,9 @@ export function EditSegmentForm({
           {t('cancelEditSegment')}
         </Button>
       </div>
-      {error === 'save' ? (
+      {error ? (
         <p role="alert" className="text-sm text-destructive">
-          {t('editSegmentError')}
+          {t(error === 'save' ? 'editSegmentError' : 'editSegmentServerError')}
         </p>
       ) : null}
     </form>
