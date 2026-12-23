@@ -899,6 +899,7 @@
     "mcpConnectionGrantedLabel": "אושר בתאריך {createdAt}",
     "revokeMcpConnection": "ביטול",
     "revokeMcpConnectionError": "החיבור לא בוטל והוא עדיין פעיל. בדקו את חיבור האינטרנט ונסו שוב.",
+    "revokeMcpConnectionServerError": "החיבור לא בוטל והוא עדיין פעיל. GrowthOS לא הצליח לבטל אותו כרגע - נסו שוב בעוד דקה.",
     "eyebrow": "גישה",
     "heroDescription": "כל אישור גישה שיכול לשלוח נתונים לפרויקט הזה או לקרוא ממנו: איפה הוא פועל, מה מותר לו, ומתי השתמשו בו לאחרונה.",
     "kpiActive": "מפתחות פעילים",

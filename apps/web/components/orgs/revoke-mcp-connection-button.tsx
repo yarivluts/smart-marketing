@@ -15,21 +15,21 @@ export function RevokeMcpConnectionButton({ orgId, projectId, grantId }: RevokeM
   const t = useTranslations('ApiKeys');
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'server' | 'network' | null>(null);
 
   async function handleClick(): Promise<void> {
-    setError(false);
+    setError(null);
     setSubmitting(true);
     try {
       const response = await fetch(`/api/orgs/${orgId}/projects/${projectId}/mcp-grants/${grantId}`, { method: 'DELETE' });
       if (!response.ok) {
-        setError(true);
+        setError('server');
         return;
       }
       router.refresh();
     } catch {
       // A dropped connection rejects fetch; without this the button did nothing and said nothing.
-      setError(true);
+      setError('network');
     } finally {
       setSubmitting(false);
     }
@@ -42,7 +42,7 @@ export function RevokeMcpConnectionButton({ orgId, projectId, grantId }: RevokeM
       </Button>
       {error ? (
         <p role="alert" className="text-xs text-destructive">
-          {t('revokeMcpConnectionError')}
+          {t(error === 'network' ? 'revokeMcpConnectionError' : 'revokeMcpConnectionServerError')}
         </p>
       ) : null}
     </div>
