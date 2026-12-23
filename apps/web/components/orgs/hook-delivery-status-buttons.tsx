@@ -16,10 +16,10 @@ export function HookDeliveryStatusButtons({ orgId, projectId, hookDeliveryId }: 
   const t = useTranslations('Hooks');
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'network' | 'server' | null>(null);
 
   async function setStatus(status: 'reviewed' | 'discarded'): Promise<void> {
-    setError(false);
+    setError(null);
     setSubmitting(true);
     try {
       const response = await fetch(`/api/orgs/${orgId}/projects/${projectId}/hook-deliveries/${hookDeliveryId}`, {
@@ -28,12 +28,12 @@ export function HookDeliveryStatusButtons({ orgId, projectId, hookDeliveryId }: 
         body: JSON.stringify({ status }),
       });
       if (!response.ok) {
-        setError(true);
+        setError('server');
         return;
       }
       router.refresh();
     } catch {
-      setError(true);
+      setError('network');
     } finally {
       setSubmitting(false);
     }
@@ -51,7 +51,7 @@ export function HookDeliveryStatusButtons({ orgId, projectId, hookDeliveryId }: 
       </div>
       {error ? (
         <p role="alert" className="text-xs text-destructive">
-          {t('deliveryStatusError')}
+          {t(error === 'server' ? 'deliveryStatusServerError' : 'deliveryStatusError')}
         </p>
       ) : null}
     </div>

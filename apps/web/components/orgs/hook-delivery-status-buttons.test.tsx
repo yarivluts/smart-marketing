@@ -52,23 +52,24 @@ describe('HookDeliveryStatusButtons', () => {
     });
   });
 
-  it('shows an inline error when the update fails', async () => {
+  it('says to try again in a minute, without blaming the internet, when the server refuses', async () => {
     vi.mocked(fetch).mockResolvedValue({ ok: false } as Response);
     renderButtons();
 
     fireEvent.click(screen.getByRole('button', { name: 'Mark reviewed' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("Nothing was changed; this delivery is as it was. Check your internet connection and try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was changed; this delivery is as it was. Try again in a minute.');
+    expect(screen.getByRole('alert')).not.toHaveTextContent('internet');
     expect(refresh).not.toHaveBeenCalled();
   });
 
-  it('shows the same message, and re-enables the buttons, when the connection drops', async () => {
+  it('mentions the internet, and re-enables the buttons, only when the connection drops', async () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
     renderButtons();
 
     fireEvent.click(screen.getByRole('button', { name: 'Mark reviewed' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was changed; this delivery is as it was.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was changed; this delivery is as it was. Check your internet connection and try again.');
     expect(screen.getByRole('button', { name: 'Mark reviewed' })).toBeEnabled();
     expect(refresh).not.toHaveBeenCalled();
   });
