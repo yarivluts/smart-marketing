@@ -1,5 +1,5 @@
 import type * as React from 'react';
-import { Check } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 import type { GrowthLandingContent } from '@growthos/shared';
 import { cn } from '@/lib/utils';
 
@@ -74,7 +74,10 @@ export function GrowthLandingView({
           <div className="mx-auto flex max-w-3xl flex-col gap-2">
             {content.faq.map((item) => (
               <details key={item.question} className="group rounded-2xl bg-white p-4 shadow-sm">
-                <summary className="cursor-pointer list-none text-base font-semibold marker:hidden">{item.question}</summary>
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-base font-semibold marker:hidden">
+                  <span>{item.question}</span>
+                  <ChevronDown className="h-4 w-4 shrink-0 text-[#6f6c7a] transition group-open:rotate-180" aria-hidden="true" data-testid="growth-landing-faq-chevron" />
+                </summary>
                 <p className="pt-2 text-sm leading-relaxed text-[#4a4757]">{item.answer}</p>
               </details>
             ))}
