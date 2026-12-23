@@ -244,8 +244,9 @@ export function ClientRequestsPanel({
       setFeedback((prev) => [data.item, ...prev]);
       setManualComment('');
       setManualOpen(false);
-    } catch {
-      setError(t('actionError'));
+    } catch (error) {
+      // fetch rejects with a TypeError only when the request never reached GrowthOS.
+      setError(t(error instanceof TypeError ? 'actionError' : 'actionServerError'));
     } finally {
       setSavingManual(false);
     }
@@ -262,8 +263,9 @@ export function ClientRequestsPanel({
       });
       if (!response.ok) throw new Error('propose_failed');
       await reloadState();
-    } catch {
-      setError(t('actionError'));
+    } catch (error) {
+      // fetch rejects with a TypeError only when the request never reached GrowthOS.
+      setError(t(error instanceof TypeError ? 'actionError' : 'actionServerError'));
     } finally {
       setGenerating(false);
     }
@@ -286,8 +288,9 @@ export function ClientRequestsPanel({
       setProposals((prev) => prev.map((item) => (item.id === proposalId ? data.proposal : item)));
       await reloadState();
       if (decision === 'approve') router.refresh();
-    } catch {
-      setError(t('actionError'));
+    } catch (error) {
+      // fetch rejects with a TypeError only when the request never reached GrowthOS.
+      setError(t(error instanceof TypeError ? 'actionError' : 'actionServerError'));
     } finally {
       setDecidingId(null);
     }
@@ -326,8 +329,9 @@ export function ClientRequestsPanel({
         );
       }
       setRevisionNote('');
-    } catch {
-      setError(t('actionError'));
+    } catch (error) {
+      // fetch rejects with a TypeError only when the request never reached GrowthOS.
+      setError(t(error instanceof TypeError ? 'actionError' : 'actionServerError'));
     } finally {
       setSendingRevision(false);
     }
