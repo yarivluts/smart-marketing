@@ -15,22 +15,22 @@ export function CheckQualityMixAlertsButton({ orgId, projectId }: CheckQualityMi
   const t = useTranslations('IntentQuality');
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'refused' | 'offline' | null>(null);
 
   async function handleClick(): Promise<void> {
-    setError(false);
+    setError(null);
     setSubmitting(true);
     try {
       const response = await fetch(`/api/orgs/${orgId}/projects/${projectId}/quality-score/check-mix-alerts`, {
         method: 'POST',
       });
       if (!response.ok) {
-        setError(true);
+        setError('refused');
         return;
       }
       router.refresh();
     } catch {
-      setError(true);
+      setError('offline');
     } finally {
       setSubmitting(false);
     }
@@ -43,7 +43,7 @@ export function CheckQualityMixAlertsButton({ orgId, projectId }: CheckQualityMi
       </Button>
       {error ? (
         <p role="alert" className="text-xs text-destructive">
-          {t('mixAlertCheckError')}
+          {t(error === 'offline' ? 'mixAlertCheckOffline' : 'mixAlertCheckError')}
         </p>
       ) : null}
     </div>
