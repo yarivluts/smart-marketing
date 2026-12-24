@@ -14,7 +14,11 @@ describe('sign-in and sign-up errors point to the next step', () => {
       expect(auth.forgotPassword).toBe(forgot);
       expect(auth.invalidCredentialsError).toContain(forgot);
       expect(auth.emailInUseError).toContain(forgot);
-      expect(auth.tooManyAttemptsError).toContain(forgot);
+    });
+
+    it(`the too-many-tries error does not send people to a link that may not be on screen (${name})`, () => {
+      expect(auth.tooManyAttemptsError).not.toContain(forgot);
+      expect(auth.tooManyAttemptsError).toMatch(name === 'en' ? /Wait a few minutes/ : /המתינו כמה דקות/);
     });
 
     it(`the waiting button says what is happening, not "processing" (${name})`, () => {
