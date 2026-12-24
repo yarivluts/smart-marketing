@@ -15,22 +15,22 @@ export function CheckFirmographicCompositionAlertsButton({ orgId, projectId }: C
   const t = useTranslations('Firmographics');
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'refused' | 'offline' | null>(null);
 
   async function handleClick(): Promise<void> {
-    setError(false);
+    setError(null);
     setSubmitting(true);
     try {
       const response = await fetch(`/api/orgs/${orgId}/projects/${projectId}/firmographics/check-composition-alerts`, {
         method: 'POST',
       });
       if (!response.ok) {
-        setError(true);
+        setError('refused');
         return;
       }
       router.refresh();
     } catch {
-      setError(true);
+      setError('offline');
     } finally {
       setSubmitting(false);
     }
@@ -43,7 +43,7 @@ export function CheckFirmographicCompositionAlertsButton({ orgId, projectId }: C
       </Button>
       {error ? (
         <p role="alert" className="text-xs text-destructive">
-          {t('compositionAlertCheckError')}
+          {t(error === 'offline' ? 'compositionAlertCheckOffline' : 'compositionAlertCheckError')}
         </p>
       ) : null}
     </div>
