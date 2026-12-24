@@ -309,9 +309,9 @@ export function EmailPasswordForm({
         ) : null}
 
         {/* The error names "Forgot password?", which only exists on the sign-in tab: take them there with their email kept. */}
-        {errorKey === 'emailInUseError' && mode === 'signup' ? (
+        {(errorKey === 'emailInUseError' || errorKey === 'accountExistsOtherMethodError') && mode === 'signup' ? (
           <Button type="button" variant="outline" onClick={() => handleTabChange('signin')} className="w-full h-10 rounded-xl text-xs font-semibold">
-            {t('signInWithThisEmail')}
+            {t(errorKey === 'emailInUseError' ? 'signInWithThisEmail' : 'goToSignIn')}
           </Button>
         ) : null}
 
