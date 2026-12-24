@@ -139,4 +139,16 @@ describe('RegisterMetricDefForm', () => {
     );
     expect(refresh).not.toHaveBeenCalled();
   });
+
+  it('does not blame the internet when the server refuses the save', async () => {
+    vi.mocked(fetch).mockResolvedValue({ ok: false, json: async () => ({ error: 'server_error' }) } as Response);
+    renderForm();
+
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'ad_spend' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Register metric' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('nothing was changed. Try again in a minute.');
+    expect(alert).not.toHaveTextContent('internet');
+  });
 });
