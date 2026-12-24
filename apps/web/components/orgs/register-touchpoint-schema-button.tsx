@@ -15,22 +15,22 @@ export function RegisterTouchpointSchemaButton({ orgId, projectId }: RegisterTou
   const t = useTranslations('SchemaRegistry');
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'server' | 'offline' | null>(null);
 
   async function handleClick(): Promise<void> {
-    setError(false);
+    setError(null);
     setSubmitting(true);
     try {
       const response = await fetch(`/api/orgs/${orgId}/projects/${projectId}/schema-defs/register-touchpoint`, {
         method: 'POST',
       });
       if (!response.ok) {
-        setError(true);
+        setError('server');
         return;
       }
       router.refresh();
     } catch {
-      setError(true);
+      setError('offline');
     } finally {
       setSubmitting(false);
     }
@@ -43,7 +43,7 @@ export function RegisterTouchpointSchemaButton({ orgId, projectId }: RegisterTou
       </Button>
       {error ? (
         <p role="alert" className="text-xs text-destructive">
-          {t('touchpointSchemaSetupError')}
+          {t(error === 'offline' ? 'touchpointSchemaSetupOffline' : 'touchpointSchemaSetupError')}
         </p>
       ) : null}
     </div>
