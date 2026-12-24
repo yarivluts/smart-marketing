@@ -227,7 +227,7 @@
     "emailInUseError": "An account with this email already exists. Sign in instead, or choose \"Forgot password?\" if you do not remember it.",
     "weakPasswordError": "That password is too short. Add a few more characters and try again.",
     "passwordHint": "At least 6 characters.",
-    "tooManyAttemptsError": "Too many tries. Wait a few minutes and try again, or choose \"Forgot password?\".",
+    "tooManyAttemptsError": "Too many tries. Nothing was changed. Wait a few minutes and try again.",
     "networkError": "We cannot reach GrowthOS. Check your internet connection and try again.",
     "popupBlockedError": "Your browser blocked the Google window. Allow pop-ups for this site, or sign in with your email.",
     "accountExistsOtherMethodError": "This email already has a GrowthOS account made another way. Sign in with your email and password instead, or choose \"Forgot password?\" if you do not remember it.",
