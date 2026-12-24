@@ -142,6 +142,18 @@ describe('EmailPasswordForm Component', () => {
     expect(heMessages.Auth.signInWithThisEmail.length).toBeGreaterThan(0);
   });
 
+  it('Google sign-up for an email made another way offers a button to the sign-in tab, where "Forgot password?" lives', async () => {
+    mockSignInWithGoogle.mockRejectedValue({ code: 'auth/account-exists-with-different-credential' });
+    renderWithIntl(<EmailPasswordForm mode="signup" />, { locale: 'en' });
+    fireEvent.click(screen.getByRole('button', { name: enMessages.Auth.signInWithGoogle }));
+    await screen.findByRole('alert');
+    expect(screen.queryByText(enMessages.Auth.forgotPassword)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: enMessages.Auth.goToSignIn }));
+    expect(screen.getByText(enMessages.Auth.forgotPassword)).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(heMessages.Auth.goToSignIn.length).toBeGreaterThan(0);
+  });
+
   it('weak-password error adds a next step instead of repeating the rule shown under the field', async () => {
     mockSignUpWithEmail.mockRejectedValue({ code: 'auth/weak-password' });
     renderWithIntl(<EmailPasswordForm mode="signup" />, { locale: 'en' });
