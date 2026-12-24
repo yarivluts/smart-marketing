@@ -84,7 +84,7 @@ export function DemoAccessPanel({
       const body = (await response.json().catch(() => ({}))) as { fields?: string[]; code?: string };
       if (!response.ok) {
         const fields = (body.fields ?? []).filter((field): field is (typeof FIELD_CODES)[number] => (FIELD_CODES as readonly string[]).includes(field));
-        setMessage({ tone: 'error', text: fields.length ? fields.map((field) => t(`field.${field}`)).join(' ') : body.code === 'vault_not_configured' ? t('vaultMissing') : t('saveFailed') });
+        setMessage({ tone: 'error', text: fields.length ? fields.map((field) => t(`field.${field}`)).join(' ') : body.code === 'vault_not_configured' ? t('vaultMissing') : t('saveServerFailed') });
         return false;
       }
       // The password is never kept in the page once saved.
@@ -119,7 +119,7 @@ export function DemoAccessPanel({
     try {
       const response = await fetch(`${base}/demo-access`, { method: 'DELETE' });
       if (!response.ok) {
-        setMessage({ tone: 'error', text: t('saveFailed') });
+        setMessage({ tone: 'error', text: t('saveServerFailed') });
         return;
       }
       setForm({ loginUrl: '', username: '', password: '', notes: '', publicSite: false });

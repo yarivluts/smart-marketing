@@ -189,7 +189,7 @@ export function SiteScrollPanel({
             ? fields.map((field) => t(`demo.field.${field}`)).join(' ')
             : body.code === 'vault_not_configured'
               ? t('demo.vaultMissing')
-              : t('demo.saveFailed'),
+              : t('demo.saveServerFailed'),
         });
         return;
       }

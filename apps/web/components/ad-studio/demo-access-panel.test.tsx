@@ -145,6 +145,23 @@ describe('DemoAccessPanel save failure', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save trial access' }));
     await waitFor(() => expect(screen.getByText(/nothing was changed\. Check your internet connection/)).toBeInTheDocument());
   });
+
+  it('does not blame the internet when the server refuses the save', async () => {
+    {
+      const locale = 'en';
+      const saveName = 'Save trial access';
+      const expected = /try again in a minute/;
+      vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'boom' }), { status: 500 })));
+      renderWithIntl(<DemoAccessPanel orgId="o" projectId="p" access={null} canEdit recordings={[]} recordingAvailable />, { locale });
+      fireEvent.change(screen.getByLabelText('App login address'), { target: { value: 'https://app.example.com/login' } });
+      fireEvent.change(screen.getByLabelText('Username or email'), { target: { value: 'trial@example.com' } });
+      fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret-pass' } });
+      fireEvent.click(screen.getByRole('button', { name: saveName }));
+      const status = await screen.findByRole('status');
+      expect(status).toHaveTextContent(expected);
+      expect(status.textContent).not.toMatch(/internet/);
+    }
+  });
 });
 
 describe('DemoAccessPanel recording failure', () => {

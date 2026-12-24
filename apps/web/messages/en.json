@@ -5824,6 +5824,7 @@
       "remove": "Remove trial access",
       "removed": "Trial access removed.",
       "saveFailed": "Could not save, and nothing was changed. Check your internet connection and try again.",
+      "saveServerFailed": "Could not save, and nothing was changed. GrowthOS could not take it right now - try again in a minute.",
       "field": {
         "login_url": "Enter the public https address of your app's login page.",
         "username": "Enter the trial account's username or email.",
