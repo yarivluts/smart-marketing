@@ -404,12 +404,12 @@
     "projectBillingOpsFeedLink": "תשלומים והחזרים",
     "projectRecordFeedLink": "הרשומות האחרונות",
     "projectCustomersLink": "לקוחות",
-    "projectFeedbackLink": "משוב",
+    "projectFeedbackLink": "משוב מלקוחות",
     "projectChurnReasonsLink": "למה אנשים מבטלים",
     "projectIntentQualityLink": "איכות הרשמות",
     "projectFirmographicsLink": "סוגי לקוחות",
     "projectExperimentsLink": "השוואת גרסאות",
-    "projectSupportLink": "תמיכה",
+    "projectSupportLink": "תמיכת לקוחות",
     "projectDemosLink": "שיחות הדגמה שנקבעו",
     "projectMetricRegistryLink": "המספרים החשובים שלכם",
     "projectCostGuardrailsLink": "מגבלת שימוש בנתונים",
@@ -1883,7 +1883,7 @@
     "dimensionMore": "{count, plural, one {+נוסף אחד} two {+# נוספים} other {+# נוספים}}"
   },
   "Support": {
-    "metaTitle": "תמיכה",
+    "metaTitle": "תמיכת לקוחות",
     "title": "תמיכה עבור {projectName}",
     "description": "פניות לקוחות שעדיין מחכות למענה, ואיך מסתדר כל נציג: פניות שנפתרו, כמה מהר עונים ופותרים, ועד כמה הלקוחות היו מרוצים (הדירוג שנתנו לעזרה).",
     "setupIntro": "התקינו את חבילת תמיכת הלקוחות כדי להתחיל לעקוב אחר הפניות של הלקוחות שלכם, משלב הפתיחה ועד הסגירה.",
