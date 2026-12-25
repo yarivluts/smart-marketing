@@ -5206,7 +5206,7 @@
       "cta": "למידע נוסף",
       "noHeadline": "עדיין אין כותרת",
       "noMedia": "עדיין אין תמונה למקום הזה",
-      "formatFallback": "מוצגת תמונת ה{format, select, square {ריבוע} portrait {אורך} story {סטורי} landscape {רוחב} other {}} - למקום הזה עדיין אין תמונה משלו",
+      "formatFallback": "מוצגת תמונה בפורמט {format, select, square {ריבוע} portrait {לאורך} story {סטורי} landscape {לרוחב} other {אחר}} - למקום הזה עדיין אין תמונה משלו",
       "like": "אהבתי",
       "comment": "תגובה",
       "share": "שיתוף",
