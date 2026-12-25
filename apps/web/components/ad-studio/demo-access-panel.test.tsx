@@ -172,6 +172,19 @@ describe('DemoAccessPanel recording failure', () => {
     fireEvent.click(screen.getByTestId('ad-studio-demo-record'));
     await waitFor(() => expect(screen.getByText(/did not start, and nothing was changed\. Check your internet connection/)).toBeInTheDocument());
   });
+  it('does not blame the internet when the server refuses to start the recording', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'boom' }), { status: 500 })));
+    renderWithIntl(<DemoAccessPanel orgId="o" projectId="p" access={access} canEdit recordings={[]} recordingAvailable />, { locale: 'en' });
+    fireEvent.click(screen.getByTestId('ad-studio-demo-record'));
+    await waitFor(() => expect(screen.getByText(/could not start it right now - try again in a minute/)).toBeInTheDocument());
+    expect(screen.queryByText(/internet/)).toBeNull();
+  });
+  it('speaks Hebrew for a refused recording start', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 500 })));
+    renderWithIntl(<DemoAccessPanel orgId="o" projectId="p" access={access} canEdit recordings={[]} recordingAvailable />, { locale: 'he' });
+    fireEvent.click(screen.getByTestId('ad-studio-demo-record'));
+    await waitFor(() => expect(screen.getByText(/לא הצליח להתחיל אותה כרגע/)).toBeInTheDocument());
+  });
   it('tells people to try again tomorrow when the daily limit is reached', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'quota_exceeded' }), { status: 429 })));
     renderWithIntl(<DemoAccessPanel orgId="o" projectId="p" access={access} canEdit recordings={[]} recordingAvailable />, { locale: 'en' });
