@@ -146,7 +146,7 @@ export function DemoAccessPanel({
       if (body.error === 'quota_exceeded') setRecordMessage(t('error.quota_exceeded'));
       else if (body.code === 'no_demo_access' || body.code === 'already_recording') setRecordMessage(t(`error.${body.code}`));
       else if (body.code === 'vault_not_configured' || body.code === 'not_configured') setRecordMessage(t('error.not_set_up'));
-      else setRecordMessage(t('error.generic'));
+      else setRecordMessage(t('error.serverGeneric'));
     } catch {
       setRecordMessage(t('error.generic'));
     } finally {
@@ -164,7 +164,8 @@ export function DemoAccessPanel({
       replace(body.recording);
       setSelectionNote(t('selectionSaved'));
     } else {
-      setSelectionNote(t('saveFailed'));
+      // No response at all means the connection dropped; any answer means GrowthOS itself refused.
+      setSelectionNote(t(response ? 'saveServerFailed' : 'saveFailed'));
     }
   }
 
