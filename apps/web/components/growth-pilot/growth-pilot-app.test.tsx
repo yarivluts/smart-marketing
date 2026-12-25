@@ -997,6 +997,9 @@ describe('GrowthPilotApp', () => {
       expect(notice).toHaveTextContent('Changed your mind? Open the ads in the Ad Studio and publish them from there.');
       expect(notice).not.toHaveTextContent('Something else to grow');
       expect(heMessages.GrowthPilot.waiting.rejectedPublishDone).toBeTruthy();
+      expect(screen.getByTestId('growth-pilot-rejected-studio-link')).toHaveTextContent('Open the Ad Studio');
+      expect(screen.getByTestId('growth-pilot-rejected-studio-link')).toHaveAttribute('href', expect.stringContaining('/orgs/o/projects/p/ad-studio'));
+      expect(heMessages.GrowthPilot.waiting.rejectedPublishOpenStudio).toBeTruthy();
     });
 
     it('turning on asks once more, naming the daily spend, and sends nothing until the person says yes', async () => {
