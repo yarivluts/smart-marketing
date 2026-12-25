@@ -404,12 +404,12 @@
     "projectBillingOpsFeedLink": "Payments & refunds",
     "projectRecordFeedLink": "Latest records",
     "projectCustomersLink": "Customers",
-    "projectFeedbackLink": "Feedback",
+    "projectFeedbackLink": "Customer feedback",
     "projectChurnReasonsLink": "Why people cancel",
     "projectIntentQualityLink": "Signup quality",
     "projectFirmographicsLink": "Customer types",
     "projectExperimentsLink": "Compare versions",
-    "projectSupportLink": "Support",
+    "projectSupportLink": "Customer support",
     "projectDemosLink": "Booked demo calls",
     "projectMetricRegistryLink": "Your key numbers",
     "projectCostGuardrailsLink": "Data usage limit",
@@ -1883,7 +1883,7 @@
     "dimensionMore": "+{count} more"
   },
   "Support": {
-    "metaTitle": "Support",
+    "metaTitle": "Customer support",
     "title": "Support for {projectName}",
     "description": "Customer questions still waiting for an answer, and how each team member is doing: tickets solved, how fast they reply and solve, and how satisfied customers were (their rating of the help).",
     "setupIntro": "Install the Customer Support pack to see your customer questions here, from the moment they are opened until they are solved.",
