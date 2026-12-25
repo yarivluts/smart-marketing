@@ -920,6 +920,14 @@ export function GrowthPilotApp({ orgId, projectId, initial, metaConnectHref, can
             {rejectedNotice ? (
               <p className="rounded-2xl bg-muted/60 px-4 py-3 text-sm text-muted-foreground" role="status" data-testid="growth-pilot-rejected-notice">
                 {t(rejectedNotice === 'turnOn' ? 'waiting.rejectedTurnOnDone' : rejectedNotice === 'publish' ? 'waiting.rejectedPublishDone' : rejectedNotice === 'part' ? 'waiting.rejectedPartDone' : 'waiting.rejectedDone')}
+                {rejectedNotice === 'publish' ? (
+                  <>
+                    {' '}
+                    <Link href={studio.page} className="font-medium text-foreground underline" data-testid="growth-pilot-rejected-studio-link">
+                      {t('waiting.rejectedPublishOpenStudio')}
+                    </Link>
+                  </>
+                ) : null}
               </p>
             ) : null}
             {waiting.length === 0 ? (
