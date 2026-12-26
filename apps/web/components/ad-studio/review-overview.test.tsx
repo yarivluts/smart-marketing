@@ -91,6 +91,17 @@ describe('ReviewOverview', () => {
     expect(preview).toHaveTextContent('easysign.co.il');
   });
 
+  it('counts one headline and one description in the singular (en and he)', () => {
+    const one = { ...PROPS.search, state: 'ready' as const, headlines: 1, descriptions: 1, sample: 'Sign fast', sampleSecond: null, sampleDescription: 'Contracts.' };
+    const { unmount } = renderWithIntl(<ReviewOverview {...PROPS} search={one} />, { locale: 'en' });
+    const en = screen.getByTestId('ad-studio-creative-search');
+    expect(en).toHaveTextContent('1 headline, 1 description');
+    expect(en).not.toHaveTextContent('1 headlines');
+    unmount();
+    renderWithIntl(<ReviewOverview {...PROPS} search={one} />, { locale: 'he' });
+    expect(screen.getByTestId('ad-studio-creative-search')).toHaveTextContent('כותרת אחת, תיאור אחד');
+  });
+
   it('says how many scenes need re-making instead of "assemble" when their clips are out of date (he)', () => {
     renderWithIntl(<ReviewOverview {...PROPS} video={{ ...PROPS.video, state: 'attention', rendered: 0, outOfDate: 3 }} />, { locale: 'he' });
     const card = screen.getByTestId('ad-studio-creative-video');
