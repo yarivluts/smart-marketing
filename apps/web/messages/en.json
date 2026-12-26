@@ -5957,7 +5957,7 @@
       "scanSuccess": "Inside-product screens captured and narrated scrolling clips are ready.",
       "selectionSaved": "Video screen selection saved.",
       "errors": {
-        "invalid_url": "Enter your website's full address, starting with https://.",
+        "invalid_url": "Enter your website's address, for example mysite.com.",
         "address_blocked": "GrowthOS cannot open this address because it is only reachable from inside a private network. Use the public address of your product.",
         "site_unreachable": "Your product did not open when GrowthOS tried to look at its screens. Check the address and try again.",
         "demo_access_required": "Save a demo login for your product first, so GrowthOS can sign in and film the screens inside it instead of your sales pages.",
