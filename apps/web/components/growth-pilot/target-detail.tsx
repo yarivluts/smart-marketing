@@ -424,7 +424,7 @@ export function GrowthTargetDetail({ orgId, projectId, targetId, initial, metaCo
         <NextDecisionLine decision={decision} names={{ [target.id]: target.name }} metaConnectHref={metaConnectHref} working={working && runningStages.length > 0} />
       </header>
 
-      <ErrorLine code={error} metaConnectHref={metaConnectHref} />
+      <ErrorLine code={error} metaConnectHref={metaConnectHref} automationHref={canExecute ? `/orgs/${orgId}/projects/${projectId}/automation` : null} />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex min-w-0 flex-col gap-6">
