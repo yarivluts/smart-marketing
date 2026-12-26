@@ -163,6 +163,24 @@ describe('GrowthTargetDetail', () => {
     expect(screen.getByTestId('growth-pilot-detail-change-input')).toHaveValue('Brighter');
   });
 
+  it.each(['en', 'he'] as const)('links to the AI helper when a change fails because automation is paused, and only for people who can use it (%s)', async (locale) => {
+    stubServer({ post: { status: 409, body: { error: 'automation_stopped' } } });
+    const { unmount } = renderWithIntl(<GrowthTargetDetail orgId="o" projectId="p" targetId="t1" initial={pageData({ targets: [liveTarget({ publishStatus: 'rejected' })] })} now={NOW} />, { locale });
+    fireEvent.change(screen.getByTestId('growth-pilot-detail-change-input'), { target: { value: 'Brighter' } });
+    fireEvent.click(screen.getByTestId('growth-pilot-detail-change-send'));
+    const link = await within(await screen.findByRole('alert')).findByTestId('growth-pilot-error-open-automation');
+    expect(link).toHaveAttribute('href', '/orgs/o/projects/p/automation');
+    expect(link).toHaveTextContent(locale === 'en' ? en.GrowthPilot.errors.automationOpen : heMessages.GrowthPilot.errors.automationOpen);
+    unmount();
+
+    stubServer({ post: { status: 409, body: { error: 'automation_stopped' } } });
+    renderWithIntl(<GrowthTargetDetail orgId="o" projectId="p" targetId="t1" initial={pageData({ targets: [liveTarget({ publishStatus: 'rejected' })] })} canExecute={false} now={NOW} />, { locale });
+    fireEvent.change(screen.getByTestId('growth-pilot-detail-change-input'), { target: { value: 'Brighter' } });
+    fireEvent.click(screen.getByTestId('growth-pilot-detail-change-send'));
+    await screen.findByRole('alert');
+    expect(screen.queryByTestId('growth-pilot-error-open-automation')).toBeNull();
+  });
+
   it('suggests changes from the results; Do it sends the matching change, Not now hides it', async () => {
     const results = { spend: 30, impressions: 900, clicks: 0, linkClicks: 0, conversions: 0, ctr: 0, cpc: null, costPerConversion: null };
     const proposals = [proposalView({ id: 'on', kind: 'activate', status: 'approved', decidedOn: '2026-11-05T11:00:00.000Z' })];
