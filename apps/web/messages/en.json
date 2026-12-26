@@ -4623,7 +4623,7 @@
       "reasons": {
         "landing_page": {
           "no_url": "No page was chosen for this ad, so there was nothing to read.",
-          "blocked_url": "That address is not a public website page (it must start with https://), so we did not read it.",
+          "blocked_url": "That address is not a public website page, so we did not read it. Use the address people type to reach your site, for example mysite.com.",
           "timeout": "The page did not answer within 10 seconds.",
           "fetch_failed": "The page could not be reached.",
           "http_error": "The page showed an error when we opened it.",
