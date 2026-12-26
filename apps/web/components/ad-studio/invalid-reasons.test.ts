@@ -32,6 +32,14 @@ describe('describeInvalidReasons', () => {
     );
   });
 
+  it('asks for a full web address with an example instead of naming protocols', () => {
+    for (const messages of [en, he]) {
+      const text = describeInvalidReasons(lookup(messages), ['link must be an http(s) URL']);
+      expect(text).toContain('https://mysite.com');
+      expect(text).not.toContain('http://');
+    }
+  });
+
   it('has an English and a Hebrew sentence for every known phrase', () => {
     expect(Object.keys(he.AdStudio.invalidReason).sort()).toEqual(Object.keys(en.AdStudio.invalidReason).sort());
     expect(describeInvalidReasons(lookup(he), ['choose at least one keyword'])).toBe(he.AdStudio.invalidReason.keyword);
