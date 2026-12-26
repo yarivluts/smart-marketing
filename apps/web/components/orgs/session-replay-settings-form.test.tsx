@@ -39,6 +39,17 @@ describe('SessionReplaySettingsForm', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('nothing was changed');
   });
 
+  it('asks for a full web address with an example instead of naming protocols', async () => {
+    vi.mocked(fetch).mockResolvedValue({ ok: false } as Response);
+    renderForm();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('full web address, for example https://clarity.microsoft.com');
+    expect(alert).not.toHaveTextContent('starts with');
+    expect(he.SessionReplaySettings.saveError).not.toContain('מתחיל ב');
+    expect(he.SessionReplaySettings.saveError).toContain('https://clarity.microsoft.com');
+  });
+
   it('has the offline message in Hebrew too', () => {
     expect(he.SessionReplaySettings.networkError).toBeTruthy();
     expect(he.SessionReplaySettings.networkError).not.toBe(en.SessionReplaySettings.networkError);
