@@ -5680,7 +5680,7 @@
       "videoAssembled": "הורכב, {seconds} שניות",
       "searchTitle": "מודעת חיפוש בגוגל",
       "searchSponsored": "ממומן",
-      "searchCounts": "{headlines} כותרות, {descriptions} תיאורים",
+      "searchCounts": "{headlines, plural, one {כותרת אחת} other {# כותרות}}, {descriptions, plural, one {תיאור אחד} other {# תיאורים}}",
       "searchKeywords": "{count, plural, =0 {לא נבחרו מילות מפתח} one {מילת מפתח אחת} other {# מילות מפתח}}",
       "back": "כל המודעות",
       "videoNotAssembled": "כל הסצנות מוכנות - נשאר להרכיב את הסרטון",

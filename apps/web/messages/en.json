@@ -5680,7 +5680,7 @@
       "videoAssembled": "Assembled, {seconds} seconds",
       "searchTitle": "Google search ad",
       "searchSponsored": "Sponsored",
-      "searchCounts": "{headlines} headlines, {descriptions} descriptions",
+      "searchCounts": "{headlines, plural, one {# headline} other {# headlines}}, {descriptions, plural, one {# description} other {# descriptions}}",
       "searchKeywords": "{count, plural, =0 {No keywords chosen} one {# keyword} other {# keywords}}",
       "back": "All your ads",
       "videoNotAssembled": "Every scene is ready - assemble the video",
