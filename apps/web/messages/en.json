@@ -5791,7 +5791,7 @@
       "searchFirst": "Write the search ad first.",
       "headline": "Add a headline.",
       "primaryText": "Add the main text of the ad.",
-      "link": "The link must start with http:// or https://.",
+      "link": "The link needs a full web address, for example https://mysite.com.",
       "budget": "The daily budget must be more than zero.",
       "country": "Choose at least one country.",
       "euPolitical": "Answer whether the ad is about politics in the EU (most ads: no).",
