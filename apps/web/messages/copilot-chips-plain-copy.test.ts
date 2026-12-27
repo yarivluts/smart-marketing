@@ -83,3 +83,14 @@ describe('the AI helper chips say ad, like the rest of the app', () => {
     }
   });
 });
+
+describe('the Automation "done" notice says what happened and where to undo it', () => {
+  it('English no longer says "Action executed successfully"', () => {
+    expect(en.Automation.actionExecutedSuccess).not.toMatch(/executed|action/i);
+    expect(en.Automation.actionExecutedSuccess).toContain('History');
+  });
+
+  it('Hebrew points to the history tab', () => {
+    expect(he.Automation.actionExecutedSuccess).toContain('היסטוריה');
+  });
+});

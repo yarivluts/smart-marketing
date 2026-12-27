@@ -3387,7 +3387,7 @@
     "impact_medium": "Medium impact",
     "impact_low": "Low impact",
     "diffLabel": "Change",
-    "actionExecutedSuccess": "Action executed successfully!",
+    "actionExecutedSuccess": "Done! You can undo this change from the History tab.",
     "approveAndExecute": "Approve and apply",
     "executing": "Executing...",
     "dismiss": "Dismiss",
