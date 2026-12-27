@@ -140,6 +140,35 @@ describe('AutomationHubDashboard Component', () => {
     expect(screen.getByText('Emergency stop is on - nothing changes automatically')).toBeInTheDocument();
   });
 
+  it.each(['en', 'he'] as const)('history filter buttons use the same plain words as the history table in %s', (locale) => {
+    const messages = locale === 'en' ? en : he;
+    const t = messages.Automation;
+    renderWithIntl(
+      <AutomationHubDashboard
+        orgId="org-1"
+        projectId="proj-1"
+        projectName="GrowthOS Web"
+        killSwitchStatus={mockKillSwitch}
+        policy={mockPolicy}
+        targets={[]}
+        actions={mockActions}
+        connections={[]}
+        proactiveRecommendations={[]}
+        canExecute={true}
+        canApprove={true}
+      />,
+      { locale },
+    );
+    fireEvent.click(screen.getByTestId('tab-audit'));
+    for (const key of ['filterAll', 'filterExecuted', 'filterRolledBack', 'filterFailed'] as const) {
+      expect(screen.getByRole('button', { name: t[key] })).toBeInTheDocument();
+    }
+    if (locale === 'en') {
+      expect(t.filterRolledBack).toBe('Undone');
+      expect(t.filterExecuted).toBe('Done');
+    }
+  });
+
   it.each(['en', 'he'] as const)('shows plain-language headings and no jargon in %s', (locale) => {
     const messages = locale === 'en' ? en : he;
     const t = messages.Automation;
