@@ -33,8 +33,8 @@ describe('InstallBuiltinPackSection', () => {
 
   it('renders one card per pack with its translated title and description', () => {
     renderSection();
-    expect(screen.getByText('SaaS & Marketing Metrics')).toBeInTheDocument();
-    expect(screen.getByText('Engagement Pack')).toBeInTheDocument();
+    expect(screen.getByText('SaaS & marketing metrics')).toBeInTheDocument();
+    expect(screen.getByText('Engagement pack')).toBeInTheDocument();
     expect(screen.getByText('Web page performance')).toBeInTheDocument();
     expect(screen.getByText('Feedback & NPS')).toBeInTheDocument();
     expect(screen.getByText(/Ad spend, signups, what each new customer costs you/)).toBeInTheDocument();
@@ -58,7 +58,7 @@ describe('InstallBuiltinPackSection', () => {
     vi.mocked(fetch).mockResolvedValue({ ok: false } as Response);
     renderSection();
 
-    fireEvent.click(screen.getByText('Engagement Pack'));
+    fireEvent.click(screen.getByText('Engagement pack'));
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('GrowthOS could not add this set just now, and nothing was changed. Try again in a minute.');
@@ -70,7 +70,7 @@ describe('InstallBuiltinPackSection', () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
     renderSection();
 
-    fireEvent.click(screen.getByText('Engagement Pack'));
+    fireEvent.click(screen.getByText('Engagement pack'));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was changed. Check your internet connection and try again.');
     expect(refresh).not.toHaveBeenCalled();
@@ -81,7 +81,7 @@ describe('InstallBuiltinPackSection', () => {
     vi.mocked(fetch).mockReturnValue(new Promise((resolve) => (resolveFetch = resolve)));
     renderSection();
 
-    fireEvent.click(screen.getByText('SaaS & Marketing Metrics'));
+    fireEvent.click(screen.getByText('SaaS & marketing metrics'));
     await waitFor(() => expect(screen.getAllByRole('button').every((button) => button.hasAttribute('disabled'))).toBe(true));
 
     resolveFetch({ ok: true, json: async () => ({}) } as Response);
@@ -105,7 +105,7 @@ describe('InstallBuiltinPackSection', () => {
         <InstallBuiltinPackSection orgId="org-1" projectId="project-1" packs={PACKS} canInstall={false} />
       </NextIntlClientProvider>,
     );
-    expect(screen.getByText('SaaS & Marketing Metrics')).toBeInTheDocument();
+    expect(screen.getByText('SaaS & marketing metrics')).toBeInTheDocument();
     expect(screen.getByText(/Ad spend, signups, what each new customer costs you/)).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });

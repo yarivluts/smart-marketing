@@ -21,4 +21,15 @@ describe('ads and goals labels use sentence case like their neighbours', () => {
     expect(en.Automation.impact_medium).toBe('Medium impact');
     expect(en.Automation.impact_low).toBe('Low impact');
   });
+
+  it('writes the document stages, built-in set titles and report title in sentence case', () => {
+    expect(en.Funnel.stageSent).toBe('Document sent');
+    expect(en.Funnel.stageCompleted).toBe('Document completed');
+    expect(en.ProjectPlugins.builtinPackSaasTitle).toBe('SaaS & marketing metrics');
+    expect(en.ProjectPlugins.builtinPackEngagementTitle).toBe('Engagement pack');
+    expect(en.ProjectPlugins.builtinPackQualityScoreTitle).toBe('Intent & quality scoring');
+    expect(en.ProjectPlugins.builtinPackSupportTitle).toBe('Customer support');
+    expect(en.ProjectPlugins.builtinPackSalesTitle).toBe('Sales pipeline');
+    expect(en.ExecutiveReport.metaTitle).toBe('Executive report');
+  });
 });
