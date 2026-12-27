@@ -327,8 +327,8 @@ describe('Adversarial & Edge-Case Stress Harness: Milestone 1 (App Shell & Navig
       renderDialog(<WorkspaceSwitcher organizations={[]} projects={[]} />);
 
       const combobox = screen.getByRole('combobox');
-      expect(combobox).toHaveTextContent('Select Organization');
-      expect(combobox).toHaveTextContent('All Projects');
+      expect(combobox).toHaveTextContent('Select organization');
+      expect(combobox).toHaveTextContent('All projects');
     });
   });
 

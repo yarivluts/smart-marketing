@@ -7,4 +7,11 @@ describe('ads and goals labels use sentence case like their neighbours', () => {
     expect(en.Campaigns.analyticsTotalClicks).toBe('Total clicks');
     expect(en.Goals.editTarget).toBe('Adjust target');
   });
+
+  it('writes the workspace switcher, settings shortcut and spend change labels in sentence case', () => {
+    expect(en.WorkspaceSwitcher.dialogLabel).toBe('Workspace and project selector');
+    expect(en.WorkspaceSwitcher.selectOrganization).toBe('Select organization');
+    expect(en.WorkspaceSwitcher.allProjects).toBe('All projects');
+    expect(en.CommandBar.navSettings).toBe('Organization settings');
+  });
 });

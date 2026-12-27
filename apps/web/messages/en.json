@@ -456,11 +456,11 @@
   },
   "WorkspaceSwitcher": {
     "switchLabel": "Switch workspace or project",
-    "dialogLabel": "Workspace and Project Selector",
+    "dialogLabel": "Workspace and project selector",
     "searchPlaceholder": "Search workspaces...",
     "searchLabel": "Search workspaces",
-    "selectOrganization": "Select Organization",
-    "allProjects": "All Projects",
+    "selectOrganization": "Select organization",
+    "allProjects": "All projects",
     "organizations": "Organizations",
     "projects": "Projects"
   },
@@ -3979,7 +3979,7 @@
     "navAds": "Your ads and what they earn",
     "navFunnel": "Where people drop off",
     "navAutomation": "Changes GrowthOS suggests",
-    "navSettings": "Organization Settings",
+    "navSettings": "Organization settings",
     "shortcutNavigate": "Navigate",
     "shortcutSelect": "Select",
     "shortcutClose": "Close"
@@ -4018,7 +4018,7 @@
     "churnRateLabel": "Customers who left",
     "daysUnit": "days",
     "vsPrevPeriod": "vs prev period",
-    "spendChangeLabel": "Spend Change",
+    "spendChangeLabel": "Spend change",
     "cacChangeLabel": "Cost per customer change",
     "roasChangeLabel": "Sales per $1 change",
     "metaSpendLabel": "Facebook and Instagram:",
