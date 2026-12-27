@@ -28,7 +28,7 @@ describe('sign-in and sign-up errors point to the next step', () => {
     });
 
     it(`existing email tells the person to sign in instead (${name})`, () => {
-      expect(auth.emailInUseError).toMatch(name === 'en' ? /Sign in instead/ : /התחברו/);
+      expect(auth.emailInUseError).toMatch(name === 'en' ? /sign in instead/ : /להתחבר/);
     });
   }
 });

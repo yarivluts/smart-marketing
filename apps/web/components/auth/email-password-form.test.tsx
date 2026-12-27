@@ -133,7 +133,10 @@ describe('EmailPasswordForm Component', () => {
     fireEvent.change(email, { target: { value: 'me@example.com' } });
     fireEvent.change(screen.getByLabelText(enMessages.Auth.passwordLabel), { target: { value: 'secret123' } });
     fireEvent.submit(email.closest('form') as HTMLFormElement);
-    await screen.findByRole('alert');
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe(enMessages.Auth.emailInUseError);
+    expect(enMessages.Auth.emailInUseError).toContain('button below');
+    expect(heMessages.Auth.emailInUseError).not.toBe(enMessages.Auth.emailInUseError);
     expect(screen.queryByText(enMessages.Auth.forgotPassword)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: enMessages.Auth.signInWithThisEmail }));
     expect(screen.getByText(enMessages.Auth.forgotPassword)).toBeTruthy();
@@ -146,7 +149,10 @@ describe('EmailPasswordForm Component', () => {
     mockSignInWithGoogle.mockRejectedValue({ code: 'auth/account-exists-with-different-credential' });
     renderWithIntl(<EmailPasswordForm mode="signup" />, { locale: 'en' });
     fireEvent.click(screen.getByRole('button', { name: enMessages.Auth.signInWithGoogle }));
-    await screen.findByRole('alert');
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe(enMessages.Auth.accountExistsOtherMethodError);
+    expect(enMessages.Auth.accountExistsOtherMethodError).toContain('button below');
+    expect(heMessages.Auth.accountExistsOtherMethodError).not.toBe(enMessages.Auth.accountExistsOtherMethodError);
     expect(screen.queryByText(enMessages.Auth.forgotPassword)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: enMessages.Auth.goToSignIn }));
     expect(screen.getByText(enMessages.Auth.forgotPassword)).toBeTruthy();
