@@ -989,6 +989,9 @@ describe('GrowthPilotApp', () => {
       expect(notice).toHaveTextContent('Suggestions for changes');
       expect(notice).not.toHaveTextContent('Something else to grow');
       expect(heMessages.GrowthPilot.waiting.rejectedPartDone).toBeTruthy();
+      // The notice links straight to the idea it tells people to open.
+      expect(screen.getByTestId('growth-pilot-rejected-idea-link')).toHaveAttribute('href', `/orgs/o/projects/p/growth-pilot/targets/${ADS_CARD.targetId}`);
+      expect(heMessages.GrowthPilot.waiting.rejectedPartOpenIdea).toBeTruthy();
     });
 
     it('rejecting the publish card says the ads were not sent, not "want something else"', async () => {
