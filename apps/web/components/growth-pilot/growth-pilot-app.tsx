@@ -793,6 +793,8 @@ export function GrowthPilotApp({ orgId, projectId, initial, metaConnectHref, can
   const [startingOver, setStartingOver] = React.useState(false);
   // The card leaves the list when rejected; this line says what happened so it does not just vanish.
   const [rejectedNotice, setRejectedNotice] = React.useState<'idea' | 'publish' | 'turnOn' | 'part' | null>(null);
+  // For a rejected ads / web page / audience card: the idea it belonged to, so the notice can link there.
+  const [rejectedTargetId, setRejectedTargetId] = React.useState<string | null>(null);
   const [newTarget, setNewTarget] = React.useState<string | null>(null);
   const newTargetInput = React.useRef<HTMLInputElement>(null);
   const newTargetOpen = newTarget !== null;
@@ -928,6 +930,14 @@ export function GrowthPilotApp({ orgId, projectId, initial, metaConnectHref, can
                     </Link>
                   </>
                 ) : null}
+                {rejectedNotice === 'part' && rejectedTargetId ? (
+                  <>
+                    {' '}
+                    <Link href={detailsHref(rejectedTargetId)} className="font-medium text-foreground underline" data-testid="growth-pilot-rejected-idea-link">
+                      {t('waiting.rejectedPartOpenIdea')}
+                    </Link>
+                  </>
+                ) : null}
               </p>
             ) : null}
             {waiting.length === 0 ? (
@@ -941,6 +951,7 @@ export function GrowthPilotApp({ orgId, projectId, initial, metaConnectHref, can
                     busy={busy === proposal.id}
                     onDecide={(action, extra) => {
                       setRejectedNotice(null);
+                      setRejectedTargetId(proposal.targetId ?? null);
                       void run(proposal.id, `/proposals/${proposal.id}`, { action, ...extra }).then((ok) => setRejectedNotice(ok && action === 'reject' ? (proposal.kind === 'activate' ? 'turnOn' : proposal.kind === 'publish' ? 'publish' : proposal.kind === 'ads' || proposal.kind === 'landing_page' || proposal.kind === 'audience' ? 'part' : 'idea') : null));
                     }}
                     onRevise={(text) => void run(proposal.id, `/proposals/${proposal.id}`, { action: 'revise', request: text })}
