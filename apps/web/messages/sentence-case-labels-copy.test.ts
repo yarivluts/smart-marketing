@@ -14,4 +14,11 @@ describe('ads and goals labels use sentence case like their neighbours', () => {
     expect(en.WorkspaceSwitcher.allProjects).toBe('All projects');
     expect(en.CommandBar.navSettings).toBe('Organization settings');
   });
+
+  it('writes the automation category and impact labels in sentence case', () => {
+    expect(en.Automation.categoryAll).toBe('All categories');
+    expect(en.Automation.impact_high).toBe('High impact');
+    expect(en.Automation.impact_medium).toBe('Medium impact');
+    expect(en.Automation.impact_low).toBe('Low impact');
+  });
 });
