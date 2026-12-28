@@ -44,6 +44,7 @@ export function CampaignStatusToggle({
   const [isSyncing, setIsSyncing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
+  const [undone, setUndone] = useState(false);
 
   // Sync state if initialStatus changes
   useEffect(() => {
@@ -63,6 +64,7 @@ export function CampaignStatusToggle({
 
   async function handleToggle(): Promise<void> {
     if (disabled || isSyncing) return;
+    setUndone(false);
 
     const previousStatus = currentStatus;
     const nextStatus: 'enabled' | 'paused' = currentStatus === 'enabled' ? 'paused' : 'enabled';
@@ -128,6 +130,7 @@ export function CampaignStatusToggle({
     const actionId = toast.actionId;
     const statusBeforeUndo = currentStatus;
     setToast(null);
+    setUndone(false);
     setIsSyncing(true);
     setCurrentStatus(targetStatusToRestore);
 
@@ -165,6 +168,7 @@ export function CampaignStatusToggle({
       if (onStatusChange) {
         onStatusChange(targetStatusToRestore);
       }
+      setUndone(true);
 
       startTransition(() => {
         router.refresh();
@@ -215,6 +219,14 @@ export function CampaignStatusToggle({
         <div role="alert" className="flex items-center gap-1 text-[11px] text-destructive mt-0.5">
           <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
           <span>{errorMessage}</span>
+        </div>
+      ) : null}
+
+      {/* Confirms the undo worked, so the change back is not silent */}
+      {undone ? (
+        <div role="status" data-testid="undo-done" className="flex items-center gap-1 text-[11px] text-muted-foreground mt-0.5">
+          <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-500" aria-hidden="true" />
+          <span>{t('undoSuccessToast')}</span>
         </div>
       ) : null}
 
