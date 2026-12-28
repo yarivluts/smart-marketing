@@ -85,7 +85,9 @@ export function OnboardingPackStep({ orgId, projectId, packs }: OnboardingPackSt
         </button>
       </div>
       {submittingKey !== null && submittingKey !== 'custom' ? (
-        <p className="text-sm text-muted-foreground">{t('packInstalling')}</p>
+        <p role="status" className="text-sm text-muted-foreground">
+          {t('packInstalling')}
+        </p>
       ) : null}
     </div>
   );

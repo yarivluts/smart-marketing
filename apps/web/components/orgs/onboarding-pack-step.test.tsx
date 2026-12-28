@@ -92,4 +92,22 @@ describe('OnboardingPackStep', () => {
     expect(refresh).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: /Ads, sign-ups and sales/ })).toBeEnabled();
   });
+
+  it('announces the setting-up note to screen readers while a starter set installs', async () => {
+    vi.mocked(fetch).mockReturnValue(new Promise(() => {}));
+    renderStep();
+
+    fireEvent.click(screen.getByRole('button', { name: /Ads, sign-ups and sales/ }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(/Setting up your starter set/);
+  });
+
+  it('shows no setting-up note when choosing to pick numbers later', () => {
+    vi.mocked(fetch).mockReturnValue(new Promise(() => {}));
+    renderStep();
+
+    fireEvent.click(screen.getByRole('button', { name: /I will choose my own/ }));
+
+    expect(screen.queryByRole('status')).toBeNull();
+  });
 });
