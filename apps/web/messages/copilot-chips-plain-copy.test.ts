@@ -94,3 +94,11 @@ describe('the Automation "done" notice says what happened and where to undo it',
     expect(he.Automation.actionExecutedSuccess).toContain('היסטוריה');
   });
 });
+
+describe('the Automation approve button says "Applying..." while it works', () => {
+  it('matches the "Approve and apply" label instead of "Executing..."', () => {
+    expect(en.Automation.executing).toBe('Applying...');
+    expect(en.Automation.executing).not.toMatch(/execut/i);
+    expect(he.Automation.executing).toBeTruthy();
+  });
+});
