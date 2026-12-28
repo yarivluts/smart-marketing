@@ -3710,7 +3710,7 @@
     "actionSuccessToast": "סטטוס המודעה \"{name}\" עודכן ל-{status, select, enabled {פעיל} paused {מושהה} other {{status}}}.",
     "budgetSuccessToast": "התקציב היומי עבור \"{name}\" עודכן ל-{amount}$ ליום.",
     "undoButton": "בטלו",
-    "undoSuccessToast": "הפעולה בוטלה בהצלחה.",
+    "undoSuccessToast": "בוטל - המודעה חזרה למצב הקודם.",
     "undoError": "לא הצלחנו לבטל. המודעה נשארה כפי שהייתה אחרי השינוי שלכם - בדקו את חיבור האינטרנט ונסו שוב.",
     "undoServerError": "לא הצלחנו לבטל. המודעה נשארה כפי שהייתה אחרי השינוי שלכם. נסו שוב בעוד דקה.",
     "guardrailMaxChange": "זה שינוי גדול ממה שמגבלת הבטיחות מאפשרת ביום אחד. נסו צעד קטן יותר.",

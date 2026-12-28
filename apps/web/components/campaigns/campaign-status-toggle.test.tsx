@@ -118,6 +118,35 @@ describe('CampaignStatusToggle', () => {
     });
   });
 
+  it('a successful undo says so in plain words', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ id: 'action-1', status: 'executed' }) })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({}) });
+    global.fetch = fetchMock;
+
+    renderWithIntl(
+      <CampaignStatusToggle
+        orgId="org-1"
+        projectId="proj-1"
+        targetId="target-1"
+        campaignLabel="Summer Sale"
+        initialStatus="enabled"
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('switch'));
+    fireEvent.click(await screen.findByRole('button', { name: /undo/i }));
+
+    const note = await screen.findByTestId('undo-done');
+    expect(note).toHaveTextContent('Undone - the ad is back as it was.');
+    expect(note).toHaveAttribute('role', 'status');
+    expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'true');
+
+    fireEvent.click(screen.getByRole('switch'));
+    await waitFor(() => expect(screen.queryByTestId('undo-done')).not.toBeInTheDocument());
+  });
+
   it('undo that fails keeps the real state and says the ad stays as it was, in plain words', async () => {
     const fetchMock = vi
       .fn()

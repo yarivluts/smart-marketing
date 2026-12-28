@@ -3710,7 +3710,7 @@
     "actionSuccessToast": "Ad \"{name}\" status updated to {status, select, enabled {Active} paused {Paused} other {{status}}}.",
     "budgetSuccessToast": "Daily budget for \"{name}\" updated to ${amount}/day.",
     "undoButton": "Undo",
-    "undoSuccessToast": "Action undone successfully.",
+    "undoSuccessToast": "Undone - the ad is back as it was.",
     "undoError": "Could not undo that. The ad stays as it was after your change - check your internet connection and try again.",
     "undoServerError": "Could not undo that. The ad stays as it was after your change. Try again in a minute.",
     "guardrailMaxChange": "That is a bigger change than your safety limit allows in one day. Try a smaller step.",
