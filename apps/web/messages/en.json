@@ -3389,7 +3389,7 @@
     "diffLabel": "Change",
     "actionExecutedSuccess": "Done! You can undo this change from the History tab.",
     "approveAndExecute": "Approve and apply",
-    "executing": "Executing...",
+    "executing": "Applying...",
     "dismiss": "Dismiss",
     "proposalsEmptyTitle": "Nothing to approve right now",
     "proposalsEmptyDescription": "GrowthOS has no changes to suggest. Your ads are on track, and we will tell you when something needs your decision.",
