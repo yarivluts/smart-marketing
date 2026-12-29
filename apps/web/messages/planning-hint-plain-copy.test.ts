@@ -16,3 +16,10 @@ describe('planning admin hint avoids the word "warehouse"', () => {
     expect(t.length).toBeGreaterThan(20);
   });
 });
+
+describe('planning admin hint avoids the word "https"', () => {
+  it('en and he describe public pages in plain words', () => {
+    expect((en as unknown as M).AdStudio.planningAdminHint).not.toMatch(/https/i);
+    expect((he as unknown as M).AdStudio.planningAdminHint).not.toMatch(/https/i);
+  });
+});
