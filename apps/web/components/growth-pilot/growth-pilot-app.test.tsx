@@ -850,6 +850,16 @@ describe('GrowthPilotApp', () => {
       expect(document.getElementById('growth-pilot-budget-hint')).toHaveClass('text-destructive');
     });
 
+    it.each(['en', 'he'] as const)('tells screen readers the decision is being worked on while it is saved (%s)', async (locale) => {
+      vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+      renderWithIntl(<GrowthPilotApp orgId="o" projectId="p" initial={page({ proposals: [PUBLISH], targets: [TARGET] })} />, { locale });
+      const card = screen.getByTestId('growth-pilot-proposal');
+      expect(within(card).getByTestId('growth-pilot-working')).toBeEmptyDOMElement();
+      fireEvent.click(within(card).getByTestId('growth-pilot-approve'));
+      const note = await within(card).findByRole('status');
+      await waitFor(() => expect(note).toHaveTextContent(locale === 'en' ? 'Working on it - this can take a few seconds.' : heMessages.GrowthPilot.waiting.working));
+    });
+
     it.each(['en', 'he'] as const)('when publishing fails because Meta is not connected, the error offers the connect link (%s)', async (locale) => {
       stubFetch({ status: 409, body: { error: 'meta_unavailable' } });
       renderWithIntl(<GrowthPilotApp orgId="o" projectId="p" metaConnectHref="/api/integrations/meta/start?orgId=o" initial={page({ proposals: [PUBLISH], targets: [TARGET] })} />, { locale });
