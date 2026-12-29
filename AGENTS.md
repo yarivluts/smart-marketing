@@ -23,3 +23,12 @@ TOKEN="$(scripts/secrets/get-secret.sh <secret-name>)"
 **→ [`docs/agent-credentials.md`](./docs/agent-credentials.md)** has the catalogue, the
 PowerShell twin, the prerequisites, and the rules about never printing or persisting a
 value. Read it before handling any credential.
+
+## Cloud CLIs in Remote Agents (gcloud, firebase, cloudflare, gh)
+- `.agents/setup-cloud-tools.sh` (invoked by `.agents/environment.json`) installs pnpm deps plus `gcloud`, `firebase-tools`, `wrangler` (Cloudflare), and `gh` into user-local directories (`~/.local/...`) without `sudo`.
+- Set `GCP_SA_KEY_B64` (one-time Base64 key for `antigravity-remote-agent@growthos-g2w84.iam.gserviceaccount.com`) in Antigravity **Settings > Environments** (Global) to authenticate both `gcloud` and `firebase` non-interactively via `GOOGLE_APPLICATION_CREDENTIALS` (default project: `growthos-g2w84`).
+- Shell helpers exported in `~/.bashrc` and `~/.profile`:
+  - `secret-get <name> [gcp-project=growthos-g2w84]` — reads a secret from Google Secret Manager in-memory (never write to disk or print!).
+  - `cf-wrangler <args...>` — runs Cloudflare `wrangler` using `CLOUDFLARE_API_TOKEN` or fetching `cloudflare-api-token` from `growthos-g2w84` Secret Manager in-memory.
+- Set optional `GH_TOKEN` in Global Environments for authenticated `gh` CLI commands inside cloud terminals.
+- Repository skills (`ux-ui-guardian`, `ux-ui-review`, `pm-product-review`) are committed under `.agents/skills/` and load automatically.
