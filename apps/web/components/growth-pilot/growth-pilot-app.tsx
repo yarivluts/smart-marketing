@@ -909,6 +909,7 @@ export function GrowthPilotApp({ orgId, projectId, initial, metaConnectHref, can
               {t('newTarget.submit')}
             </button>
           </div>
+          <span role="status" className="sr-only" data-testid="growth-pilot-new-target-working">{busy === 'target' ? t('newTarget.working') : ''}</span>
         </form>
       ) : null}
 

@@ -6695,7 +6695,8 @@
       "title": "What else should we grow?",
       "hint": "A product, a service or a group of people, in your words. The AI defines it and asks you to approve.",
       "placeholder": "For example: accountants in the north",
-      "submit": "Propose it"
+      "submit": "Propose it",
+      "working": "Thinking up the idea - this can take a few seconds."
     },
     "activity": {
       "failedNote": "Nothing was turned on and no money was spent. Try again from this page.",
