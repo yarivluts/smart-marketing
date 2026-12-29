@@ -46,7 +46,7 @@ describe('AdsPerformanceCharts', () => {
     );
     expect(screen.getByText('No ad spend connected yet')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Connect an ad source/ })).toHaveAttribute('href', '/orgs/o/projects/p/plugins');
-    expect(screen.queryByRole('region', { name: 'Spend by platform' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Money spent by platform' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'How much of your budget you used' })).not.toBeInTheDocument();
 
     // Channel mix and budget come from the campaign rows themselves, so they still render.
@@ -70,7 +70,7 @@ describe('AdsPerformanceCharts', () => {
       />,
     );
     expect(screen.queryByText('No ad spend connected yet')).not.toBeInTheDocument();
-    const byCampaign = screen.getByRole('region', { name: 'Spend by ad' });
+    const byCampaign = screen.getByRole('region', { name: 'Money spent by ad' });
     expect(within(byCampaign).getByRole('link', { name: /Meta LP/ })).toHaveAttribute('href', '/orgs/o/projects/p/campaigns/Meta%20LP');
     const efficiency = screen.getByRole('region', { name: 'How much of your budget you used' });
     // $300 over 30 days against 2 x $10/day x 30 days of budget.
