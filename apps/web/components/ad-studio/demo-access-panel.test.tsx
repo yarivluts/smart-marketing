@@ -56,7 +56,7 @@ describe('DemoAccessPanel', () => {
     fireEvent.change(screen.getByLabelText('Username or email'), { target: { value: 'x' } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'y' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save trial access' }));
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent("Enter the public https address of your app's login page."));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent("Enter the full web address of your app's login page, one anyone on the internet can open - for example https://app.mysite.com/login."));
   });
 
   it('is read-only without project.configure and never shows a username', () => {
