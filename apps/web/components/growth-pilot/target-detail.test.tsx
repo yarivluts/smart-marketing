@@ -205,6 +205,17 @@ describe('GrowthTargetDetail', () => {
     expect(JSON.parse(window.localStorage.getItem('growthos.pilot.dismissedSuggestions') ?? '{}')).toEqual({ t1: ['no_clicks'] });
   });
 
+  it.each(['en', 'he'] as const)('tells screen readers the change is being worked on while a suggestion is sent (%s)', async (locale) => {
+    const results = { spend: 30, impressions: 900, clicks: 0, linkClicks: 0, conversions: 0, ctr: 0, cpc: null, costPerConversion: null };
+    const proposals = [proposalView({ id: 'on', kind: 'activate', status: 'approved', decidedOn: '2026-11-05T11:00:00.000Z' })];
+    const performance = { status: 'ok', since: '', until: '', summary: { totals: results, daily: [], byTarget: { t1: results } } };
+    vi.stubGlobal('fetch', vi.fn((_url: string, init?: RequestInit) => (init?.method === 'POST' ? new Promise(() => {}) : Promise.resolve(new Response(JSON.stringify(performance))))));
+    renderWithIntl(<GrowthTargetDetail orgId="o" projectId="p" targetId="t1" initial={pageData({ targets: [liveTarget()], proposals, landingPages: [PAGE] })} now={NOW} />, { locale });
+    expect(screen.getByTestId('growth-pilot-detail-working')).toBeEmptyDOMElement();
+    fireEvent.click(within(await screen.findByTestId('growth-pilot-suggestion')).getByTestId('growth-pilot-suggestion-apply'));
+    await waitFor(() => expect(screen.getByTestId('growth-pilot-detail-working')).toHaveTextContent(locale === 'en' ? 'Working on it - this can take a few seconds.' : heMessages.GrowthPilot.detail.working));
+  });
+
   it('offers a video when one can be made, and makes it on request', async () => {
     const fetchMock = stubServer({ post: { body: pageData({ targets: [targetView({ adsStatus: 'approved', landingStatus: 'ready', audienceStatus: 'ready', videoStatus: 'building' })] }) } });
     render(pageData({ targets: [targetView({ adsStatus: 'approved', landingStatus: 'ready', audienceStatus: 'ready' })] }), { videoAvailable: true });

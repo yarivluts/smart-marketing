@@ -7055,6 +7055,7 @@
           "why": "Choose when the pilot suggests changes, for every item in this project."
         }
       },
+      "working": "Working on it - this can take a few seconds.",
       "suggestionsTitle": "Suggestions for changes",
       "suggestionApply": "Do it",
       "suggestionDismiss": "Not now",

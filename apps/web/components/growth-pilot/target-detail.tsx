@@ -395,6 +395,7 @@ export function GrowthTargetDetail({ orgId, projectId, targetId, initial, metaCo
         <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
         {t('back')}
       </Link>
+      <span role="status" className="sr-only" data-testid="growth-pilot-detail-working">{busy ? t('working') : ''}</span>
 
       <header className="flex flex-col gap-4 rounded-3xl border border-border/60 bg-card p-5 shadow-soft sm:p-6">
         <div className="flex flex-wrap items-center gap-2">
