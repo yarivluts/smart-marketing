@@ -517,6 +517,17 @@ describe('GrowthPilotApp', () => {
     await waitFor(() => expect(sent(fetchMock)).toEqual({ url: `${BASE}/targets`, body: { request: 'Accountants in the north' } }));
   });
 
+  it.each(['en', 'he'] as const)('tells screen readers the new idea is being worked on while it is proposed (%s)', async (locale) => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+    renderWithIntl(<GrowthPilotApp orgId="o" projectId="p" initial={page()} />, { locale });
+    fireEvent.click(screen.getByTestId('growth-pilot-new-target'));
+    const note = screen.getByTestId('growth-pilot-new-target-working');
+    expect(note).toBeEmptyDOMElement();
+    fireEvent.change(screen.getByTestId('growth-pilot-new-target-input'), { target: { value: 'Accountants' } });
+    fireEvent.submit(screen.getByTestId('growth-pilot-new-target-form'));
+    await waitFor(() => expect(note).toHaveTextContent(locale === 'en' ? 'Thinking up the idea - this can take a few seconds.' : heMessages.GrowthPilot.newTarget.working));
+  });
+
   it('words the activity log without the word "target"', () => {
     const activity: GrowthActivityView[] = [
       { id: 'a1', kind: 'targets_proposed', byPilot: true, subject: null, count: 3, targetId: null, detail: null, on: '2026-10-13T10:00:00Z' },
