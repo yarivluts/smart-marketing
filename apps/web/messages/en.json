@@ -4828,7 +4828,7 @@
         "provider_error": "the AI had a problem - try again",
         "some_images_failed": "some images failed",
         "clip_failed": "a scene failed",
-        "clips_not_ready": "clips not ready",
+        "clips_not_ready": "video scenes not ready yet",
         "blocked": "waiting on an earlier step",
         "cancelled": "cancelled",
         "error": "failed",
