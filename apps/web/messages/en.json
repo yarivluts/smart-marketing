@@ -5829,7 +5829,7 @@
       "saveFailed": "Could not save, and nothing was changed. Check your internet connection and try again.",
       "saveServerFailed": "Could not save, and nothing was changed. GrowthOS could not take it right now - try again in a minute.",
       "field": {
-        "login_url": "Enter the public https address of your app's login page.",
+        "login_url": "Enter the full web address of your app's login page, one anyone on the internet can open - for example https://app.mysite.com/login.",
         "username": "Enter the trial account's username or email.",
         "password": "Enter the trial account's password.",
         "notes": "The notes are too long."
