@@ -6988,7 +6988,7 @@
         "live": "The ads are being turned on.",
         "results": "The ads are running. Facebook usually reports the first numbers within a day."
       },
-      "inProgressChange": "You asked for a change to the {area}: \"{text}\". The pilot is working on it.",
+      "inProgressChange": "You asked for a change to {area}: \"{text}\". The pilot is working on it.",
       "doneTitle": "Done",
       "doneNone": "Nothing is finished yet - it shows up here step by step.",
       "done": {
@@ -7120,9 +7120,9 @@
         }
       },
       "areas": {
-        "ads": "ads",
-        "landing": "web page",
-        "audience": "audience"
+        "ads": "the ads",
+        "landing": "the web page",
+        "audience": "who sees the ads"
       },
       "change": {
         "title": "Ask for a change",
@@ -7131,7 +7131,7 @@
         "areaLabel": {
           "ads": "Ads",
           "landing": "Web page",
-          "audience": "Audience"
+          "audience": "Who sees the ads"
         },
         "areaHint": {
           "ads": "New pictures and words for the ads. If your ads are already running, they keep running until you approve the new ones.",
