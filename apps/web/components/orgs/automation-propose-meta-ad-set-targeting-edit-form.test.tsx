@@ -105,7 +105,7 @@ describe('AutomationProposeMetaAdSetTargetingEditForm', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Propose who-it-reaches change' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Enter at least one country code.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Enter at least one country as a two-letter code, for example US or IL.');
     expect(fetch).not.toHaveBeenCalled();
   });
 
