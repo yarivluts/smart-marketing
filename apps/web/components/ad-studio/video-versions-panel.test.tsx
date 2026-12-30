@@ -512,3 +512,19 @@ describe('VideoVersionsPanel', () => {
     );
   });
 });
+
+describe('audio edit badges use plain words', () => {
+  it('avoids "offset", "speed-fit" and "trim" in English and keeps the numbers', () => {
+    const v = enMessages.AdStudio.videoVersions;
+    expect(v.offsetBadge).not.toMatch(/offset/i);
+    expect(v.speedFitBadge).not.toMatch(/speed-fit/i);
+    expect(v.trimBadge).not.toMatch(/trim/i);
+    for (const key of ['offsetBadge', 'speedFitBadge', 'trimBadge'] as const) {
+      expect(heMessages.AdStudio.videoVersions[key]).toMatch(/\{/);
+    }
+    expect(v.offsetBadge).toContain('{seconds}');
+    expect(v.speedFitBadge).toContain('{rate}');
+    expect(v.trimBadge).toContain('{start}');
+    expect(v.trimBadge).toContain('{end}');
+  });
+});
