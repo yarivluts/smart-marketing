@@ -3627,7 +3627,7 @@
     "newCampaignHeading": "New ad draft",
     "creativesHeading": "Your ads",
     "historyHeading": "Action history",
-    "noHistory": "No actions have touched this ad yet.",
+    "noHistory": "Nothing has been changed on this ad yet. GrowthOS suggestions and changes will show up here.",
     "noCreativesYet": "There is no ad preview for this ad yet. Growth Pilot can write one for you, and you approve it before anything goes live.",
     "platformLabel": "Platform",
     "statusLabel": "Status",
