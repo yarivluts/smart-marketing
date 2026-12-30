@@ -133,3 +133,12 @@ describe('Ads page money labels', () => {
     expect(he.Campaigns[key]).toMatch(/^כסף שהוצא/);
   });
 });
+
+describe('Campaigns empty ad history', () => {
+  it('says nothing was changed instead of "actions touched this ad", in both languages', () => {
+    expect(en.Campaigns.noHistory).not.toMatch(/touched/i);
+    expect(en.Campaigns.noHistory).toContain('Nothing has been changed');
+    expect(he.Campaigns.noHistory).not.toContain('נגעה');
+    expect(he.Campaigns.noHistory).toContain('GrowthOS');
+  });
+});
