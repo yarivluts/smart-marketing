@@ -2563,7 +2563,7 @@
     "sourceRuntimeDescription": "Each sync pulls records from the source; the chart shows what happened to them, run by run.",
     "runChartLabel": "Records per sync run for {pluginId}",
     "runChartAccepted": "Accepted",
-    "runChartQuarantined": "Quarantined",
+    "runChartQuarantined": "Set aside",
     "runChartDuplicate": "Duplicate",
     "configFieldEnumNotChosen": "Not answered"
   },

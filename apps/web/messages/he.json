@@ -2563,7 +2563,7 @@
     "sourceRuntimeDescription": "כל סנכרון מושך רשומות מהמקור; התרשים מראה מה קרה להן, ריצה אחר ריצה.",
     "runChartLabel": "רשומות לכל ריצת סנכרון של {pluginId}",
     "runChartAccepted": "התקבלו",
-    "runChartQuarantined": "בהסגר",
+    "runChartQuarantined": "הועברו הצידה",
     "runChartDuplicate": "כפולות",
     "configFieldEnumNotChosen": "לא נענה"
   },
