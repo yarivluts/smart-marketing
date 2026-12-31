@@ -7206,7 +7206,7 @@
         },
         "noClicksMinImpressions": {
           "label": "Times shown before \"nobody clicks\" counts",
-          "help": "With fewer views than this, no clicks is still too early to judge."
+          "help": "With fewer views than this, it is still too early to say that nobody clicks."
         },
         "lowCtr": {
           "label": "Low share of clicks (%)",
