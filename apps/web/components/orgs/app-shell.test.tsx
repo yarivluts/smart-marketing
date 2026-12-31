@@ -41,6 +41,13 @@ describe('AppShell', () => {
     expect(screen.getByText('page content')).toBeInTheDocument();
   });
 
+  it('starts with a skip link that jumps to the main content', () => {
+    renderShell('/orgs/org-1');
+    const skip = screen.getByRole('link', { name: 'Skip to main content' });
+    expect(skip).toHaveAttribute('href', '#main-content');
+    expect(screen.getByRole('main')).toHaveAttribute('id', 'main-content');
+  });
+
   it('names its navigation landmarks and marks the current page on the phone tab bar', () => {
     renderShell('/orgs/org-1/projects/p1/boards');
     expect(screen.getByRole('navigation', { name: 'Main menu' })).toBeInTheDocument();
