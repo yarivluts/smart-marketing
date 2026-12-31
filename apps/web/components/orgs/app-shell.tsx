@@ -340,6 +340,12 @@ export function AppShell({ switchers, omniSearch, sections, mobileTabItems, chil
 
   return (
     <div className="flex min-h-screen flex-col bg-pp-surface-container-low text-pp-on-surface">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:rounded-full focus:bg-pp-surface-container-lowest focus:px-4 focus:py-2 focus:text-pp-label-md focus:shadow-pp-candy"
+      >
+        {t('skipToContent')}
+      </a>
       {/* Top bar: brand, omnisearch and language on desktop; brand and the menu button on mobile */}
       <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-pp-md border-b border-pp-outline-variant/30 bg-pp-surface-container-lowest/95 px-pp-md backdrop-blur lg:px-pp-lg">
         <Link href="/" className="shrink-0">
@@ -382,7 +388,7 @@ export function AppShell({ switchers, omniSearch, sections, mobileTabItems, chil
 
         {/* Main content */}
         <div className="flex min-w-0 flex-1 flex-col">
-          <main className="flex-1 pb-pp-dock md:pb-0">{children}</main>
+          <main id="main-content" tabIndex={-1} className="flex-1 pb-pp-dock focus:outline-none md:pb-0">{children}</main>
         </div>
       </div>
 
