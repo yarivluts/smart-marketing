@@ -3708,7 +3708,7 @@
     "dailyBudgetEditLabel": "Daily budget for {name}",
     "budgetPresetIncrease": "+{percent}%",
     "budgetPresetDecrease": "-{percent}%",
-    "actionSuccessToast": "Ad \"{name}\" status updated to {status, select, enabled {Active} paused {Paused} other {{status}}}.",
+    "actionSuccessToast": "Ad \"{name}\" is now {status, select, enabled {on} paused {paused} other {{status}}}.",
     "budgetSuccessToast": "Daily budget for \"{name}\" updated to ${amount}/day.",
     "undoButton": "Undo",
     "undoSuccessToast": "Undone - the ad is back as it was.",
