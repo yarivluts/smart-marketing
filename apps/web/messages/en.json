@@ -637,7 +637,7 @@
     "kpiFunnelSteps": "Customer path steps",
     "kpiBoards": "Dashboards",
     "journeyTitle": "Setup journey",
-    "journeyDescription": "Each step's status comes from what this project really has. Click a step to open where it is done.",
+    "journeyDescription": "Each step is ticked off automatically once this project has what it needs. Click a step to go to the page where you do it.",
     "startPilotHint": "Not sure what any of this means? You can skip it. Growth Pilot reads your website and does the marketing for you - you only approve.",
     "startPilotLink": "Skip this and use Growth Pilot",
     "globalPilotHint": "New to marketing? You can skip this setup. Growth Pilot reads your website and does the marketing for you - you only approve.",
