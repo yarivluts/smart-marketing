@@ -3708,7 +3708,7 @@
     "dailyBudgetEditLabel": "תקציב יומי עבור {name}",
     "budgetPresetIncrease": "+{percent}%",
     "budgetPresetDecrease": "-{percent}%",
-    "actionSuccessToast": "סטטוס המודעה \"{name}\" עודכן ל-{status, select, enabled {פעיל} paused {מושהה} other {{status}}}.",
+    "actionSuccessToast": "המודעה \"{name}\" {status, select, enabled {פעילה} paused {מושהית} other {{status}}} עכשיו.",
     "budgetSuccessToast": "התקציב היומי עבור \"{name}\" עודכן ל-{amount}$ ליום.",
     "undoButton": "בטלו",
     "undoSuccessToast": "בוטל - המודעה חזרה למצב הקודם.",
