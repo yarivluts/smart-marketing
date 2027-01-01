@@ -4067,7 +4067,7 @@
       "serverError": "Your endpoint had an error on its side (HTTP {status}). Try again in a few minutes.",
       "generic": "We could not reach your endpoint. Check the address and that it is online, then request again."
     },
-    "progressLine": "{batches} batches · {accepted} accepted · {duplicates} duplicates · {quarantined} quarantined",
+    "progressLine": "{batches} batches · {accepted} accepted · {duplicates} duplicates · {quarantined} set aside",
     "status": {
       "requested": "Requested",
       "delivered": "Delivered",
