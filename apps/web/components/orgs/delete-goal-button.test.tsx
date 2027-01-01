@@ -53,7 +53,7 @@ describe('DeleteGoalButton', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete goal' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete the goal. Nothing was deleted - GrowthOS could not do it. Try again in a minute.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete the goal, and nothing was deleted. Something went wrong on our side - try again in a minute.');
     expect(push).not.toHaveBeenCalled();
   });
 
