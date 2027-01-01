@@ -132,6 +132,7 @@ describe('AutomationActionList check-the-result failure', () => {
     await userEvent.click(screen.getByRole('button', { name: enMessages.Automation.verifyButton }));
     expect(await screen.findByRole('alert')).toHaveTextContent(enMessages.Automation.actionTransitionServerError);
     expect(screen.getByRole('alert')).not.toHaveTextContent(/internet/);
+    expect(screen.getByRole('alert')).toHaveTextContent(/went wrong on our side/);
     expect(screen.getByRole('button', { name: enMessages.Automation.verifyButton })).toBeEnabled();
   });
 
