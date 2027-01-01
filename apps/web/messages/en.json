@@ -2636,7 +2636,7 @@
     "addTileButton": "Add tile",
     "cancelEditButton": "Cancel",
     "saveLayoutButton": "Save layout",
-    "saveLayoutInvalidError": "That layout isn't valid — check every tile has a title, a registered metric, and fits the grid.",
+    "saveLayoutInvalidError": "That layout cannot be saved. Check that every tile has a title and a number to show, and that the tiles fit on the page. Your changes are still on screen.",
     "saveLayoutError": "The layout was not saved, and your changes are still on screen. Try again in a minute.",
     "saveLayoutNetworkError": "The layout was not saved, and your changes are still on screen. Check your internet connection and try again.",
     "noTiles": "This dashboard has no tiles yet. Click \"Edit layout\" to add one.",
