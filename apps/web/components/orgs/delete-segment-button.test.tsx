@@ -53,7 +53,7 @@ describe('DeleteSegmentButton', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete the group. Nothing was deleted - GrowthOS could not do it. Try again in a minute.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete the group, and nothing was deleted. Something went wrong on our side - try again in a minute.');
     expect(refresh).not.toHaveBeenCalled();
   });
 
