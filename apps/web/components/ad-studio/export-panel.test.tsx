@@ -64,6 +64,14 @@ describe('ExportPanel', () => {
     expect(refresh).toHaveBeenCalled();
   });
 
+  it('says so when the upload cannot be sent at all (offline) instead of staying silent', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))));
+    renderPanel();
+    fireEvent.click(within(screen.getByTestId('ad-studio-export-meta')).getByRole('button'));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('GrowthOS could not finish that. Try again in a minute.'));
+    expect(within(screen.getByTestId('ad-studio-export-meta')).getByRole('button')).not.toBeDisabled();
+  });
+
   it('explains an unconnected destination, links to project resources, and disables its button', () => {
     renderPanel();
     const youtube = screen.getByTestId('ad-studio-export-youtube');
