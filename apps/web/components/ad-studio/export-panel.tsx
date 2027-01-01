@@ -86,6 +86,8 @@ export function ExportPanel({ orgId, projectId, briefId, video, destinations, ex
         setMessage({ tone: 'error', text: t('errorGeneric') });
       }
       router.refresh();
+    } catch {
+      setMessage({ tone: 'error', text: t('errorGeneric') });
     } finally {
       setPending(null);
     }
