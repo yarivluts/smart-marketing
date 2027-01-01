@@ -3627,7 +3627,7 @@
     "seedTargetHeading": "Track another ad",
     "newCampaignHeading": "New ad draft",
     "creativesHeading": "Your ads",
-    "historyHeading": "Action history",
+    "historyHeading": "Changes made to this ad",
     "noHistory": "Nothing has been changed on this ad yet. GrowthOS suggestions and changes will show up here.",
     "noCreativesYet": "There is no ad preview for this ad yet. Growth Pilot can write one for you, and you approve it before anything goes live.",
     "platformLabel": "Platform",
@@ -3635,7 +3635,7 @@
     "budgetLabel": "Daily budget",
     "connectionLabel": "Connection",
     "dailyBudget": "${amount}/day",
-    "lastActionAt": "Last action: {at}",
+    "lastActionAt": "Last change: {at}",
     "lastKnownStateAt": "Last known state as of {at}",
     "stateSourceNote": "This shows what GrowthOS has done so far. Live numbers from the ad platform are not connected yet.",
     "pauseButton": "Pause ad",
@@ -3819,7 +3819,7 @@
     "kpiActionsTaken": "Actions taken",
     "lifecycleTitle": "Live state",
     "lifecycleDescription": "From draft to spend - each stage is colored by what actually happened to this ad.",
-    "historyDescription": "Every GrowthOS action proposed for this ad and where it stands.",
+    "historyDescription": "Every change GrowthOS suggested for this ad and where it stands.",
     "historyStatusSummary": "Actions by status",
     "lifecycle": {
       "draft": {
