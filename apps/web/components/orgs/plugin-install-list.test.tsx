@@ -106,14 +106,15 @@ describe('PluginInstallList', () => {
     expect(screen.queryByRole('button', { name: 'Edit config' })).not.toBeInTheDocument();
   });
 
-  it('says GrowthOS could not do it, without blaming the internet, when the server refuses', async () => {
+  it('says something went wrong on our side, without blaming the internet, when the server refuses', async () => {
     vi.mocked(fetch).mockResolvedValue({ ok: false } as Response);
     renderList([install({ status: 'installed' })]);
 
     fireEvent.click(screen.getByRole('button', { name: 'Uninstall' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(messages.ProjectPlugins.actionServerError);
     expect(messages.ProjectPlugins.actionServerError).toMatch(/nothing was changed.*try again in a minute/);
-    expect(messages.ProjectPlugins.actionServerError).not.toMatch(/internet/i);
+    expect(messages.ProjectPlugins.actionServerError).toMatch(/went wrong on our side/);
+    expect(messages.ProjectPlugins.actionServerError).not.toMatch(/internet|GrowthOS could not/i);
     expect(refresh).not.toHaveBeenCalled();
   });
 
