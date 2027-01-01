@@ -161,7 +161,7 @@ describe('BoardGridEditor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save layout' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      "That layout isn't valid — check every tile has a title, a registered metric, and fits the grid.",
+      'That layout cannot be saved. Check that every tile has a title and a number to show, and that the tiles fit on the page. Your changes are still on screen.',
     );
     expect(screen.getAllByLabelText('Tile title')).toHaveLength(2);
   });
