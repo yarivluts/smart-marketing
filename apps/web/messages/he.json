@@ -4067,7 +4067,7 @@
       "serverError": "הייתה שגיאה בצד הנקודה שלכם (HTTP {status}). נסו שוב בעוד כמה דקות.",
       "generic": "לא הצלחנו להגיע לנקודה שלכם. בדקו את הכתובת ושהיא פעילה, ואז בקשו שוב."
     },
-    "progressLine": "{batches} אצוות · {accepted} התקבלו · {duplicates} כפולות · {quarantined} בהסגר",
+    "progressLine": "{batches} אצוות · {accepted} התקבלו · {duplicates} כפולות · {quarantined} הועברו הצידה",
     "status": {
       "requested": "התבקשה",
       "delivered": "נמסרה",

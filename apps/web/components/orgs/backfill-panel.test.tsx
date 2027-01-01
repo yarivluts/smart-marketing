@@ -75,7 +75,7 @@ describe('BackfillPanel', () => {
     );
 
     const receiving = within(screen.getByTestId('backfill-bf1'));
-    expect(receiving.getByText('2 batches · 8 accepted · 6 duplicates · 0 quarantined')).toBeInTheDocument();
+    expect(receiving.getByText('2 batches · 8 accepted · 6 duplicates · 0 set aside')).toBeInTheDocument();
     expect(receiving.getAllByRole('listitem').map((step) => step.className.includes('text-success'))).toEqual([true, true, true, false]);
     expect(within(screen.getByTestId('backfill-bf0')).getByText('Failed: Your endpoint refused the request (HTTP 401). Check that it accepts the signing secret, then request again.')).toBeInTheDocument();
 
