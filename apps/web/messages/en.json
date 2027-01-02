@@ -6106,12 +6106,12 @@
     "privacy": "Details are encrypted in your organization's vault and are never shown again. Nothing is saved unless the platform accepts them.",
     "reasons": {
       "invalid_details": "Some details are missing or malformed. Enter them again.",
-      "auth_failed": "The platform refused the sign-in: the access key is wrong, expired or was revoked. Create a new one and save it again.",
+      "auth_failed": "The platform refused the sign-in: the access token is wrong, expired or was revoked. Create a new one and save it again.",
       "developer_token_not_approved": "Google has not yet approved your connection to real ad accounts (it is still in test mode). In your Google Ads manager account, open Tools, API Center, and ask for Basic access. Once Google says yes, check again.",
-      "account_not_found": "The platform did not find this account, or the access key has no account access. Check the account ID, and that the person who created the key can open the account.",
-      "permission_denied": "The access key reaches the account but is not allowed to manage ads. Give the user or system user full control of the account and create the key again.",
+      "account_not_found": "The platform did not find this account, or the access token has no account access. Check the account ID, and that the person who created the token can open the account.",
+      "permission_denied": "The access token reaches the account but is not allowed to manage ads. Give the user or system user full control of the account and create the token again.",
       "account_disabled": "The account exists but cannot run ads right now (disabled, closed or unpaid). Fix it on the platform, then check again.",
-      "page_not_accessible": "The ad account works, but the Facebook Page ads post as is not reachable with this access key. Assign the Page to the same user or system user.",
+      "page_not_accessible": "The ad account works, but the Facebook Page ads post as is not reachable with this access token. Assign the Page to the same user or system user.",
       "rate_limited": "The platform asked to slow down. Wait a minute and try again.",
       "api_error": "The platform did not answer as expected. Try again in a moment.",
       "vault_not_configured": "Secure storage is not set up on this server, so nothing can be saved. Contact support."
