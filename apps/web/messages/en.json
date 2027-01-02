@@ -6118,8 +6118,8 @@
     },
     "fields": {
       "accessToken": {
-        "label": "Access token",
-        "help": "A long-lived token from the platform (see the steps above)."
+        "label": "Access key",
+        "help": "A long-lived key (also called a token) from the platform (see the steps above)."
       },
       "adAccountId": {
         "label": "Ad account ID",
